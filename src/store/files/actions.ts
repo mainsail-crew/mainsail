@@ -1,6 +1,5 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
-import axios from 'axios'
 import i18n from '@/plugins/i18n'
 import { escapePath } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
@@ -303,12 +302,12 @@ export const actions = {
     },
 
     /** Creates an empty file. @param path path of the new file, starting with the root */
-    async createFile({ rootGetters }, path: string): Promise<boolean> {
+    async createFile(_, path: string): Promise<boolean> {
         const { dir, name } = splitPath(path)
         const formData = createUploadFormData(new File([''], name), getRoot(dir), stripRoot(dir))
 
         try {
-            await axios.post<FileUploadResponse>(`${rootGetters['socket/getUrl']}/server/files/upload`, formData)
+            await Vue.$http.post<FileUploadResponse>('/server/files/upload', formData)
             Vue.$toast.success(i18n.t('Files.SuccessfullyCreated', { filename: name }).toString())
 
             return true
@@ -438,10 +437,7 @@ export const actions = {
      * If an upload is already running, the files are appended to it. Resolves when the files are uploaded.
      * @param payload.loading name of the loading state while uploading
      */
-    async uploadFiles(
-        { commit, dispatch, rootGetters },
-        payload: { files: FileUploadItem[]; loading?: string }
-    ): Promise<void> {
+    async uploadFiles({ commit, dispatch }, payload: { files: FileUploadItem[]; loading?: string }): Promise<void> {
         if (payload.files.length === 0) return
 
         if (payload.loading) await dispatch('socket/addLoading', payload.loading, { root: true })
@@ -461,7 +457,7 @@ export const actions = {
                 done: Promise.resolve(),
             }
             uploadQueue.current = queue
-            queue.done = runUploadQueue(queue, rootGetters['socket/getUrl'], commit)
+            queue.done = runUploadQueue(queue, commit)
             await queue.done
         } finally {
             if (payload.loading) await dispatch('socket/removeLoading', payload.loading, { root: true })

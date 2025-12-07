@@ -73,6 +73,11 @@ describe('files/actions', () => {
         toast.success.mockClear()
         toast.error.mockClear()
         Vue.$socket = { request } as unknown as typeof Vue.$socket
+        // the real HttpClient prefixes relative URLs with the Moonraker URL
+        Vue.$http = {
+            post: (url: string, data?: unknown, config?: object) => axios.post(`http://printer${url}`, data, config),
+            isCancel: (error: unknown) => axios.isCancel(error),
+        } as unknown as typeof Vue.$http
         Vue.$toast = toast as unknown as typeof Vue.$toast
         vi.stubGlobal('window', windowStub)
 

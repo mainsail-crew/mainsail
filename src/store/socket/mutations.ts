@@ -1,6 +1,6 @@
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
-import { SocketState, SocketStateUpdate } from '@/store/socket/types'
+import { MoonrakerAuthSource, SocketState, SocketStateUpdate } from '@/store/socket/types'
 
 export const mutations = {
     setConnected(state) {
@@ -56,5 +56,41 @@ export const mutations = {
         Vue.set(state, 'initializationStep', null)
         Vue.set(state, 'initializationProgress', null)
         Vue.set(state, 'initializationError', null)
+    },
+
+    setAuthTokens(state, payload: { accessToken: string; refreshToken: string; username: string; source: string }) {
+        Vue.set(state, 'accessToken', payload.accessToken)
+        Vue.set(state, 'refreshToken', payload.refreshToken)
+        Vue.set(state, 'username', payload.username)
+        Vue.set(state, 'authSource', payload.source)
+    },
+
+    clearAuth(state) {
+        Vue.set(state, 'accessToken', null)
+        Vue.set(state, 'refreshToken', null)
+        Vue.set(state, 'username', null)
+        Vue.set(state, 'authSource', null)
+    },
+
+    setAuthInfo(
+        state,
+        payload: {
+            loginRequired: boolean
+            trusted: boolean
+            availableSources: MoonrakerAuthSource[]
+            defaultSource: MoonrakerAuthSource
+        }
+    ) {
+        Vue.set(state, 'loginRequired', payload.loginRequired)
+        Vue.set(state, 'isTrustedClient', payload.trusted)
+        Vue.set(state, 'availableAuthSources', payload.availableSources)
+        Vue.set(state, 'defaultAuthSource', payload.defaultSource)
+        Vue.set(state, 'authInfoLoaded', true)
+    },
+
+    resetAuthInfo(state) {
+        Vue.set(state, 'loginRequired', false)
+        Vue.set(state, 'isTrustedClient', false)
+        Vue.set(state, 'authInfoLoaded', false)
     },
 } satisfies MutationTree<SocketState>

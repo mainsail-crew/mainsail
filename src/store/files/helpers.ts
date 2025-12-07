@@ -1,5 +1,4 @@
 import Vue from 'vue'
-import axios from 'axios'
 import type { ActionCommit } from 'vuex'
 import i18n from '@/plugins/i18n'
 import { splitExtension } from '@/plugins/helpers'
@@ -290,7 +289,6 @@ export const createUploadFormData = (file: File, root: string, path: string): Fo
 
 /** Uploads a file. Returns the filename on success, or null on failure or cancellation. */
 export const uploadFile = async (
-    apiUrl: string,
     item: FileUploadItem,
     signal: AbortSignal,
     onProgress: (progress: Partial<FileStateUpload>) => void
@@ -298,14 +296,14 @@ export const uploadFile = async (
     const formData = createUploadFormData(item.file, item.root, item.path)
 
     try {
-        const response = await axios.post<FileUploadResponse>(`${apiUrl}/server/files/upload`, formData, {
+        const response = await Vue.$http.post<FileUploadResponse>('/server/files/upload', formData, {
             signal,
             onUploadProgress: (event) => onProgress({ percent: (event.progress ?? 0) * 100, speed: event.rate ?? 0 }),
         })
 
         return splitPath(response.data.item.path).name
     } catch (error) {
-        if (axios.isCancel(error)) return null
+        if (Vue.$http.isCancel(error)) return null
 
         logError(`cannot upload ${item.file.name}:`, error)
         Vue.$toast.error(i18n.t('FullscreenUpload.CannotUploadFile').toString())
@@ -314,11 +312,7 @@ export const uploadFile = async (
 }
 
 /** Uploads the files of an upload batch, including files that are appended while it is running. */
-export const runUploadQueue = async (
-    queue: UploadQueue,
-    apiUrl: string,
-    commit: ActionCommit<typeof mutations>
-): Promise<void> => {
+export const runUploadQueue = async (queue: UploadQueue, commit: ActionCommit<typeof mutations>): Promise<void> => {
     commit('setUpload', { currentNumber: 0, maxNumber: queue.items.length })
 
     try {
@@ -328,7 +322,7 @@ export const runUploadQueue = async (
 
             const item = queue.items[index]
             commit('setUpload', { show: true, currentNumber: index + 1, filename: item.file.name, percent: 0 })
-            const filename = await uploadFile(apiUrl, item, queue.controller.signal, (progress) =>
+            const filename = await uploadFile(item, queue.controller.signal, (progress) =>
                 commit('setUpload', progress)
             )
 

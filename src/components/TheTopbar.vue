@@ -53,6 +53,9 @@
                 <v-icon class="mr-md-2">{{ mdiAlertOctagonOutline }}</v-icon>
                 <span class="d-none d-md-inline">{{ $t('App.TopBar.EmergencyStop') }}</span>
             </v-btn>
+            <v-btn v-if="isAuthenticated" tile icon class="button-min-width-auto" @click="logout">
+                <v-icon>{{ mdiLogout }}</v-icon>
+            </v-btn>
             <the-notification-menu />
             <the-settings-menu />
             <the-top-corner-menu />
@@ -78,7 +81,7 @@ import { Mixins, Ref } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { validGcodeExtensions } from '@/store/variables'
 import Component from 'vue-class-component'
-import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
+import { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import { formatFilesize } from '@/plugins/helpers'
 import { splitPath } from '@/store/files/helpers'
 import type { FileUploadResponse } from '@/types/moonraker/FileManagerRPC'
@@ -89,7 +92,7 @@ import PrinterSelector from '@/components/ui/PrinterSelector.vue'
 import MainsailLogo from '@/components/ui/MainsailLogo.vue'
 import TheNotificationMenu from '@/components/notifications/TheNotificationMenu.vue'
 import { topbarHeight } from '@/store/variables'
-import { mdiAlertOctagonOutline, mdiContentSave, mdiFileUpload, mdiClose, mdiCloseThick } from '@mdi/js'
+import { mdiAlertOctagonOutline, mdiContentSave, mdiFileUpload, mdiClose, mdiCloseThick, mdiLogout } from '@mdi/js'
 import EmergencyStopDialog from '@/components/dialogs/EmergencyStopDialog.vue'
 import InlineSvg from 'vue-inline-svg'
 import ThemeMixin from '@/components/mixins/theme'
@@ -117,6 +120,7 @@ type uploadSnackbar = {
 })
 export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     mdiAlertOctagonOutline = mdiAlertOctagonOutline
+    mdiLogout = mdiLogout
     mdiContentSave = mdiContentSave
     mdiFileUpload = mdiFileUpload
     mdiClose = mdiClose
@@ -211,6 +215,10 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         )
     }
 
+    get isAuthenticated(): boolean {
+        return this.$store.state.socket.accessToken !== null
+    }
+
     get defaultNavigationStateSetting() {
         return this.$store.state.gui?.uiSettings?.defaultNavigationStateSetting ?? 'alwaysOpen'
     }
@@ -297,10 +305,10 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         formData.append('file', file, filename)
         formData.append('print', 'true')
 
-        this.uploadSnackbar.cancelTokenSource = axios.CancelToken.source()
+        this.uploadSnackbar.cancelTokenSource = this.$http.createCancelToken()
 
         try {
-            const response = await axios.post<FileUploadResponse>(this.apiUrl + '/server/files/upload', formData, {
+            const response = await this.$http.post<FileUploadResponse>('/server/files/upload', formData, {
                 cancelToken: this.uploadSnackbar.cancelTokenSource.token,
                 headers: { 'Content-Type': 'multipart/form-data' },
                 onUploadProgress: (progressEvent: AxiosProgressEvent) => {
@@ -312,7 +320,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
 
             return splitPath(response.data.item.path).name
         } catch (e) {
-            if (axios.isCancel(e)) return null
+            if (this.$http.isCancel(e)) return null
 
             window.console.error(`[TheTopbar] Failed to upload ${filename}`, e)
             this.$toast.error(this.$t('App.TopBar.CannotUploadTheFile').toString())
@@ -325,6 +333,12 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     cancelUpload(): void {
         this.uploadSnackbar.cancelTokenSource?.cancel()
         this.uploadSnackbar.status = false
+    }
+
+    async logout(): Promise<void> {
+        await this.$store.dispatch('socket/logout')
+        this.$socket.close()
+        window.location.reload()
     }
 }
 </script>

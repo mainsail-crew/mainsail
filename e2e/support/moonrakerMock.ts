@@ -56,9 +56,10 @@ export class MoonrakerMock {
         this.page.once('close', () => this.setConnection(null))
         await this.page.routeWebSocket(/\/websocket$/, (connection) => this.onConnection(connection))
 
-        // Without this route, the preview server answers these requests with the index.html
+        // Without this route, the preview server answers these requests with the index.html.
+        // A 404 on /access/info means that Moonraker has no authorization, so no login is needed.
         await this.page.route(
-            (url) => url.pathname.startsWith('/server/'),
+            (url) => /^\/(server|access)\//.test(url.pathname),
             (route) => route.fulfill({ status: 404, json: { error: { code: 404, message: 'Not Found' } } })
         )
     }
