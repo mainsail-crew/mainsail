@@ -27,6 +27,7 @@
  */
 
 import type { DatabaseRPC } from './DatabaseRPC'
+import type { HistoryRPC } from './HistoryRPC'
 import type { MachineRPC } from './MachineRPC'
 import type { PrinterRPC } from './PrinterRPC'
 import type { ServerRPC } from './ServerRPC'
@@ -34,7 +35,7 @@ import type { ServerRPC } from './ServerRPC'
 /**
  * Combined Moonraker RPC Interface containing all method categories.
  */
-export interface MoonrakerRPCInterface extends DatabaseRPC, MachineRPC, PrinterRPC, ServerRPC {}
+export interface MoonrakerRPCInterface extends DatabaseRPC, HistoryRPC, MachineRPC, PrinterRPC, ServerRPC {}
 
 /**
  * Union type of all available RPC method names.
@@ -62,6 +63,18 @@ export interface JsonRpcError {
     code: number
     message: string
 }
+
+/**
+ * Helper function to check if an object is a valid JSON-RPC error.
+ * @param err
+ */
+export const isJsonRpcError = (err: unknown): err is JsonRpcError =>
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    typeof (err as Record<string, unknown>).code === 'number' &&
+    'message' in err &&
+    typeof (err as Record<string, unknown>).message === 'string'
 
 /**
  * JSON-RPC 2.0 Response Object
