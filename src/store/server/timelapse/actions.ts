@@ -30,6 +30,9 @@ export const actions: ActionTree<ServerTimelapseState, RootState> = {
     getEvent({ commit }, payload) {
         switch (payload.action) {
             case 'newframe':
+                // a failed frame has no frame number or file
+                if (payload.status !== 'success') break
+
                 commit('setLastFrame', {
                     count: parseInt(payload.frame),
                     file: payload.framefile,
