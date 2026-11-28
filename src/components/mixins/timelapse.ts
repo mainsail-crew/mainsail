@@ -1,5 +1,6 @@
 import Component from 'vue-class-component'
 import Vue from 'vue'
+import type { TimelapseWritableSettings } from '@/types/moonraker/TimelapseRPC'
 
 @Component
 export default class TimelapseMixin extends Vue {
@@ -8,7 +9,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set variable_fps(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps: newVal })
+        this.saveSettings({ variable_fps: newVal })
     }
 
     get variable_fps_min() {
@@ -16,7 +17,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set variable_fps_min(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps_min: newVal })
+        this.saveSettings({ variable_fps_min: newVal })
     }
 
     get variable_fps_max() {
@@ -24,7 +25,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set variable_fps_max(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps_max: newVal })
+        this.saveSettings({ variable_fps_max: newVal })
     }
 
     get targetlength() {
@@ -32,7 +33,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set targetlength(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { targetlength: newVal })
+        this.saveSettings({ targetlength: newVal })
     }
 
     get output_framerate() {
@@ -40,7 +41,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set output_framerate(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { output_framerate: newVal })
+        this.saveSettings({ output_framerate: newVal })
     }
 
     get duplicatelastframe() {
@@ -48,7 +49,7 @@ export default class TimelapseMixin extends Vue {
     }
 
     set duplicatelastframe(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { duplicatelastframe: newVal })
+        this.saveSettings({ duplicatelastframe: newVal })
     }
 
     get framesCount() {
@@ -74,5 +75,13 @@ export default class TimelapseMixin extends Vue {
         targetFps = Math.min(targetFps, this.variable_fps_max)
 
         return targetFps
+    }
+
+    async saveSettings(settings: Partial<TimelapseWritableSettings>): Promise<void> {
+        try {
+            await this.$store.dispatch('server/timelapse/saveSettings', settings)
+        } catch (e) {
+            window.console.error('[TimelapseMixin] Failed to save the timelapse settings', e)
+        }
     }
 }
