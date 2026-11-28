@@ -126,7 +126,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 import {
     mdiCloseCircle,
     mdiCheck,
@@ -157,7 +157,7 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
 
     toggleAnomalies = false
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
 
     get name() {
         const info_tags = this.repo.info_tags ?? []
@@ -368,17 +368,20 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
         this.boolShowUpdateHint = true
     }
 
-    doUpdate() {
-        if (['klipper', 'moonraker'].includes(this.repo.name)) {
-            this.$socket.emit('machine.update.' + this.repo.name, {})
-            return
+    async doUpdate() {
+        try {
+            await this.$store.dispatch('server/updateManager/upgrade', this.repo.name)
+        } catch (e) {
+            window.console.error(`[UpdatePanelEntry] Failed to upgrade "${this.repo.name}"`, e)
         }
-
-        this.$socket.emit('machine.update.client', { name: this.repo.name })
     }
 
-    doRecovery(hard: boolean) {
-        this.$socket.emit('machine.update.recover', { name: this.repo.name, hard: hard })
+    async doRecovery(hard: boolean) {
+        try {
+            await this.$store.dispatch('server/updateManager/recover', { name: this.repo.name, hard })
+        } catch (e) {
+            window.console.error(`[UpdatePanelEntry] Failed to recover "${this.repo.name}"`, e)
+        }
     }
 
     closeCommitList() {

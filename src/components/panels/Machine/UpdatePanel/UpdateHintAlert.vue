@@ -25,7 +25,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 import { mdiCloseThick, mdiAlertCircle, mdiEye, mdiOpenInNew } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
 import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
@@ -40,7 +40,7 @@ export default class UpdateHintAlert extends Mixins(BaseMixin) {
     mdiEye = mdiEye
     mdiOpenInNew = mdiOpenInNew
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
     @Prop({ required: false, default: false }) readonly boolTitle!: boolean
 
     get name() {

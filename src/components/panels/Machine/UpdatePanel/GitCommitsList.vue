@@ -46,9 +46,9 @@
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import {
-    ServerUpdateManagerStateGitRepo,
-    ServerUpdateManagerStateGitRepoCommit,
-    ServerUpdateManagerStateGitRepoGroupedCommits,
+    ServerUpdateManagerStateSoftware,
+    ServerUpdateManagerStateCommit,
+    ServerUpdateManagerStateGroupedCommits,
 } from '@/store/server/updateManager/types'
 import { mdiUpdate, mdiCloseThick } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
@@ -62,17 +62,17 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo | null
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware | null
 
-    get commitsBehind(): ServerUpdateManagerStateGitRepoCommit[] {
+    get commitsBehind(): ServerUpdateManagerStateCommit[] {
         return this.repo?.commits_behind ?? []
     }
 
     get groupedCommits() {
-        const output: ServerUpdateManagerStateGitRepoGroupedCommits[] = []
-        let lastCommit: ServerUpdateManagerStateGitRepoCommit | null = null
+        const output: ServerUpdateManagerStateGroupedCommits[] = []
+        let lastCommit: ServerUpdateManagerStateCommit | null = null
 
-        this.commitsBehind.forEach((commit: ServerUpdateManagerStateGitRepoCommit) => {
+        this.commitsBehind.forEach((commit: ServerUpdateManagerStateCommit) => {
             const lastCommitDate = new Date((lastCommit?.date ?? 0) * 1000)
             const commitDate = new Date(commit.date * 1000)
 

@@ -14,7 +14,7 @@
                             tile
                             color="primary"
                             :ripple="true"
-                            :loading="loadings.includes('loadingBtnSyncUpdateManager')"
+                            :loading="isRefreshing"
                             :disabled="['printing', 'paused'].includes(printer_state)"
                             v-bind="attrs"
                             @click="btnSync"
@@ -74,12 +74,14 @@ export default class UpdatePanel extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
     mdiUpdate = mdiUpdate
 
+    isRefreshing = false
+
     get enableUpdateManager() {
         return this.$store.state.server.components.includes('update_manager')
     }
 
     get modules() {
-        return this.$store.getters['server/updateManager/getUpdateManagerList'] ?? []
+        return this.$store.getters['server/updateManager/updaterList'] ?? []
     }
 
     get existsSystemModul() {
@@ -126,12 +128,17 @@ export default class UpdatePanel extends Mixins(BaseMixin) {
         return count > 1
     }
 
-    btnSync() {
-        this.$socket.emit(
-            'machine.update.status',
-            { refresh: true },
-            { action: 'server/updateManager/onUpdateStatus', loading: 'loadingBtnSyncUpdateManager' }
-        )
+    async btnSync() {
+        this.isRefreshing = true
+
+        try {
+            await this.$store.dispatch('server/updateManager/refresh')
+        } catch (e) {
+            window.console.error('[UpdatePanel] Failed to refresh the update status', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.isRefreshing = false
+        }
     }
 }
 </script>

@@ -2,27 +2,19 @@ import { GetterTree } from 'vuex'
 import { ServerUpdateManagerState, ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
+import type { UpdateManagerSoftwareType } from '@/types/moonraker/UpdateManagerRPC'
+
+/** Updaters with commits, all other updaters are release based */
+const GIT_TYPES: UpdateManagerSoftwareType[] = ['git_repo', 'zip']
 
 export const getters: GetterTree<ServerUpdateManagerState, RootState> = {
-    getUpdateManagerList(state): ServerUpdateManagerStateGuiList[] {
-        const output: ServerUpdateManagerStateGuiList[] = []
+    updaterList(state): ServerUpdateManagerStateGuiList[] {
+        const list = state.software.map((software): ServerUpdateManagerStateGuiList => ({
+            name: software.name,
+            type: GIT_TYPES.includes(software.configured_type) ? 'git' : 'web',
+            data: software,
+        }))
 
-        state.git_repos.forEach((repo) => {
-            output.push({
-                name: repo.name,
-                type: 'git',
-                data: { ...repo },
-            })
-        })
-
-        state.web_repos.forEach((repo) => {
-            output.push({
-                name: repo.name,
-                type: 'web',
-                data: { ...repo },
-            })
-        })
-
-        return caseInsensitiveSort(output, 'name')
+        return caseInsensitiveSort(list, 'name')
     },
 }

@@ -44,7 +44,7 @@
 <script lang="ts">
 import { Component, Mixins, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo, ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateSoftware, ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
 import { mdiProgressQuestion, mdiCloseThick } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
 import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
@@ -60,12 +60,12 @@ export default class UpdateHintAll extends Mixins(BaseMixin) {
 
     checkboxUpdateQuestion = false
     boolShowCommitHistory = false
-    showCommitsRepo: ServerUpdateManagerStateGitRepo | null = null
+    showCommitsRepo: ServerUpdateManagerStateSoftware | null = null
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
     get modules() {
-        return this.$store.getters['server/updateManager/getUpdateManagerList'] ?? []
+        return this.$store.getters['server/updateManager/updaterList'] ?? []
     }
 
     get filteredModules() {
@@ -86,7 +86,7 @@ export default class UpdateHintAll extends Mixins(BaseMixin) {
         })
     }
 
-    openCommitHistory(repo: ServerUpdateManagerStateGitRepo) {
+    openCommitHistory(repo: ServerUpdateManagerStateSoftware) {
         this.showCommitsRepo = repo
         this.boolShowCommitHistory = true
     }
