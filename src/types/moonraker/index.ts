@@ -14,6 +14,7 @@
  * - SpoolmanRPC.ts    → https://moonraker.readthedocs.io/en/latest/external_api/integrations/#spoolman
  *   (the integrations page covers several unrelated components, so it is split per component)
  * - TimelapseRPC.ts   → https://github.com/mainsail-crew/moonraker-timelapse (third-party component, no docs)
+ * - UpdateManagerRPC.ts → https://moonraker.readthedocs.io/en/latest/external_api/update_manager/
  * - etc.
  *
  * To add a new method:
@@ -41,6 +42,7 @@ import type { PrinterRPC } from './PrinterRPC'
 import type { ServerRPC } from './ServerRPC'
 import type { SpoolmanRPC } from './SpoolmanRPC'
 import type { TimelapseRPC } from './TimelapseRPC'
+import type { UpdateManagerRPC } from './UpdateManagerRPC'
 import type { WebcamRPC } from './WebcamRPC'
 
 /**
@@ -59,6 +61,7 @@ export interface MoonrakerRPCInterface
         ServerRPC,
         SpoolmanRPC,
         TimelapseRPC,
+        UpdateManagerRPC,
         WebcamRPC {}
 
 /**
