@@ -60,7 +60,7 @@ export interface ServerUpdateManagerStateGroupedCommits {
 
 export interface ServerUpdateManagerStateGuiList {
     name: string
-    /** `git` for updaters with commits, `web` for release based updaters */
+    /** `git` for `git_repo` updaters (with commits), `web` for all release based updaters */
     type: 'git' | 'web'
     data: ServerUpdateManagerStateSoftware
 }
