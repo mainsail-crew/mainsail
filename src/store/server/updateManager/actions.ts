@@ -1,5 +1,5 @@
 import Vue from 'vue'
-import { ActionTree, Commit } from 'vuex'
+import { ActionContext, ActionTree } from 'vuex'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { RootState } from '@/store/types'
 import { isJsonRpcError } from '@/types/moonraker'
@@ -10,10 +10,15 @@ import type {
     UpdateManagerStatus,
 } from '@/types/moonraker/UpdateManagerRPC'
 
-const commitStatus = (commit: Commit, status: UpdateManagerStatus): void => {
+type Context = ActionContext<ServerUpdateManagerState, RootState>
+
+const commitStatus = ({ commit, state }: Context, status: UpdateManagerStatus): void => {
     const { version_info, ...rest } = status
 
     commit('setStatus', { ...rest, ...convertVersionInfo(version_info) })
+
+    // the last update response is lost, if the connection drops during the update (e.g. Moonraker restarts itself)
+    if (!status.busy && !state.updateResponse.complete) commit('completeUpdateResponse')
 }
 
 export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
@@ -36,8 +41,8 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         }
     },
 
-    notifyUpdateRefreshed({ commit }, payload: UpdateManagerRefreshedNotification): void {
-        commitStatus(commit, payload)
+    notifyUpdateRefreshed(context, payload: UpdateManagerRefreshedNotification): void {
+        commitStatus(context, payload)
     },
 
     async notifyUpdateResponse({ commit, dispatch }, payload: UpdateManagerResponseNotification): Promise<void> {
@@ -51,17 +56,17 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         }
     },
 
-    async fetchStatus({ commit }): Promise<void> {
+    async fetchStatus(context): Promise<void> {
         const status = await Vue.$socket.emitAndWait('machine.update.status')
 
-        commitStatus(commit, status)
+        commitStatus(context, status)
     },
 
     /** Refreshes the update state of all software. This is CPU intensive, so only call it on user request */
-    async refresh({ commit }): Promise<void> {
+    async refresh(context): Promise<void> {
         const status = await Vue.$socket.emitAndWait('machine.update.refresh')
 
-        commitStatus(commit, status)
+        commitStatus(context, status)
     },
 
     /**

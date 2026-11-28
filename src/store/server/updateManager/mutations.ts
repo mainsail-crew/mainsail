@@ -21,6 +21,10 @@ export const mutations: MutationTree<ServerUpdateManagerState> = {
         })
     },
 
+    completeUpdateResponse(state): void {
+        Vue.set(state, 'updateResponse', { ...state.updateResponse, complete: true })
+    },
+
     resetUpdateResponse(state): void {
         Vue.set(state, 'updateResponse', getDefaultUpdateResponse())
     },

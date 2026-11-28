@@ -24,16 +24,13 @@ export const actions: ActionTree<SocketState, RootState> = {
         Vue.$socket.reconnect()
     },
 
-    onOpen({ commit, dispatch, rootState }) {
+    onOpen({ commit, dispatch }) {
         //set socket connection to connected
         commit('setConnected')
         commit('resetInitialization')
 
         // init server
         dispatch('server/init', null, { root: true })
-
-        if (!rootState?.server?.updateManager?.updateResponse.complete)
-            commit('server/updateManager/setStatus', { busy: false }, { root: true })
     },
 
     onClose({ commit }) {
