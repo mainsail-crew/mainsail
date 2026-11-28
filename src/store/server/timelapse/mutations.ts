@@ -1,38 +1,31 @@
 import Vue from 'vue'
-import { getDefaultState } from './index'
+import { getDefaultRendering, getDefaultState } from './index'
 import { MutationTree } from 'vuex'
-import { ServerTimelapseState } from '@/store/server/timelapse/types'
+import {
+    ServerTimelapseState,
+    ServerTimelapseStateLastFrame,
+    ServerTimelapseStateRendering,
+} from '@/store/server/timelapse/types'
+import type { TimelapseSettings } from '@/types/moonraker/TimelapseRPC'
 
 export const mutations: MutationTree<ServerTimelapseState> = {
-    reset(state) {
+    reset(state): void {
         Object.assign(state, getDefaultState())
     },
 
-    setSettings(state, payload) {
-        Object.keys(payload).forEach((key) => {
-            if (key in state.settings && state.settings[key] !== payload[key])
-                Vue.set(state.settings, key, payload[key])
-        })
+    setSettings(state, settings: TimelapseSettings): void {
+        Vue.set(state, 'settings', settings)
     },
 
-    setLastFrame(state, payload) {
-        Vue.set(state.lastFrame, 'count', payload.count)
-        Vue.set(state.lastFrame, 'file', payload.file)
+    setLastFrame(state, lastFrame: ServerTimelapseStateLastFrame): void {
+        Vue.set(state, 'lastFrame', lastFrame)
     },
 
-    setRenderStatus(state, payload) {
-        Vue.set(state, 'rendering', {
-            status: payload.status,
-            progress: payload.progress ?? 0,
-            filename: payload.filename ?? '',
-        })
+    setRendering(state, rendering: ServerTimelapseStateRendering): void {
+        Vue.set(state, 'rendering', rendering)
     },
 
-    resetSnackbar(state) {
-        Vue.set(state, 'rendering', {
-            status: '',
-            progress: 0,
-            filename: '',
-        })
+    resetRendering(state): void {
+        Vue.set(state, 'rendering', getDefaultRendering())
     },
 }
