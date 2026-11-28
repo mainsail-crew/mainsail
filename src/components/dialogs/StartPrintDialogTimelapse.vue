@@ -16,12 +16,16 @@ export default class StartPrintDialogTimelapse extends Mixins(BaseMixin) {
         return this.$store.state.server.timelapse?.settings?.enabled ?? false
     }
 
-    set timelapseEnabled(newVal) {
-        this.$socket.emit(
-            'machine.timelapse.post_settings',
-            { enabled: newVal },
-            { action: 'server/timelapse/initSettings' }
-        )
+    set timelapseEnabled(newVal: boolean) {
+        this.saveEnabled(newVal)
+    }
+
+    async saveEnabled(enabled: boolean) {
+        try {
+            await this.$store.dispatch('server/timelapse/saveSettings', { enabled })
+        } catch (e) {
+            window.console.error('[StartPrintDialogTimelapse] Failed to save the timelapse settings', e)
+        }
     }
 }
 </script>

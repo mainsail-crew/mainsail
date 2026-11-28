@@ -97,7 +97,7 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_timelapse_event':
-                dispatch('server/timelapse/getEvent', payload.params[0], { root: true })
+                dispatch('server/timelapse/notifyTimelapseEvent', payload.params[0], { root: true })
                 break
 
             case 'notify_job_queue_changed':

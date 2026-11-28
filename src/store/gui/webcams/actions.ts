@@ -48,9 +48,9 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
         // check if timelapse plugin is active, if not stop here
         if (!rootState.server?.components.includes('timelapse')) return
 
-        dispatch(
-            'server/timelapse/updateCamSettings',
-            { newName: response.webcam.name, oldName: oldWebcamName },
+        await dispatch(
+            'server/timelapse/renameCamera',
+            { oldName: oldWebcamName, newName: response.webcam.name },
             { root: true }
         )
     },
