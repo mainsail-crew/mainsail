@@ -11,7 +11,8 @@ import type {
 export interface ServerUpdateManagerState extends Omit<UpdateManagerStatus, 'version_info'> {
     /** All software updaters, without the system updater */
     software: ServerUpdateManagerStateSoftware[]
-    system: ServerUpdateManagerStateSystem
+    /** null if system updates are disabled */
+    system: ServerUpdateManagerStateSystem | null
     updateResponse: ServerUpdateManagerStateUpdateResponse
 }
 

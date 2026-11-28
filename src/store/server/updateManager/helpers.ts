@@ -32,11 +32,6 @@ type VersionInfoStatus = UpdateManagerStatus['version_info'][string]
 const isSoftwareStatus = (status: VersionInfoStatus): status is UpdateManagerSoftwareStatus =>
     SOFTWARE_TYPES.includes(status.configured_type as UpdateManagerSoftwareType)
 
-export const getDefaultSystem = (): ServerUpdateManagerStateSystem => ({
-    package_count: 0,
-    package_list: [],
-})
-
 export const convertCommit = (commit: UpdateManagerCommit): ServerUpdateManagerStateCommit => ({
     ...commit,
     date: parseInt(commit.date),
@@ -51,9 +46,9 @@ export const convertSoftware = (status: UpdateManagerSoftwareStatus): ServerUpda
 /** Splits the version info into the software updaters and the system updater */
 export const convertVersionInfo = (
     versionInfo: UpdateManagerStatus['version_info']
-): { software: ServerUpdateManagerStateSoftware[]; system: ServerUpdateManagerStateSystem } => {
+): { software: ServerUpdateManagerStateSoftware[]; system: ServerUpdateManagerStateSystem | null } => {
     const software: ServerUpdateManagerStateSoftware[] = []
-    let system = getDefaultSystem()
+    let system: ServerUpdateManagerStateSystem | null = null
 
     for (const [name, status] of Object.entries(versionInfo)) {
         // older Moonraker versions don't report a name or type for the system updater

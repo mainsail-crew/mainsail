@@ -4,7 +4,6 @@ import { RootState } from '@/store/types'
 import { actions } from '@/store/server/updateManager/actions'
 import { mutations } from '@/store/server/updateManager/mutations'
 import { getters } from '@/store/server/updateManager/getters'
-import { getDefaultSystem } from '@/store/server/updateManager/helpers'
 
 export const getDefaultUpdateResponse = (): ServerUpdateManagerStateUpdateResponse => ({
     application: '',
@@ -19,7 +18,7 @@ export const getDefaultState = (): ServerUpdateManagerState => {
         github_requests_remaining: null,
         github_limit_reset_time: null,
         software: [],
-        system: getDefaultSystem(),
+        system: null,
         updateResponse: getDefaultUpdateResponse(),
     }
 }

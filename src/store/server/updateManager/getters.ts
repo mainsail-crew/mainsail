@@ -17,4 +17,8 @@ export const getters: GetterTree<ServerUpdateManagerState, RootState> = {
 
         return caseInsensitiveSort(list, 'name')
     },
+
+    hasSystemUpdater(state): boolean {
+        return state.system !== null
+    },
 }

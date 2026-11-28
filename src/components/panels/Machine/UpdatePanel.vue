@@ -31,7 +31,7 @@
                         <v-divider v-if="index" :key="'divider_' + module.name" class="my-0" />
                         <update-panel-entry :key="module.name" :repo="module.data" />
                     </template>
-                    <template v-if="existsSystemModul">
+                    <template v-if="hasSystemUpdater">
                         <v-divider v-if="modules.length" class="my-0" />
                         <update-panel-entry-system />
                     </template>
@@ -84,8 +84,8 @@ export default class UpdatePanel extends Mixins(BaseMixin) {
         return this.$store.getters['server/updateManager/updaterList'] ?? []
     }
 
-    get existsSystemModul() {
-        return 'system' in this.$store.state.server.updateManager
+    get hasSystemUpdater(): boolean {
+        return this.$store.getters['server/updateManager/hasSystemUpdater']
     }
 
     get systemPackagesCount() {
