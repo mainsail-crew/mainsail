@@ -1,10 +1,10 @@
 <template>
     <li class="commit px-3 py-2">
         <v-row class="flex-column flex-sm-row">
-            <v-col>
-                <h4 class="subtitle-2 text--white mb-0">
-                    {{ title }}
-                    <v-chip outlined label x-small class="ml-2 px-2" @click="showDetails = !showDetails">
+            <v-col class="commit-content">
+                <h4 class="subtitle-2 text--white mb-0 d-flex align-center">
+                    <span class="text-truncate" :title="title">{{ title }}</span>
+                    <v-chip outlined label x-small class="ml-2 px-2 flex-shrink-0" @click="showDetails = !showDetails">
                         <v-icon small>{{ mdiDotsHorizontal }}</v-icon>
                     </v-chip>
                 </h4>
@@ -47,7 +47,7 @@ export default class GitCommitsListDayCommit extends Mixins(BaseMixin) {
 
     showDetails = false
 
-    get title() {
+    get title(): string {
         return this.commit.subject
     }
 
@@ -93,6 +93,11 @@ export default class GitCommitsListDayCommit extends Mixins(BaseMixin) {
 </script>
 
 <style scoped>
+/* allows the column to shrink below the width of the title, so the title is truncated */
+.commit-content {
+    min-width: 0;
+}
+
 li.commit {
     border-color: rgb(48, 54, 61);
     border-style: solid;
