@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mutations } from '@/store/server/updateManager/mutations'
 import { getDefaultState } from '@/store/server/updateManager'
-import { software } from './fixtures'
+import { netStatus } from './fixtures'
 
 const response = (message: string, complete = false) => ({ application: 'klipper', proc_id: 1, message, complete })
 
@@ -16,7 +16,7 @@ describe('server/updateManager/mutations', () => {
             github_rate_limit: 60,
             github_requests_remaining: 10,
             github_limit_reset_time: 1000,
-            software: [software('mainsail')],
+            software: [netStatus('mainsail')],
             system: null,
         })
 
@@ -61,7 +61,7 @@ describe('server/updateManager/mutations', () => {
 
     it('resets the state', () => {
         const state = getDefaultState()
-        mutations.setStatus(state, { ...getDefaultState(), busy: true, software: [software('mainsail')] })
+        mutations.setStatus(state, { ...getDefaultState(), busy: true, software: [netStatus('mainsail')] })
 
         mutations.reset(state)
 

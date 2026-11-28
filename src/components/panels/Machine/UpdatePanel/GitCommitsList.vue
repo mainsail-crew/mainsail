@@ -46,7 +46,7 @@
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import {
-    ServerUpdateManagerStateSoftware,
+    ServerUpdateManagerStateGitRepo,
     ServerUpdateManagerStateCommit,
     ServerUpdateManagerStateGroupedCommits,
 } from '@/store/server/updateManager/types'
@@ -62,7 +62,7 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware | null
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo | null
 
     get commitsBehind(): ServerUpdateManagerStateCommit[] {
         return this.repo?.commits_behind ?? []

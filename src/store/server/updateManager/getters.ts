@@ -1,17 +1,18 @@
 import { GetterTree } from 'vuex'
-import { ServerUpdateManagerState, ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerState, ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
+import { hasUpdate } from '@/store/server/updateManager/helpers'
 
 export const getters: GetterTree<ServerUpdateManagerState, RootState> = {
-    updaterList(state): ServerUpdateManagerStateGuiList[] {
-        const list = state.software.map((software): ServerUpdateManagerStateGuiList => ({
-            name: software.name,
-            type: software.configured_type === 'git_repo' ? 'git' : 'web',
-            data: software,
-        }))
+    /** All software updaters, sorted case-insensitively by name */
+    sortedSoftware(state): ServerUpdateManagerStateSoftware[] {
+        return caseInsensitiveSort([...state.software], 'name')
+    },
 
-        return caseInsensitiveSort(list, 'name')
+    /** All software updaters with an available update, sorted case-insensitively by name */
+    updatableSoftware(_, getters): ServerUpdateManagerStateSoftware[] {
+        return (getters.sortedSoftware as ServerUpdateManagerStateSoftware[]).filter(hasUpdate)
     },
 
     hasSystemUpdater(state): boolean {

@@ -33,7 +33,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { mdiDotsHorizontal } from '@mdi/js'
-import { ServerUpdateManagerStateSoftware, ServerUpdateManagerStateCommit } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateGitRepo, ServerUpdateManagerStateCommit } from '@/store/server/updateManager/types'
 import Panel from '@/components/ui/Panel.vue'
 
 @Component({
@@ -43,7 +43,7 @@ export default class GitCommitsListDayCommit extends Mixins(BaseMixin) {
     mdiDotsHorizontal = mdiDotsHorizontal
 
     @Prop({ required: true }) readonly commit!: ServerUpdateManagerStateCommit
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
 
     showDetails = false
 
@@ -82,12 +82,8 @@ export default class GitCommitsListDayCommit extends Mixins(BaseMixin) {
             })
     }
 
-    get repo_name() {
-        return this.repo.repo_name ?? this.repo.name ?? ''
-    }
-
-    get commitHref() {
-        return `https://github.com/${this.repo.owner}/${this.repo_name}/commit/${this.commit.sha}`
+    get commitHref(): string {
+        return `https://github.com/${this.repo.owner}/${this.repo.repo_name}/commit/${this.commit.sha}`
     }
 
     get commitShortSha() {

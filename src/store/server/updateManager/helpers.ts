@@ -1,3 +1,4 @@
+import semver from 'semver'
 import type {
     ServerUpdateManagerStateCommit,
     ServerUpdateManagerStateSoftware,
@@ -64,4 +65,23 @@ export const convertVersionInfo = (
     }
 
     return { software, system }
+}
+
+/*
+ * Updates
+ */
+
+/** Returns true if both versions are valid (loose) semver versions and the remote version is newer */
+export const isNewerVersion = (version: string, remoteVersion: string): boolean => {
+    const options = { loose: true }
+    if (!semver.valid(version, options) || !semver.valid(remoteVersion, options)) return false
+
+    return semver.gt(remoteVersion, version, options)
+}
+
+/** Git repos have an update if they are behind the remote, all other updaters compare their release versions */
+export const hasUpdate = (software: ServerUpdateManagerStateSoftware): boolean => {
+    if (software.configured_type === 'git_repo') return software.commits_behind.length > 0
+
+    return isNewerVersion(software.version, software.remote_version)
 }

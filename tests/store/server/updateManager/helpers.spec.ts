@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { convertCommit, convertSoftware, convertVersionInfo } from '@/store/server/updateManager/helpers'
+import {
+    convertCommit,
+    convertSoftware,
+    convertVersionInfo,
+    hasUpdate,
+    isNewerVersion,
+} from '@/store/server/updateManager/helpers'
+import type { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
 import type { UpdateManagerSoftwareStatus, UpdateManagerStatus } from '@/types/moonraker/UpdateManagerRPC'
-import { commit, gitRepoStatus, netStatus, pythonStatus, systemStatus } from './fixtures'
+import { commit, gitRepo, gitRepoStatus, netStatus, pythonStatus, systemStatus } from './fixtures'
 
 describe('server/updateManager/helpers', () => {
     it('converts the commit date from a string to a number', () => {
@@ -12,7 +19,8 @@ describe('server/updateManager/helpers', () => {
         const git = gitRepoStatus('klipper', { commits_behind: [commit('a', '100'), commit('b', '200')] })
         const web = netStatus('mainsail')
 
-        expect(convertSoftware(git).commits_behind?.map((c) => c.date)).toEqual([100, 200])
+        const converted = convertSoftware(git) as ServerUpdateManagerStateGitRepo
+        expect(converted.commits_behind.map((c) => c.date)).toEqual([100, 200])
         expect(convertSoftware(web)).toBe(web)
     })
 
@@ -49,5 +57,20 @@ describe('server/updateManager/helpers', () => {
         const { software } = convertVersionInfo({ client: netStatus('other') })
 
         expect(software[0].name).toBe('client')
+    })
+
+    it('compares loose semver versions', () => {
+        expect(isNewerVersion('v1.0.0', 'v1.1.0')).toBe(true)
+        expect(isNewerVersion('v1.1.0', 'v1.1.0')).toBe(false)
+        expect(isNewerVersion('v1.1.0', 'v1.0.0')).toBe(false)
+        expect(isNewerVersion('?', 'v1.0.0')).toBe(false)
+        expect(isNewerVersion('v1.0.0', '?')).toBe(false)
+    })
+
+    it('detects updates of git repos by their commits and of all other updaters by their versions', () => {
+        expect(hasUpdate(gitRepo('klipper', { commits_behind: [convertCommit(commit('a'))] }))).toBe(true)
+        expect(hasUpdate(gitRepo('klipper', { version: 'v1.0.0', remote_version: 'v2.0.0' }))).toBe(false)
+        expect(hasUpdate(netStatus('mainsail', { configured_type: 'zip', remote_version: 'v1.1.0' }))).toBe(true)
+        expect(hasUpdate(pythonStatus('moonraker'))).toBe(false)
     })
 })

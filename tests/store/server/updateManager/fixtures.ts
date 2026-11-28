@@ -1,4 +1,4 @@
-import type { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
+import type { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
 import type {
     UpdateManagerCommit,
     UpdateManagerGitRepoStatus,
@@ -101,11 +101,12 @@ export const updateStatus = (overrides: Partial<UpdateManagerStatus> = {}): Upda
     ...overrides,
 })
 
-/** A converted software updater like it is stored in the state */
-export const software = (
+/** A converted git repo like it is stored in the state */
+export const gitRepo = (
     name: string,
-    overrides: Partial<ServerUpdateManagerStateSoftware> = {}
-): ServerUpdateManagerStateSoftware => ({
-    ...netStatus(name),
+    overrides: Partial<ServerUpdateManagerStateGitRepo> = {}
+): ServerUpdateManagerStateGitRepo => ({
+    ...gitRepoStatus(name),
+    commits_behind: [],
     ...overrides,
 })

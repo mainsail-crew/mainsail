@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Vue from 'vue'
 import Vuex, { Store } from 'vuex'
 import { getDefaultState, updateManager } from '@/store/server/updateManager'
-import type { ServerUpdateManagerState } from '@/store/server/updateManager/types'
+import type { ServerUpdateManagerState, ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
 import type { UpdateManagerResponseNotification } from '@/types/moonraker/UpdateManagerRPC'
 import { WebSocketClosedError } from '@/plugins/jsonRpcSocket'
 import { commit, gitRepoStatus, netStatus, updateStatus } from './fixtures'
@@ -80,7 +80,7 @@ describe('server/updateManager/actions', () => {
         expect(emitAndWait).toHaveBeenCalledWith('machine.update.status')
         expect(state).toMatchObject({ busy: false, github_rate_limit: 60, github_requests_remaining: 57 })
         expect(state.software.map((entry) => entry.name)).toEqual(['klipper', 'mainsail'])
-        expect(state.software[0].commits_behind?.[0].date).toBe(1644534721)
+        expect((state.software[0] as ServerUpdateManagerStateGitRepo).commits_behind[0].date).toBe(1644534721)
         expect(state.system).toEqual({ package_count: 1, package_list: ['libc'] })
     })
 

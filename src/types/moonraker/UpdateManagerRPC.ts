@@ -203,8 +203,11 @@ export interface UpdateManagerGitRepoStatus extends UpdateManagerSoftwareStatusB
     configured_type: 'git_repo'
     /** DEPRECATED: always `git_repo` */
     detected_type: 'git_repo'
-    /** True if Moonraker successfully identified the configured path as a git repo */
-    repo_detected: boolean
+    /**
+     * True if Moonraker successfully identified the configured path as a git repo.
+     * Only reported since Moonraker v0.10.0-23, which is newer than the minimum version supported by Mainsail.
+     */
+    repo_detected?: boolean
     /** The git alias of the remote, e.g. `origin` */
     remote_alias: string
     /** Full URL of the git remote matching the remote alias */

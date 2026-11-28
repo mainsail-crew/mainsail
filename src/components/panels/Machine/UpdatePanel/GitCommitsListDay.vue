@@ -23,7 +23,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import {
-    ServerUpdateManagerStateSoftware,
+    ServerUpdateManagerStateGitRepo,
     ServerUpdateManagerStateGroupedCommits,
 } from '@/store/server/updateManager/types'
 import Panel from '@/components/ui/Panel.vue'
@@ -34,7 +34,7 @@ import GitCommitsListDayCommit from '@/components/panels/Machine/UpdatePanel/Git
 })
 export default class GitCommitsListDay extends Mixins(BaseMixin) {
     @Prop({ required: true }) readonly groupedCommits!: ServerUpdateManagerStateGroupedCommits
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
 
     get groupedCommitsDate() {
         return new Date(this.groupedCommits.date).toLocaleDateString(this.browserLocale, {
