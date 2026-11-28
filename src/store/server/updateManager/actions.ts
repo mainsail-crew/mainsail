@@ -1,5 +1,5 @@
 import Vue from 'vue'
-import { ActionContext, ActionTree } from 'vuex'
+import { ActionTree } from 'vuex'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { RootState } from '@/store/types'
 import { isJsonRpcError } from '@/types/moonraker'
@@ -9,17 +9,6 @@ import type {
     UpdateManagerResponseNotification,
     UpdateManagerStatus,
 } from '@/types/moonraker/UpdateManagerRPC'
-
-type Context = ActionContext<ServerUpdateManagerState, RootState>
-
-const commitStatus = ({ commit, state }: Context, status: UpdateManagerStatus): void => {
-    const { version_info, ...rest } = status
-
-    commit('setStatus', { ...rest, ...convertVersionInfo(version_info) })
-
-    // the last update response is lost, if the connection drops during the update (e.g. Moonraker restarts itself)
-    if (!status.busy && !state.updateResponse.complete) commit('completeUpdateResponse')
-}
 
 export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
     reset({ commit }): void {
@@ -41,8 +30,8 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         }
     },
 
-    notifyUpdateRefreshed(context, payload: UpdateManagerRefreshedNotification): void {
-        commitStatus(context, payload)
+    async notifyUpdateRefreshed({ dispatch }, payload: UpdateManagerRefreshedNotification): Promise<void> {
+        await dispatch('applyStatus', payload)
     },
 
     async notifyUpdateResponse({ commit, dispatch }, payload: UpdateManagerResponseNotification): Promise<void> {
@@ -56,17 +45,26 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         }
     },
 
-    async fetchStatus(context): Promise<void> {
+    async fetchStatus({ dispatch }): Promise<void> {
         const status = await Vue.$socket.emitAndWait('machine.update.status')
 
-        commitStatus(context, status)
+        await dispatch('applyStatus', status)
     },
 
     /** Refreshes the update state of all software. This is CPU intensive, so only call it on user request */
-    async refresh(context): Promise<void> {
+    async refresh({ dispatch }): Promise<void> {
         const status = await Vue.$socket.emitAndWait('machine.update.refresh')
 
-        commitStatus(context, status)
+        await dispatch('applyStatus', status)
+    },
+
+    applyStatus({ commit, state }, status: UpdateManagerStatus): void {
+        const { version_info, ...rest } = status
+
+        commit('setStatus', { ...rest, ...convertVersionInfo(version_info) })
+
+        // the last update response is lost, if the connection drops during the update (e.g. Moonraker restarts itself)
+        if (!status.busy && !state.updateResponse.complete) commit('completeUpdateResponse')
     },
 
     /**
