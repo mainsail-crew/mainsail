@@ -50,6 +50,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('power/reset')
         dispatch('sensor/reset')
         dispatch('spoolman/reset')
+        dispatch('timelapse/reset')
         dispatch('updateManager/reset')
     },
 

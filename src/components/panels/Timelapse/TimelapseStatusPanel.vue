@@ -41,11 +41,7 @@
                                     @click="boolDialogRendersettings = true">
                                     {{ $t('Timelapse.Render') }}
                                 </v-btn>
-                                <v-btn
-                                    text
-                                    color="primary"
-                                    :loading="loadings.includes('timelapse_saveframes')"
-                                    @click="saveFrames">
+                                <v-btn text color="primary" :loading="isSavingFrames" @click="saveFrames">
                                     {{ $t('Timelapse.SaveFrames') }}
                                 </v-btn>
                             </v-col>
@@ -90,6 +86,7 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
     mdiCloseThick = mdiCloseThick
 
     boolDialogRendersettings = false
+    isSavingFrames = false
     scale = 1
 
     @Ref('timelapsePreview') timelapsePreview!: HTMLImageElement
@@ -109,11 +106,7 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
     }
 
     set enabled(newVal) {
-        this.$socket.emit(
-            'machine.timelapse.post_settings',
-            { enabled: newVal },
-            { action: 'server/timelapse/initSettings' }
-        )
+        this.saveSettings({ enabled: newVal })
     }
 
     get autorender() {
@@ -121,15 +114,11 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
     }
 
     set autorender(newVal) {
-        this.$socket.emit(
-            'machine.timelapse.post_settings',
-            { autorender: newVal },
-            { action: 'server/timelapse/initSettings' }
-        )
+        this.saveSettings({ autorender: newVal })
     }
 
     get disableRenderButton() {
-        return (this.$store.state.server.timelapse?.rendering.status ?? '') === 'running'
+        return this.$store.getters['server/timelapse/isRendering']
     }
 
     get existsSnapshoturlInMoonrakerConfig() {
@@ -172,8 +161,16 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
         }
     }
 
-    saveFrames() {
-        this.$socket.emit('machine.timelapse.saveframes', {}, { loading: 'timelapse_saveframes' })
+    async saveFrames() {
+        this.isSavingFrames = true
+
+        try {
+            await this.$store.dispatch('server/timelapse/saveFrames')
+        } catch (e) {
+            window.console.error('[TimelapseStatusPanel] Failed to save the frames', e)
+        } finally {
+            this.isSavingFrames = false
+        }
     }
 
     calcRatio() {

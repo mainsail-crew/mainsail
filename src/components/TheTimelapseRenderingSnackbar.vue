@@ -24,8 +24,8 @@ import BaseMixin from '@/components/mixins/base'
     components: {},
 })
 export default class TheTimelapseRenderingSnackbar extends Mixins(BaseMixin) {
-    get boolShowDialogRunning() {
-        return this.status === 'running'
+    get boolShowDialogRunning(): boolean {
+        return this.$store.getters['server/timelapse/isRendering']
     }
 
     get boolShowDialogSuccess() {
@@ -33,7 +33,7 @@ export default class TheTimelapseRenderingSnackbar extends Mixins(BaseMixin) {
     }
 
     set boolShowDialogSuccess(newVal) {
-        if (!newVal) this.$store.dispatch('server/timelapse/resetSnackbar')
+        if (!newVal) this.$store.dispatch('server/timelapse/resetRendering')
     }
 
     get status() {
