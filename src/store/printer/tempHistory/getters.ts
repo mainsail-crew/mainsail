@@ -58,12 +58,12 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
         },
 
     getAveragePower:
-        (_, getters) =>
+        (_state, getters) =>
         (name: string): number =>
             getters.getAverage(name, 'power'),
 
     getAverageSpeed:
-        (_, getters) =>
+        (_state, getters) =>
         (name: string): number =>
             getters.getAverage(name, 'speed'),
 
