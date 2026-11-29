@@ -31,7 +31,7 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
             state.series.find((serie) => serie.name === name) ?? null,
 
     getDatasetColor:
-        (_, getters) =>
+        (_state, getters) =>
         (name: string): string | null =>
             getters.getSerie(`${name}-temperature`)?.lineStyle.color ?? null,
 
@@ -44,7 +44,7 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
                 .map((serie) => serie.name.slice(name.length + 1)),
 
     /** The PWM axis is only needed, if a power or speed serie is visible */
-    isPwmAxisVisible: (_, getters): boolean => {
+    isPwmAxisVisible: (_state, getters): boolean => {
         const legends: Record<string, boolean> = getters.selectedLegends
 
         return Object.entries(legends).some(
@@ -81,7 +81,7 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
             getters.getAverage(name, 'speed'),
 
     /** MCU and host temperature sensors, which can be hidden in the chart */
-    hostMcuSensors: (_, __, rootState): string[] => {
+    hostMcuSensors: (_state, _getters, rootState): string[] => {
         const settings = rootState.printer?.configfile?.settings ?? {}
         const heaters: string[] = rootState.printer?.heaters?.available_heaters ?? []
         const sensors: string[] = rootState.printer?.heaters?.available_sensors ?? []
@@ -128,6 +128,6 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
         return selected
     },
 
-    temperatureStoreSize: (_, __, ___, rootGetters): number =>
+    temperatureStoreSize: (_state, _getters, _rootState, rootGetters): number =>
         rootGetters['server/getConfigValue']('data_store', 'temperature_store_size', DEFAULT_TEMPERATURE_STORE_SIZE),
 }
