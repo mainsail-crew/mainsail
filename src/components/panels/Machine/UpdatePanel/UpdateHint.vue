@@ -58,6 +58,10 @@ export default class UpdateHint extends Mixins(BaseMixin) {
 
     doUpdate() {
         this.$emit('do-update')
+
+        // the risks have to be confirmed again for the next update
+        this.checkboxUpdateQuestion = false
+        this.closeDialog()
     }
 
     openCommitHistory() {

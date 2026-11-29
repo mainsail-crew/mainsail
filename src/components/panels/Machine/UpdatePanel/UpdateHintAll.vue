@@ -84,6 +84,10 @@ export default class UpdateHintAll extends Mixins(BaseMixin) {
 
     updateAll() {
         this.$emit('update-all')
+
+        // the risks have to be confirmed again for the next update
+        this.checkboxUpdateQuestion = false
+        this.closeDialog()
     }
 }
 </script>
