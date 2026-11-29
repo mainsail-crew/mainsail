@@ -10,6 +10,12 @@ import type { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManag
 import type { UpdateManagerSoftwareStatus, UpdateManagerStatus } from '@/types/moonraker/UpdateManagerRPC'
 import { commit, gitRepo, gitRepoStatus, netStatus, pythonStatus, systemStatus } from './fixtures'
 
+/** Removes fields from a status, like older Moonraker versions report it */
+const withoutFields = (status: UpdateManagerSoftwareStatus, fields: string[]): UpdateManagerSoftwareStatus =>
+    Object.fromEntries(
+        Object.entries(status).filter(([key]) => !fields.includes(key))
+    ) as unknown as UpdateManagerSoftwareStatus
+
 describe('server/updateManager/helpers', () => {
     it('converts the commit date from a string to a number', () => {
         expect(convertCommit(commit('a', '1644534721'))).toEqual({ ...commit('a'), date: 1644534721 })
@@ -21,7 +27,34 @@ describe('server/updateManager/helpers', () => {
 
         const converted = convertSoftware(git) as ServerUpdateManagerStateGitRepo
         expect(converted.commits_behind.map((c) => c.date)).toEqual([100, 200])
-        expect(convertSoftware(web)).toBe(web)
+        expect(convertSoftware(web)).toEqual(web)
+    })
+
+    it('adds the fields that Moonraker versions below the minimum version do not report', () => {
+        const legacyWeb = withoutFields(netStatus('mainsail'), ['info_tags', 'is_valid', 'repo_name', 'warnings'])
+        const legacyGit = withoutFields(gitRepoStatus('klipper', { repo_name: 'klipper3d' }), ['warnings'])
+
+        expect(convertSoftware(legacyWeb)).toMatchObject({
+            info_tags: [],
+            is_valid: true,
+            repo_name: 'mainsail',
+            warnings: [],
+        })
+        expect(convertSoftware(legacyGit)).toMatchObject({
+            repo_name: 'klipper3d',
+            warnings: [],
+        })
+    })
+
+    it('keeps the reported values of the fields with a fallback', () => {
+        const web = netStatus('mainsail', {
+            info_tags: ['desc=Mainsail'],
+            is_valid: false,
+            repo_name: 'mainsail-crew',
+            warnings: ['Invalid install'],
+        })
+
+        expect(convertSoftware(web)).toEqual(web)
     })
 
     it('splits the version info into software and system updaters', () => {

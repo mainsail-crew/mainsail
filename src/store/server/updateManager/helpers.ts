@@ -39,9 +39,18 @@ export const convertCommit = (commit: UpdateManagerCommit): ServerUpdateManagerS
 })
 
 export const convertSoftware = (status: UpdateManagerSoftwareStatus): ServerUpdateManagerStateSoftware => {
-    if (status.configured_type !== 'git_repo') return status
+    // Moonraker versions below the minimum version don't report these fields, but the update panel
+    // has to work with them, because it is the way to update Moonraker
+    const software = {
+        ...status,
+        info_tags: status.info_tags ?? [],
+        is_valid: status.is_valid ?? true,
+        repo_name: status.repo_name ?? status.name,
+        warnings: status.warnings ?? [],
+    }
+    if (software.configured_type !== 'git_repo') return software
 
-    return { ...status, commits_behind: status.commits_behind.map(convertCommit) }
+    return { ...software, commits_behind: software.commits_behind.map(convertCommit) }
 }
 
 /** Splits the version info into the software updaters and the system updater */
