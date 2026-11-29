@@ -184,7 +184,7 @@ describe('printer/tempHistory/actions', () => {
             await first
 
             expect(emitAndWait).toHaveBeenCalledTimes(1)
-            expect(historyState(store).isLoading).toBe(false)
+            expect(historyState(store).pendingRequestId).toBeNull()
             expect(historyState(store).series).not.toHaveLength(0)
 
             await store.dispatch('tempHistory/init')
@@ -196,11 +196,46 @@ describe('printer/tempHistory/actions', () => {
             emitAndWait.mockRejectedValueOnce(new Error('timeout'))
 
             await store.dispatch('tempHistory/init')
-            expect(historyState(store).isLoading).toBe(false)
+            expect(historyState(store).pendingRequestId).toBeNull()
 
             await store.dispatch('tempHistory/init')
             expect(emitAndWait).toHaveBeenCalledTimes(2)
             expect(historyState(store).series).not.toHaveLength(0)
+        })
+
+        it('discards a response that arrives after a reset', async () => {
+            const store = createStore()
+            let resolveOutdated: (value: TemperatureStore) => void = () => {}
+            emitAndWait.mockImplementationOnce(() => new Promise((resolve) => (resolveOutdated = resolve)))
+
+            const outdated = store.dispatch('tempHistory/init')
+            await store.dispatch('tempHistory/reset')
+            temperatureStore = { extruder: { temperatures: [1, 2, 3, 4] } }
+            await store.dispatch('tempHistory/init')
+            resolveOutdated({ heater_bed: { temperatures: [9, 9, 9, 9] } })
+            await outdated
+
+            const source = historyState(store).source
+            expect(source.map((entry) => entry['extruder-temperature'])).toEqual([1, 2, 3, 4])
+            expect(source.map((entry) => entry['heater_bed-temperature'])).toEqual([null, null, null, null])
+            expect(vi.getTimerCount()).toBe(1)
+        })
+
+        it('ignores the error of an outdated request', async () => {
+            const store = createStore()
+            let rejectOutdated: (error: Error) => void = () => {}
+            emitAndWait.mockImplementationOnce(() => new Promise((_, reject) => (rejectOutdated = reject)))
+
+            const outdated = store.dispatch('tempHistory/init')
+            await store.dispatch('tempHistory/reset')
+            emitAndWait.mockImplementationOnce(() => new Promise(() => {}))
+            store.dispatch('tempHistory/init')
+            const pendingRequestId = historyState(store).pendingRequestId
+            rejectOutdated(new Error('closed'))
+            await outdated
+
+            expect(historyState(store).pendingRequestId).toBe(pendingRequestId)
+            expect(windowStub.console.error).not.toHaveBeenCalled()
         })
 
         it('logs errors and keeps the state', async () => {

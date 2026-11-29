@@ -16,6 +16,9 @@ import {
 } from '@/store/printer/tempHistory/helpers'
 import type { TemperatureStore } from '@/types/moonraker/ServerRPC'
 
+/** Ids are never reused (not even after a reset), so an outdated response can't match a newer request */
+let lastRequestId = 0
+
 export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
     reset({ commit, state }): void {
         if (state.updateSourceInterval !== null) clearInterval(state.updateSourceInterval)
@@ -27,25 +30,35 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
      * Loads the temperature store from Moonraker and (re)builds the chart source and series.
      * Errors are only logged, because the temperature chart is not required for the app init.
      * Calls while a request is pending are skipped (the chart requests a reload on every update while it is stale).
+     * Responses of requests that were superseded by a reset (e.g. a printer switch) are discarded.
      */
     async init({ commit, dispatch, getters, rootGetters, state }): Promise<void> {
-        if (state.isLoading) {
+        if (state.pendingRequestId !== null) {
             logDebug('init skipped, the temperature store is already loading')
             return
         }
 
         logDebug('init')
-        commit('setLoading', true)
+        const requestId = ++lastRequestId
+        commit('setPendingRequestId', requestId)
 
         let store: TemperatureStore
         try {
             store = await Vue.$socket.emitAndWait('server.temperature_store', { include_monitors: true })
         } catch (error) {
+            if (state.pendingRequestId !== requestId) return
+
+            commit('setPendingRequestId', null)
             logError('Failed to load the temperature store:', error)
             return
-        } finally {
-            commit('setLoading', false)
         }
+
+        if (state.pendingRequestId !== requestId) {
+            logDebug('discarded an outdated temperature store response')
+            return
+        }
+
+        commit('setPendingRequestId', null)
 
         // not awaited: the reset has to clear the old interval before the new one is set
         dispatch('reset')
