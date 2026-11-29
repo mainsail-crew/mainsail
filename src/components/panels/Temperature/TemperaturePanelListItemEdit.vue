@@ -82,7 +82,7 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
             value,
         })
 
-        this.$store.dispatch('printer/tempHistory/setColor', { name: this.objectName, value })
+        this.$store.dispatch('printer/tempHistory/setColor', { name: this.objectName, color: value })
     }
 
     closeDialog() {
