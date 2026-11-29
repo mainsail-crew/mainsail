@@ -35,7 +35,7 @@
                     @click="toggleAnomalies = !toggleAnomalies">
                     <v-icon small>{{ toggleAnomalies ? mdiInformationOutline : mdiInformation }}</v-icon>
                 </v-chip>
-                <template v-if="!isValid">
+                <template v-if="canRecover">
                     <v-menu :offset-y="true">
                         <template #activator="{ on, attrs }">
                             <v-chip
@@ -114,7 +114,7 @@
                 </v-alert>
             </v-col>
         </v-row>
-        <git-commits-list v-if="type === 'git_repo'" v-model="boolShowCommitList" :repo="repo" />
+        <git-commits-list v-if="gitRepo" v-model="boolShowCommitList" :repo="gitRepo" />
         <update-hint
             v-model="boolShowUpdateHint"
             :repo="repo"
@@ -126,7 +126,13 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
+import type {
+    ServerUpdateManagerStateCommit,
+    ServerUpdateManagerStateGitRepo,
+    ServerUpdateManagerStateSoftware,
+} from '@/store/server/updateManager/types'
+import type { UpdateManagerSoftwareType } from '@/types/moonraker/UpdateManagerRPC'
+import { isNewerVersion } from '@/store/server/updateManager/helpers'
 import {
     mdiCloseCircle,
     mdiCheck,
@@ -157,63 +163,56 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
 
     toggleAnomalies = false
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
 
-    get name() {
-        const info_tags = this.repo.info_tags ?? []
-        const description = info_tags.find((tag) => tag.startsWith('desc='))
-
+    get name(): string {
+        const description = this.repo.info_tags.find((tag) => tag.startsWith('desc='))
         if (description && description.trim() !== 'desc=') return description.replace('desc=', '').trim()
 
-        return this.repo.name ?? 'UNKNOWN'
+        return this.repo.name
     }
 
-    get type() {
+    get type(): UpdateManagerSoftwareType {
         return this.repo.configured_type
     }
 
-    get isSemverType() {
-        return ['executable', 'python', 'web', 'zip'].includes(this.type)
+    get gitRepo(): ServerUpdateManagerStateGitRepo | null {
+        return this.repo.configured_type === 'git_repo' ? this.repo : null
     }
 
-    get localVersion() {
-        const version = this.repo.version ?? '?'
-        if (!semver.valid(version, { loose: true })) return null
-
-        return version
+    /** All updaters except git repos are release based and use semver versions */
+    get isSemverType(): boolean {
+        return this.gitRepo === null
     }
 
-    get remoteVersion() {
-        const version = this.repo.remote_version ?? '?'
-        if (!semver.valid(version, { loose: true })) return null
-
-        return version
+    get localVersion(): string | null {
+        return semver.valid(this.repo.version, { loose: true }) ? this.repo.version : null
     }
 
-    get branch() {
-        return this.repo.branch ?? 'master'
+    get remoteVersion(): string | null {
+        return semver.valid(this.repo.remote_version, { loose: true }) ? this.repo.remote_version : null
     }
 
-    get remoteAlias() {
-        return this.repo.remote_alias ?? 'origin'
-    }
+    /** The branch is only shown if it isn't the default branch of the origin remote */
+    get branchOutput(): string | null {
+        if (!this.gitRepo) return null
 
-    get branchOutput() {
-        if (this.remoteAlias !== 'origin') return `${this.remoteAlias}/${this.branch}`
-        if (!['master', 'main'].includes(this.branch)) return this.branch
+        const { remote_alias, branch } = this.gitRepo
+        if (remote_alias !== 'origin') return `${remote_alias}/${branch}`
+        if (!['master', 'main'].includes(branch)) return branch
 
         return null
     }
 
-    get commitsBehind() {
-        return this.repo.commits_behind ?? []
+    get commitsBehind(): ServerUpdateManagerStateCommit[] {
+        return this.gitRepo?.commits_behind ?? []
     }
 
-    get fullVersionString() {
-        return this.repo.full_version_string ?? null
+    get fullVersionString(): string | null {
+        return 'full_version_string' in this.repo ? this.repo.full_version_string : null
     }
 
-    get versionOutput() {
+    get versionOutput(): string {
         const output = this.branchOutput ? `${this.branchOutput}: ` : ''
 
         if (this.semverUpdatable) {
@@ -236,51 +235,43 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
         return 'UNKNOWN'
     }
 
-    get configuredType() {
-        return this.repo.configured_type ?? 'git_repo'
+    get isValid(): boolean {
+        return this.repo.is_valid
     }
 
-    get isValid() {
-        return this.repo.is_valid ?? true
+    get isDirty(): boolean {
+        return 'is_dirty' in this.repo && this.repo.is_dirty
     }
 
-    get isDirty() {
-        return this.repo.is_dirty ?? false
+    get isCorrupt(): boolean {
+        return this.gitRepo?.corrupt ?? false
     }
 
-    get isCorrupt() {
-        // Only git repos can be corrupt
-        if (this.configuredType !== 'git_repo') return false
-
-        return this.repo.corrupt ?? false
+    /** A detached HEAD only blocks updates if Moonraker's debug features are disabled */
+    get isDetached(): boolean {
+        return !this.repo.debug_enabled && (this.gitRepo?.detached ?? false)
     }
 
-    get debugEnabled() {
-        return this.repo.debug_enabled ?? false
+    /** Only git repos can be recovered */
+    get canRecover(): boolean {
+        return this.gitRepo !== null && !this.isValid
     }
 
-    get isDetached() {
-        if (this.configuredType !== 'git_repo') return false
-
-        return !this.debugEnabled && (this.repo.detached ?? false)
+    get existsRecoveryUrl(): boolean {
+        return (this.gitRepo?.recovery_url ?? '?') !== '?'
     }
 
-    get existsRecoveryUrl() {
-        const url = this.repo.recovery_url ?? '?'
-
-        return url !== '?'
-    }
-
-    get btnDisabled() {
+    get btnDisabled(): boolean {
         if (['printing', 'paused'].includes(this.printer_state)) return true
-        if (!this.isValid || this.isCorrupt || this.isDirty || this.commitsBehind.length) return false
-
+        // invalid git repos open the recovery menu, all other invalid updaters can't be updated
+        if (!this.isValid) return !this.canRecover
+        if (this.isCorrupt || this.isDirty || this.commitsBehind.length) return false
         if (this.isSemverType) return !this.semverUpdatable
 
-        return this.commitsBehind.length === 0
+        return true
     }
 
-    get btnIcon() {
+    get btnIcon(): string {
         if (this.isDetached || !this.isValid || this.isCorrupt || this.isDirty) return mdiCloseCircle
 
         if (this.isSemverType) {
@@ -288,16 +279,16 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
             else if (this.localVersion === null || this.remoteVersion === null) return mdiHelpCircleOutline
         }
 
-        if (this.type === 'git_repo' && this.commitsBehind.length) return mdiProgressUpload
+        if (this.commitsBehind.length) return mdiProgressUpload
 
         return mdiCheck
     }
 
-    get btnColor() {
+    get btnColor(): string {
         if (this.isCorrupt || this.isDetached || this.isDirty || !this.isValid) return 'orange'
 
         if (this.isSemverType && this.semverUpdatable) return 'primary'
-        if (this.type === 'git_repo' && this.commitsBehind.length) return 'primary'
+        if (this.commitsBehind.length) return 'primary'
 
         return 'green'
     }
@@ -314,45 +305,38 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
                 return this.$t('Machine.UpdatePanel.Unknown')
         }
 
-        if (this.type === 'git_repo' && this.commitsBehind.length) return this.$t('Machine.UpdatePanel.Update')
+        if (this.commitsBehind.length) return this.$t('Machine.UpdatePanel.Update')
 
         return this.$t('Machine.UpdatePanel.UpToDate')
     }
 
-    get anomalies() {
-        return this.repo.anomalies ?? []
+    get anomalies(): string[] {
+        return 'anomalies' in this.repo ? this.repo.anomalies : []
     }
 
-    get warnings() {
-        return this.repo.warnings ?? []
+    get warnings(): string[] {
+        return this.repo.warnings
     }
 
-    get semverUpdatable() {
-        if (!this.localVersion) return false
-        if (!this.remoteVersion) return false
-
-        return semver.gt(this.remoteVersion, this.localVersion, { loose: true })
+    get semverUpdatable(): boolean {
+        return isNewerVersion(this.repo.version, this.repo.remote_version)
     }
 
-    get repo_name() {
-        return this.repo.repo_name ?? this.repo.name ?? ''
+    get githubRepoUrl(): string {
+        return `https://github.com/${this.repo.owner}/${this.repo.repo_name}`
     }
 
-    get githubRepoUrl() {
-        return `https://github.com/${this.repo.owner}/${this.repo_name}`
-    }
-
-    get webLinkRelease() {
+    get webLinkRelease(): string {
         return `${this.githubRepoUrl}/releases/tag/${this.repo.remote_version}`
     }
 
-    get pythonChangelog() {
-        if (this.repo.channel === 'dev')
-            return `${this.githubRepoUrl}/compare/${this.repo.current_hash}..${this.repo.remote_hash}`
+    get pythonChangelog(): string {
+        if (this.repo.configured_type !== 'python') return this.webLinkRelease
 
-        if (this.repo.changelog_url) return this.repo.changelog_url
+        const { channel, current_hash, remote_hash, changelog_url } = this.repo
+        if (channel === 'dev') return `${this.githubRepoUrl}/compare/${current_hash}..${remote_hash}`
 
-        return this.webLinkRelease
+        return changelog_url || this.webLinkRelease
     }
 
     get hideUpdateWarning() {
@@ -368,17 +352,20 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
         this.boolShowUpdateHint = true
     }
 
-    doUpdate() {
-        if (['klipper', 'moonraker'].includes(this.repo.name)) {
-            this.$socket.emit('machine.update.' + this.repo.name, {})
-            return
+    async doUpdate() {
+        try {
+            await this.$store.dispatch('server/updateManager/upgrade', this.repo.name)
+        } catch (e) {
+            window.console.error(`[UpdatePanelEntry] Failed to upgrade "${this.repo.name}"`, e)
         }
-
-        this.$socket.emit('machine.update.client', { name: this.repo.name })
     }
 
-    doRecovery(hard: boolean) {
-        this.$socket.emit('machine.update.recover', { name: this.repo.name, hard: hard })
+    async doRecovery(hard: boolean) {
+        try {
+            await this.$store.dispatch('server/updateManager/recover', { name: this.repo.name, hard })
+        } catch (e) {
+            window.console.error(`[UpdatePanelEntry] Failed to recover "${this.repo.name}"`, e)
+        }
     }
 
     closeCommitList() {

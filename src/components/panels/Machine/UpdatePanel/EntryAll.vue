@@ -43,8 +43,12 @@ export default class UpdatePanelEntryAll extends Mixins(BaseMixin) {
         this.boolShowDialog = true
     }
 
-    updateAll() {
-        this.$socket.emit('machine.update.full', {})
+    async updateAll() {
+        try {
+            await this.$store.dispatch('server/updateManager/upgradeAll')
+        } catch (e) {
+            window.console.error('[UpdatePanelEntryAll] Failed to upgrade all software', e)
+        }
     }
 }
 </script>
