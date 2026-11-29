@@ -171,6 +171,18 @@ describe('server/updateManager/actions', () => {
         expect(updateManagerState(store).github_requests_remaining).toBe(50)
     })
 
+    it('refreshes via machine.update.status when Moonraker does not know machine.update.refresh', async () => {
+        delete responders['machine.update.refresh']
+        responders['machine.update.status'] = () => updateStatus({ github_requests_remaining: 40 })
+        const store = createStore()
+
+        await store.dispatch('updateManager/refresh')
+
+        expect(emitAndWait).toHaveBeenCalledWith('machine.update.refresh')
+        expect(emitAndWait).toHaveBeenCalledWith('machine.update.status', { refresh: true })
+        expect(updateManagerState(store).github_requests_remaining).toBe(40)
+    })
+
     it('propagates refresh errors to the caller', async () => {
         responders['machine.update.refresh'] = () => {
             throw { code: 503, message: 'Server is busy, cannot perform refresh' }
@@ -178,6 +190,7 @@ describe('server/updateManager/actions', () => {
         const store = createStore()
 
         await expect(store.dispatch('updateManager/refresh')).rejects.toMatchObject({ code: 503 })
+        expect(emitAndWait).not.toHaveBeenCalledWith('machine.update.status', { refresh: true })
     })
 
     it.each([

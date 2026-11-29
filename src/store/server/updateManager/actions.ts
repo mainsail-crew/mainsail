@@ -2,7 +2,7 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { RootState } from '@/store/types'
-import { isJsonRpcError } from '@/types/moonraker'
+import { isJsonRpcError, JSON_RPC_METHOD_NOT_FOUND } from '@/types/moonraker'
 import { convertVersionInfo, logDebug, logError } from '@/store/server/updateManager/helpers'
 import type {
     UpdateManagerRefreshedNotification,
@@ -53,7 +53,16 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
 
     /** Refreshes the update state of all software. This is CPU intensive, so only call it on user request */
     async refresh({ dispatch }): Promise<void> {
-        const status = await Vue.$socket.emitAndWait('machine.update.refresh')
+        let status: UpdateManagerStatus
+
+        try {
+            status = await Vue.$socket.emitAndWait('machine.update.refresh')
+        } catch (error) {
+            // machine.update.refresh was added in Moonraker v0.7.1-838, older versions refresh via the status request
+            if (!isJsonRpcError(error) || error.code !== JSON_RPC_METHOD_NOT_FOUND) throw error
+
+            status = await Vue.$socket.emitAndWait('machine.update.status', { refresh: true })
+        }
 
         await dispatch('applyStatus', status)
     },
