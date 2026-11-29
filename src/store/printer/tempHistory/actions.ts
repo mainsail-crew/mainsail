@@ -78,10 +78,9 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
 
         commit('setSource', buildSource(datasets, maxHistory, new Date()))
         commit('setSeries', buildSeries(Object.keys(datasets), storedColor))
-        commit(
-            'setUpdateSourceInterval',
-            setInterval(() => dispatch('updateSource'), datasetInterval)
-        )
+
+        const updateSourceInterval = setInterval(() => dispatch('updateSource'), datasetInterval)
+        commit('setUpdateSourceInterval', updateSourceInterval)
     },
 
     /** Adds the current values of all temperature objects to the chart source */
