@@ -32,7 +32,7 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
      * Calls while a request is pending are skipped (the chart requests a reload on every update while it is stale).
      * Responses of requests that were superseded by a reset (e.g. a printer switch) are discarded.
      */
-    async init({ commit, dispatch, getters, rootGetters, state }): Promise<void> {
+    async init({ commit, dispatch, getters, rootGetters, rootState, state }): Promise<void> {
         if (state.pendingRequestId !== null) {
             logDebug('init skipped, the temperature store is already loading')
             return
@@ -63,9 +63,9 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
         // not awaited: the reset has to clear the old interval before the new one is set
         dispatch('reset')
 
-        const heaters: string[] = rootGetters['printer/getAvailableHeaters'] ?? []
-        const sensors: string[] = rootGetters['printer/getAvailableSensors'] ?? []
-        const monitors: string[] = rootGetters['printer/getAvailableMonitors'] ?? []
+        const heaters: string[] = rootState.printer?.heaters?.available_heaters ?? []
+        const sensors: string[] = rootState.printer?.heaters?.available_sensors ?? []
+        const monitors: string[] = rootState.printer?.heaters?.available_monitors ?? []
         const maxHistory: number = getters.temperatureStoreSize
 
         const entries = buildStoreEntries(store, [...sensors, ...monitors], heaters)
@@ -85,9 +85,9 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
     },
 
     /** Adds the current values of all temperature objects to the chart source */
-    updateSource({ commit, getters, rootState, rootGetters, state }): void {
-        const sensors: string[] = rootGetters['printer/getAvailableSensors'] ?? []
-        const monitors: string[] = rootGetters['printer/getAvailableMonitors'] ?? []
+    updateSource({ commit, getters, rootState, state }): void {
+        const sensors: string[] = rootState.printer?.heaters?.available_sensors ?? []
+        const monitors: string[] = rootState.printer?.heaters?.available_monitors ?? []
         const objects = [...sensors, ...monitors].filter((name) => !isHiddenObject(name))
         if (!objects.length) return
 

@@ -26,14 +26,6 @@ const createStore = () =>
     new Store({
         state: () => ({ printer }) as unknown as RootState,
         getters: {
-            'printer/getAvailableHeaters': () => ['extruder', 'heater_bed'],
-            'printer/getAvailableSensors': () => [
-                'extruder',
-                'heater_bed',
-                'temperature_fan fan',
-                'temperature_sensor _hidden',
-            ],
-            'printer/getAvailableMonitors': () => ['tmc2240 stepper_x'],
             'gui/getDatasetValue': () => (payload: { name: string }) => storedColors[payload.name] ?? false,
             'server/getConfigValue': () => () => STORE_SIZE,
         },
@@ -55,6 +47,11 @@ describe('printer/tempHistory/actions', () => {
 
         storedColors = {}
         printer = {
+            heaters: {
+                available_heaters: ['extruder', 'heater_bed'],
+                available_sensors: ['extruder', 'heater_bed', 'temperature_fan fan', 'temperature_sensor _hidden'],
+                available_monitors: ['tmc2240 stepper_x'],
+            },
             extruder: { temperature: 210.04, target: 210, power: 0.51234 },
             heater_bed: { temperature: 60, target: 60, power: null },
             'temperature_fan fan': { temperature: 40, target: 45, speed: 0.25 },
