@@ -115,7 +115,13 @@ export interface JsonRpcResponse {
 }
 
 /**
+ * JSON-RPC 2.0 error code "Method not found".
+ * Moonraker returns it for methods that the running version does not know (e.g. endpoints of newer versions).
+ */
+export const JSON_RPC_METHOD_NOT_FOUND = -32601
+
+/**
  * Moonraker returns JSON-RPC -32601 ("Method not found") when the requested namespace does not exist.
  * This is expected on a fresh installation to seed defaults. All other errors propagate.
  */
-export const NAMESPACE_NOT_FOUND = -32601
+export const NAMESPACE_NOT_FOUND = JSON_RPC_METHOD_NOT_FOUND
