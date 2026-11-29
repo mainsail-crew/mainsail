@@ -4,9 +4,10 @@ import { PrinterState } from '@/store/printer/types'
 import { RootState } from '@/store/types'
 
 export const actions: ActionTree<PrinterState, RootState> = {
-    reset({ commit }) {
+    reset({ commit, dispatch }) {
         commit('reset')
-        commit('tempHistory/reset')
+        // dispatch instead of commit, so the update interval of the temperature history is cleared too
+        dispatch('tempHistory/reset')
         commit('socket/clearLoadings', null, { root: true })
     },
 
@@ -16,7 +17,6 @@ export const actions: ActionTree<PrinterState, RootState> = {
 
         dispatch('socket/addInitModule', 'printer/info', { root: true })
         dispatch('socket/addInitModule', 'printer/initSubscripts', { root: true })
-        dispatch('socket/addInitModule', 'printer/initTempHistory', { root: true })
 
         Vue.$socket.emit('printer.info', {}, { action: 'printer/getInfo' })
 
@@ -72,7 +72,8 @@ export const actions: ActionTree<PrinterState, RootState> = {
             }, 200)
         }
 
-        Vue.$socket.emit('server.temperature_store', { include_monitors: true }, { action: 'printer/tempHistory/init' })
+        // needs the available heaters & sensors from the subscription
+        await dispatch('tempHistory/init')
 
         dispatch('socket/removeInitModule', 'printer/initSubscripts', { root: true })
     },

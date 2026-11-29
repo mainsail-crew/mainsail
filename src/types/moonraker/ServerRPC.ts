@@ -53,26 +53,14 @@ export interface ServerRPC {
 
     /**
      * Request cached temperature data.
-     * Returns temperature history for all sensors.
+     * Returns the temperature history of all sensors, keyed by the full Klipper object name
+     * (e.g. `extruder`, `temperature_sensor chamber`). Moonraker samples the values once per second,
+     * so each array holds up to `[data_store] temperature_store_size` entries (oldest first).
      */
     'server.temperature_store': (params?: {
-        /** When true, include temperature monitors (sensors that may have null values) */
+        /** When true, include temperature monitors (sensors that may report null values; default: false) */
         include_monitors?: boolean
-    }) => Promise<
-        Record<
-            string,
-            {
-                /** History of temperature measurements (null values possible for monitors) */
-                temperatures: (number | null)[]
-                /** History of temperature targets for heaters */
-                targets?: number[]
-                /** History of power values for heaters (0-1 PWM duty cycle) */
-                powers?: number[]
-                /** History of speed values for fans (0-1 PWM duty cycle) */
-                speeds?: number[]
-            }
-        >
-    >
+    }) => Promise<TemperatureStore>
 
     /**
      * Request cached GCode responses.
@@ -143,3 +131,25 @@ export interface ServerRPC {
         websocket_id: number
     }>
 }
+
+/**
+ * Cached history of a single temperature sensor.
+ *
+ * Note: The docs only show `temperatures`, `targets` and `powers` as numbers. Moonraker
+ * (components/data_store.py) stores every field Klipper reports out of
+ * `temperature`, `target`, `power` and `speed` and rounds the values with a null passthrough,
+ * so every array may contain null values (e.g. monitors without a reading).
+ */
+export interface TemperatureStoreEntry {
+    /** History of temperature measurements */
+    temperatures: (number | null)[]
+    /** History of temperature targets (heaters and temperature fans) */
+    targets?: (number | null)[]
+    /** History of power values (heaters, 0-1 PWM duty cycle) */
+    powers?: (number | null)[]
+    /** History of speed values (temperature fans, 0-1 PWM duty cycle) */
+    speeds?: (number | null)[]
+}
+
+/** Result of `server.temperature_store`, keyed by the full Klipper object name */
+export type TemperatureStore = Record<string, TemperatureStoreEntry>
