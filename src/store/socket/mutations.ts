@@ -1,15 +1,8 @@
 import Vue from 'vue'
-import { getDefaultState } from './index'
 import { MutationTree } from 'vuex'
 import { SocketState } from '@/store/socket/types'
 
 export const mutations: MutationTree<SocketState> = {
-    reset(state) {
-        const defaults = getDefaultState()
-
-        Vue.set(state, 'initializationList', defaults.initializationList)
-    },
-
     setConnected(state) {
         Vue.set(state, 'isConnected', true)
         Vue.set(state, 'isConnecting', false)
@@ -44,45 +37,6 @@ export const mutations: MutationTree<SocketState> = {
 
     clearLoadings(state) {
         if (state.loadings.length) Vue.set(state, 'loadings', [])
-    },
-
-    // TODO: remove after converting to async init server components
-    addInitModule(state, payload) {
-        const list = [...state.initializationList]
-        const index = list.indexOf(payload)
-        if (index > -1) return
-
-        list.push(payload)
-        Vue.set(state, 'initializationList', list)
-    },
-
-    // TODO: remove after converting to async init server components
-    removeInitModule(state, payload) {
-        const list = [...state.initializationList]
-        const index = list.indexOf(payload)
-        if (index === -1) return
-
-        list.splice(index, 1)
-        Vue.set(state, 'initializationList', list)
-    },
-
-    // TODO: remove after converting to async init server components
-    removeInitComponent(state, payload) {
-        const list = [...state.initializationList]
-
-        // remove all components witch starts with payload
-        const indexes = list.reduce((acc: number[], item, index) => {
-            if (item.startsWith(payload)) acc.push(index)
-            return acc
-        }, [])
-
-        // stop if no items found
-        if (!indexes.length) return
-
-        // remove all items
-        indexes.forEach((index) => list.splice(index, 1))
-
-        Vue.set(state, 'initializationList', list)
     },
 
     setInitializationStep(state, payload: string | null) {

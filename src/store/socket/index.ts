@@ -22,8 +22,6 @@ export const getDefaultState = (): SocketState => {
         connectingFailed: false,
         connectionFailedMessage: null,
         loadings: [],
-        // TODO: remove after converting to async init server components
-        initializationList: [],
         initializationStep: null,
         initializationProgress: null,
         initializationError: null,

@@ -9,7 +9,6 @@ export const actions: ActionTree<SocketState, RootState> = {
     reset({ commit }) {
         commit('setDisconnected')
         commit('clearLoadings')
-        commit('reset')
     },
 
     setData({ commit }, payload) {
@@ -144,21 +143,6 @@ export const actions: ActionTree<SocketState, RootState> = {
 
     clearLoadings({ commit }) {
         commit('clearLoadings')
-    },
-
-    // TODO: remove after converting to async init server components
-    addInitModule({ commit }, payload: string) {
-        commit('addInitModule', payload)
-    },
-
-    // TODO: remove after converting to async init server components
-    removeInitModule({ commit }, payload: string) {
-        commit('removeInitModule', payload)
-    },
-
-    // TODO: remove after converting to async init server components
-    removeInitComponent({ commit }, payload: string) {
-        commit('removeInitComponent', payload)
     },
 
     reportDebug(_, payload) {
