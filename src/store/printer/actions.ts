@@ -4,9 +4,10 @@ import { PrinterState } from '@/store/printer/types'
 import { RootState } from '@/store/types'
 
 export const actions: ActionTree<PrinterState, RootState> = {
-    reset({ commit }) {
+    reset({ commit, dispatch }) {
         commit('reset')
-        commit('tempHistory/reset')
+        // dispatch instead of commit, so the update interval of the temperature history is cleared too
+        dispatch('tempHistory/reset')
         commit('socket/clearLoadings', null, { root: true })
     },
 
