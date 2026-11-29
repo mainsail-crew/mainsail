@@ -55,7 +55,7 @@ export default class AfcPanelButtons extends Mixins(BaseMixin, AfcMixin) {
     showAfcSettings = false
 
     get macros() {
-        const macros = this.$store.getters['printer/getMacros']
+        const macros = this.$store.getters['printer/macros']
         const settings = this.$store.state.printer.configfile?.settings.afc ?? {}
         const ledState = this.afc.led_state ?? false
 

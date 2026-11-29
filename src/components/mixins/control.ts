@@ -20,31 +20,31 @@ export default class ControlMixin extends Vue {
     }
 
     get existsQGL() {
-        return this.$store.getters['printer/existsQGL']
+        return this.$store.getters['printer/hasQuadGantryLevel']
     }
 
     get existsZtilt() {
-        return this.$store.getters['printer/existsZtilt']
+        return this.$store.getters['printer/hasZTilt']
     }
 
     get existsBedTilt() {
-        return this.$store.getters['printer/existsBedTilt']
+        return this.$store.getters['printer/hasBedTilt']
     }
 
     get existsBedScrews() {
-        return this.$store.getters['printer/existsBedScrews']
+        return this.$store.getters['printer/hasBedScrews']
     }
 
     get existsDeltaCalibrate() {
-        return this.$store.getters['printer/existsDeltaCalibrate']
+        return this.$store.getters['printer/hasDeltaCalibrate']
     }
 
     get existsScrewsTilt() {
-        return this.$store.getters['printer/existsScrewsTilt']
+        return this.$store.getters['printer/hasScrewsTiltAdjust']
     }
 
     get existsFirmwareRetraction(): boolean {
-        return this.$store.getters['printer/existsFirmwareRetraction']
+        return this.$store.getters['printer/hasFirmwareRetraction']
     }
 
     get colorQuadGantryLevel() {
@@ -69,8 +69,8 @@ export default class ControlMixin extends Vue {
     }
 
     get defaultActionButton() {
-        if (this.$store.getters['printer/existsQGL']) return 'qgl'
-        else if (this.$store.getters['printer/existsZtilt']) return 'ztilt'
+        if (this.$store.getters['printer/hasQuadGantryLevel']) return 'qgl'
+        else if (this.$store.getters['printer/hasZTilt']) return 'ztilt'
 
         return 'm84'
     }
@@ -79,8 +79,8 @@ export default class ControlMixin extends Vue {
         const button = this.$store.state.gui.control.actionButton ?? this.defaultActionButton
 
         if (
-            (button === 'qgl' && !this.$store.getters['printer/existsQGL']) ||
-            (button === 'ztilt' && !this.$store.getters['printer/existsZtilt'])
+            (button === 'qgl' && !this.$store.getters['printer/hasQuadGantryLevel']) ||
+            (button === 'ztilt' && !this.$store.getters['printer/hasZTilt'])
         ) {
             return this.defaultActionButton
         }
@@ -109,7 +109,7 @@ export default class ControlMixin extends Vue {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros']
+        return this.$store.getters['printer/macros']
     }
 
     get toolchangeMacros(): string[] {

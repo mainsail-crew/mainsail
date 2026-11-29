@@ -3,7 +3,7 @@ import { getters } from '@/store/printer/getters'
 import type { PrinterState } from '@/store/printer/types'
 import type { RootState } from '@/store/types'
 
-describe('printer/getEstimatedTimeETAFormat', () => {
+describe('printer/estimatedTimeEtaFormatted', () => {
     beforeEach(() => {
         vi.useFakeTimers()
     })
@@ -14,14 +14,14 @@ describe('printer/getEstimatedTimeETAFormat', () => {
 
     const runGetter = (eta: number, hours12Format = false) => {
         const moduleGetters = {
-            getEstimatedTimeETA: eta,
+            estimatedTimeEta: eta,
         } as Record<string, number>
 
         const rootGetters = {
             'gui/getHours12Format': hours12Format,
         } as Record<string, boolean>
 
-        return getters.getEstimatedTimeETAFormat({} as PrinterState, moduleGetters, {} as RootState, rootGetters)
+        return getters.estimatedTimeEtaFormatted({} as PrinterState, moduleGetters, {} as RootState, rootGetters)
     }
 
     it('returns "--" when eta is not in the future', () => {

@@ -190,31 +190,31 @@ export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, Af
     }
 
     get max_layers() {
-        return this.$store.getters['printer/getPrintMaxLayers'] ?? 0
+        return this.$store.getters['printer/printMaxLayers'] ?? 0
     }
 
     get current_layer() {
-        return this.$store.getters['printer/getPrintCurrentLayer'] ?? 0
+        return this.$store.getters['printer/printCurrentLayer'] ?? 0
     }
 
     get estimated_time_file() {
-        return this.$store.getters['printer/getEstimatedTimeFile']
+        return this.$store.getters['printer/estimatedTimeFile']
     }
 
     get estimated_time_filament() {
-        return this.$store.getters['printer/getEstimatedTimeFilament']
+        return this.$store.getters['printer/estimatedTimeFilament']
     }
 
     get estimated_time_slicer() {
-        return this.$store.getters['printer/getEstimatedTimeSlicer']
+        return this.$store.getters['printer/estimatedTimeSlicer']
     }
 
     get estimated_time_avg() {
-        return this.$store.getters['printer/getEstimatedTimeAvg']
+        return this.$store.getters['printer/estimatedTimeAvg']
     }
 
     get eta() {
-        return this.$store.getters['printer/getEstimatedTimeETAFormat']
+        return this.$store.getters['printer/estimatedTimeEtaFormatted']
     }
 
     get filament_diameter() {

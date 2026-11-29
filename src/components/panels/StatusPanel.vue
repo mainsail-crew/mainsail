@@ -218,7 +218,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get printPercent() {
-        return Math.floor(this.$store.getters['printer/getPrintPercent'] * 100)
+        return Math.floor(this.$store.getters['printer/printPercent'] * 100)
     }
 
     get printerStateOutput() {
@@ -365,7 +365,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros'] ?? []
+        return this.$store.getters['printer/macros'] ?? []
     }
 
     get existsSetPauseAtLayer() {

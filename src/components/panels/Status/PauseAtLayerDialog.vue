@@ -144,7 +144,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros'] ?? []
+        return this.$store.getters['printer/macros'] ?? []
     }
 
     get existsSetPauseAtLayer() {

@@ -2,163 +2,163 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { PrinterState } from '@/store/printer/types'
 import { RootState } from '@/store/types'
+import type { PrinterObjectsStatus, PrinterStatusUpdateNotification } from '@/types/moonraker/PrinterRPC'
+
+const LOG_PREFIX = '[Printer]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
+const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
+
+/** Printer object types, that are not subscribed */
+const SUBSCRIPTION_BLOCKLIST = ['menu']
+const EXTRUDER_OBJECT = /^extruder\d*$/
+/** can_extrude is outdated in the subscription response after a Klipper restart, so it is queried again later */
+const CAN_EXTRUDE_REFRESH_DELAY = 200
+const EMERGENCY_STOP_COMMAND = 'm112'
+
+/** Klippy ready notifications and the Klippy state polling can both start the init, so they share one run */
+let pendingInit: Promise<void> | null = null
+
+/** Values of the printer config, that the G-Code viewer caches to show them without a connected printer */
+const gcodeviewerCacheUpdate = (status: PrinterObjectsStatus): Record<string, unknown> => {
+    const settings = status.configfile?.settings as Record<string, Record<string, unknown>> | undefined
+    const update: Record<string, unknown> = {}
+
+    if (settings?.printer?.kinematics) update.kinematics = settings.printer.kinematics
+    if (status.toolhead?.axis_maximum) update.axis_maximum = status.toolhead.axis_maximum
+    if (status.toolhead?.axis_minimum) update.axis_minimum = status.toolhead.axis_minimum
+
+    return update
+}
 
 export const actions: ActionTree<PrinterState, RootState> = {
-    reset({ commit, dispatch }) {
+    reset({ commit, dispatch }): void {
         commit('reset')
         // dispatch instead of commit, so the update interval of the temperature history is cleared too
         dispatch('tempHistory/reset')
         commit('socket/clearLoadings', null, { root: true })
     },
 
-    init({ dispatch }) {
-        window.console.debug('init printer')
-        dispatch('reset')
+    /**
+     * Loads the printer info and subscribes to all printer objects. The Klippy state is set at the end,
+     * so the GUI shows the printer as ready only after the printer objects are loaded.
+     * Errors are only logged, because the init is started in the background when Klippy becomes ready.
+     */
+    init({ dispatch }): Promise<void> {
+        if (pendingInit) return pendingInit
 
-        dispatch('socket/addInitModule', 'printer/info', { root: true })
-        dispatch('socket/addInitModule', 'printer/initSubscripts', { root: true })
-
-        Vue.$socket.emit('printer.info', {}, { action: 'printer/getInfo' })
-
-        dispatch('initSubscripts')
-    },
-
-    getInfo({ commit, dispatch }, payload) {
-        commit(
-            'server/setData',
-            {
-                klippy_state: payload.state,
-                klippy_message: payload.state_message,
-            },
-            { root: true }
-        )
-
-        commit('setData', {
-            app_name: payload.app ?? null,
-            hostname: payload.hostname,
-            software_version: payload.software_version,
-            cpu_info: payload.cpu_info,
+        pendingInit = dispatch('initPrinter').finally(() => {
+            pendingInit = null
         })
 
-        dispatch('socket/removeInitModule', 'printer/info', { root: true })
+        return pendingInit
     },
 
-    async initSubscripts({ dispatch }) {
-        const payload = await Vue.$socket.emitAndWait('printer.objects.list')
+    async initPrinter({ commit, dispatch }): Promise<void> {
+        logDebug('init')
+        await dispatch('reset')
 
-        let subscripts = {}
-        const blocklist = ['menu']
+        try {
+            const info = await Vue.$socket.emitAndWait('printer.info')
+            commit('setInfo', info)
 
-        payload.objects.forEach((key: string) => {
-            const nameSplit = key.split(' ')
-
-            if (!blocklist.includes(nameSplit[0])) subscripts = { ...subscripts, [key]: null }
-        })
-
-        if (Object.keys(subscripts).length > 0) {
-            const result = await Vue.$socket.emitAndWait('printer.objects.subscribe', { objects: subscripts }, {})
-
-            // reset screws_tilt_adjust if it exists
-            if ('screws_tilt_adjust' in result.status) {
-                const screwsTiltAdjust = result.status.screws_tilt_adjust as { error: boolean; results: object }
-                screwsTiltAdjust.error = false
-                screwsTiltAdjust.results = {}
+            try {
+                await dispatch('initSubscriptions')
+            } catch (error) {
+                // the GUI still works without the printer objects, so the Klippy state is set anyway
+                logError('Failed to subscribe to the printer objects:', error)
             }
 
-            dispatch('getData', result)
+            commit('server/setKlippyState', info.state, { root: true })
+            commit('server/setKlippyMessage', info.state_message, { root: true })
+        } catch (error) {
+            logError('Failed to load the printer info:', error)
+        }
+    },
 
-            setTimeout(() => {
-                dispatch('initExtruderCanExtrude')
-            }, 200)
+    async initSubscriptions({ dispatch }): Promise<void> {
+        const { objects } = await Vue.$socket.emitAndWait('printer.objects.list')
+        const subscriptions = Object.fromEntries(
+            objects.filter((name) => !SUBSCRIPTION_BLOCKLIST.includes(name.split(' ')[0])).map((name) => [name, null])
+        )
+
+        if (Object.keys(subscriptions).length > 0) {
+            const { status } = await Vue.$socket.emitAndWait('printer.objects.subscribe', { objects: subscriptions })
+
+            // don't show the results of a previous screws tilt calculation after a reload
+            const screwsTiltAdjust = status.screws_tilt_adjust
+            await dispatch(
+                'updateStatus',
+                screwsTiltAdjust
+                    ? { ...status, screws_tilt_adjust: { ...screwsTiltAdjust, error: false, results: {} } }
+                    : status
+            )
+
+            setTimeout(() => dispatch('refreshCanExtrude'), CAN_EXTRUDE_REFRESH_DELAY)
         }
 
         // needs the available heaters & sensors from the subscription
         await dispatch('tempHistory/init')
-
-        dispatch('socket/removeInitModule', 'printer/initSubscripts', { root: true })
     },
 
-    getData({ commit, dispatch, state }, payload) {
-        if ('status' in payload) payload = payload.status
-        if ('requestParams' in payload) delete payload.requestParams
-
-        if ('bed_mesh' in state && 'bed_mesh' in payload && 'profiles' in payload.bed_mesh) {
-            commit('setBedMeshProfiles', payload.bed_mesh.profiles)
-
-            delete payload.bed_mesh['profiles']
+    /** Loads the G-Code commands, so the console autocomplete also works while Klippy isn't ready */
+    async initGcodes({ commit }): Promise<void> {
+        try {
+            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', {
+                objects: { gcode: ['commands'] },
+            })
+            commit('setStatus', status)
+        } catch (error) {
+            logError('Failed to load the G-Code commands:', error)
         }
-
-        if (payload.configfile?.settings?.printer?.kinematics) {
-            dispatch(
-                'gui/updateGcodeviewerCache',
-                {
-                    kinematics: payload.configfile?.settings?.printer?.kinematics,
-                },
-                { root: true }
-            )
-        }
-
-        if (payload.toolhead?.axis_maximum) {
-            dispatch(
-                'gui/updateGcodeviewerCache',
-                {
-                    axis_maximum: payload.toolhead?.axis_maximum,
-                },
-                { root: true }
-            )
-        }
-
-        if (payload.toolhead?.axis_minimum) {
-            dispatch(
-                'gui/updateGcodeviewerCache',
-                {
-                    axis_minimum: payload.toolhead?.axis_minimum,
-                },
-                { root: true }
-            )
-        }
-
-        commit('setData', payload)
     },
 
-    async initGcodes({ commit }) {
-        const gcodes = await Vue.$socket.emitAndWait('printer.objects.query', { objects: { gcode: ['commands'] } }, {})
+    async refreshCanExtrude({ dispatch, state }): Promise<void> {
+        const extruders = Object.keys(state).filter((name) => EXTRUDER_OBJECT.test(name))
+        if (!extruders.length) return
 
-        commit('setData', gcodes.status)
+        try {
+            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', {
+                objects: Object.fromEntries(extruders.map((name) => [name, ['can_extrude']])),
+            })
+            await dispatch('updateStatus', status)
+        } catch (error) {
+            logError('Failed to refresh can_extrude:', error)
+        }
     },
 
-    async initExtruderCanExtrude({ dispatch, state }) {
-        const extruderList: string[] = Object.keys(state).filter((name) => name.startsWith('extruder'))
-        const reInitList: { [key: string]: string[] } = {}
+    notifyStatusUpdate({ dispatch }, payload: PrinterStatusUpdateNotification): Promise<void> {
+        return dispatch('updateStatus', payload)
+    },
 
-        extruderList.forEach((extruderName) => {
-            reInitList[extruderName] = ['can_extrude']
+    async updateStatus({ commit, dispatch }, status: PrinterObjectsStatus): Promise<void> {
+        commit('setStatus', status)
+
+        const cacheUpdate = gcodeviewerCacheUpdate(status)
+        if (Object.keys(cacheUpdate).length) await dispatch('gui/updateGcodeviewerCache', cacheUpdate, { root: true })
+    },
+
+    /** Queries the state of all endstops */
+    async queryEndstops({ commit }): Promise<void> {
+        const endstops = await Vue.$socket.emitAndWait('printer.query_endstops.status', undefined, {
+            loading: 'queryEndstops',
         })
 
-        const result = await Vue.$socket.emitAndWait('printer.objects.query', { objects: reInitList }, {})
-        dispatch('getData', result.status)
+        commit('setEndstops', endstops)
     },
 
-    getEndstopStatus({ commit }, payload) {
-        commit('setEndstopStatus', payload)
-    },
+    /** Sends a G-Code script from the console, M112 triggers an emergency stop immediately */
+    async sendGcode({ dispatch }, script: string): Promise<void> {
+        await dispatch('server/addEvent', { message: script, type: 'command' }, { root: true })
 
-    removeBedMeshProfile({ commit }, payload) {
-        commit('removeBedMeshProfile', payload)
-    },
-
-    sendGcode({ dispatch }, payload) {
-        dispatch('server/addEvent', { message: payload, type: 'command' }, { root: true })
-
-        if (payload.toLowerCase().trim() === 'm112') {
-            Vue.$socket.emit('printer.emergency_stop', {}, { loading: 'sendGcode' })
+        if (script.toLowerCase().trim() === EMERGENCY_STOP_COMMAND) {
+            await Vue.$socket.emitAndWait('printer.emergency_stop')
             return
         }
 
-        Vue.$socket.emit('printer.gcode.script', { script: payload }, { loading: 'sendGcode' })
+        await Vue.$socket.emitAndWait('printer.gcode.script', { script })
     },
 
-    clearScrewsTiltAdjust({ commit }) {
+    clearScrewsTiltAdjust({ commit }): void {
         commit('clearScrewsTiltAdjust')
     },
 }

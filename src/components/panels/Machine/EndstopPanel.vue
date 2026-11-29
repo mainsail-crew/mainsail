@@ -71,16 +71,18 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
         return 'probe' in this.$store.state.printer
     }
 
-    syncEndstops() {
-        this.$socket.emit(
-            'printer.query_endstops.status',
-            {},
-            { action: 'printer/getEndstopStatus', loading: 'queryEndstops' }
-        )
+    async syncEndstops() {
+        const queryEndstops = this.$store.dispatch('printer/queryEndstops')
 
         if (this.existsQueryProbe) {
             this.$store.dispatch('server/addEvent', { message: 'QUERY_PROBE', type: 'command' })
             this.$socket.emit('printer.gcode.script', { script: 'QUERY_PROBE' })
+        }
+
+        try {
+            await queryEndstops
+        } catch (e) {
+            window.console.error('[EndstopPanel] Failed to query the endstops', e)
         }
     }
 }

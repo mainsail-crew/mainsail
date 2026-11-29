@@ -6,7 +6,7 @@ import { ExtruderConfigSettings, PrinterStateExtruder } from '@/store/printer/ty
 @Component
 export default class ExtruderMixin extends Vue {
     get extruders(): PrinterStateExtruder[] {
-        return this.$store.getters['printer/getExtruders']
+        return this.$store.getters['printer/extruders']
     }
 
     get activeExtruder(): string {
@@ -38,7 +38,7 @@ export default class ExtruderMixin extends Vue {
     }
 
     get extrudePossible(): boolean {
-        return this.$store.getters['printer/getExtrudePossible']
+        return this.$store.getters['printer/isExtrudePossible']
     }
 
     get minExtrudeTemp(): number {

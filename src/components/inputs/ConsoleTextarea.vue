@@ -98,10 +98,19 @@ export default class ConsoleTextarea extends Mixins(BaseMixin, ConsoleMixin) {
 
         if (this.gcode === '') return
 
-        this.$store.dispatch('printer/sendGcode', this.gcode)
+        this.sendGcode(this.gcode)
         this.$store.dispatch('gui/gcodehistory/addToHistory', this.gcode)
         this.gcode = ''
         this.lastCommandNumber = null
+    }
+
+    async sendGcode(script: string): Promise<void> {
+        try {
+            await this.$store.dispatch('printer/sendGcode', script)
+        } catch (e) {
+            // Klipper also reports G-Code errors in the console, so they are only logged here
+            window.console.error('[ConsoleTextarea] Failed to send the G-Code', e)
+        }
     }
 
     onAutocomplete(e: Event): void {

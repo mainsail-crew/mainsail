@@ -223,10 +223,10 @@ export const actions: ActionTree<ServerState, RootState> = {
         try {
             const printerInfo = await Vue.$socket.emitAndWait('printer.info', undefined, { timeout: 2000 })
 
-            commit('setKlippyState', printerInfo.state)
-            commit('setKlippyMessage', printerInfo.state_message)
-
             if (printerInfo.state !== 'ready') {
+                commit('setKlippyState', printerInfo.state)
+                commit('setKlippyMessage', printerInfo.state_message)
+
                 // just load commands, if no command is loaded yet. this is necessary to have autocomplete working in the
                 // console right after the first load, but klippy is not ready yet
                 const commands = rootState.printer?.gcode?.commands ?? {}
@@ -237,7 +237,8 @@ export const actions: ActionTree<ServerState, RootState> = {
                 return false
             }
 
-            dispatch('printer/init', null, { root: true })
+            // printer/init sets the Klippy state after the printer objects are loaded
+            await dispatch('printer/init', null, { root: true })
             return true
         } catch (e) {
             if (e instanceof WebSocketTimeoutError) {
