@@ -205,11 +205,11 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     }
 
     get avgPower() {
-        return this.$store.getters['printer/tempHistory/getAvgPower'](this.name) ?? 0
+        return this.$store.getters['printer/tempHistory/getAveragePower'](this.name) ?? 0
     }
 
     get avgSpeed() {
-        return this.$store.getters['printer/tempHistory/getAvgSpeed'](this.name) ?? 0
+        return this.$store.getters['printer/tempHistory/getAverageSpeed'](this.name) ?? 0
     }
 
     get avgState() {

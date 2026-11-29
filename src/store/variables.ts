@@ -1,4 +1,5 @@
 import { KlipperRepos, Theme } from '@/store/types'
+import type { PrinterTempHistoryDatasetType } from '@/store/printer/tempHistory/types'
 
 export const defaultMode = 'dark'
 export const defaultTheme = 'mainsail'
@@ -18,8 +19,8 @@ export const opacityHeaterActive = '99'
 export const opacityHeaterInactive = '44'
 export const themeDir = '.theme'
 export const datasetInterval = 1000
-export const datasetTypes = ['temperature', 'target', 'power', 'speed']
-export const datasetTypesInPercents = ['power', 'speed']
+export const datasetTypes: PrinterTempHistoryDatasetType[] = ['temperature', 'target', 'power', 'speed']
+export const datasetTypesInPercents: string[] = ['power', 'speed']
 export const additionalSensors = [
     'aht10',
     'aht1x',

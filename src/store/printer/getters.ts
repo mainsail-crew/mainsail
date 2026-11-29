@@ -333,18 +333,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
         return caseInsensitiveSort(output, 'type', 'unit', 'name')
     },
 
-    getAvailableHeaters: (state) => {
-        return state.heaters?.available_heaters ?? []
-    },
-
-    getAvailableSensors: (state) => {
-        return state.heaters?.available_sensors ?? []
-    },
-
-    getAvailableMonitors: (state) => {
-        return state.heaters?.available_monitors ?? []
-    },
-
     getFilamentSensors: (state) => {
         const sensorObjectNames = ['filament_switch_sensor', 'filament_motion_sensor', 'hall_filament_width_sensor']
         const sensors: PrinterStateFilamentSensors[] = []
