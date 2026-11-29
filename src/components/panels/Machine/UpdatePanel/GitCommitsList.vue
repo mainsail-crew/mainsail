@@ -47,8 +47,8 @@ import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import {
     ServerUpdateManagerStateGitRepo,
-    ServerUpdateManagerStateGitRepoCommit,
-    ServerUpdateManagerStateGitRepoGroupedCommits,
+    ServerUpdateManagerStateCommit,
+    ServerUpdateManagerStateGroupedCommits,
 } from '@/store/server/updateManager/types'
 import { mdiUpdate, mdiCloseThick } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
@@ -64,15 +64,15 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
     @VModel({ type: Boolean }) showDialog!: boolean
     @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo | null
 
-    get commitsBehind(): ServerUpdateManagerStateGitRepoCommit[] {
+    get commitsBehind(): ServerUpdateManagerStateCommit[] {
         return this.repo?.commits_behind ?? []
     }
 
     get groupedCommits() {
-        const output: ServerUpdateManagerStateGitRepoGroupedCommits[] = []
-        let lastCommit: ServerUpdateManagerStateGitRepoCommit | null = null
+        const output: ServerUpdateManagerStateGroupedCommits[] = []
+        let lastCommit: ServerUpdateManagerStateCommit | null = null
 
-        this.commitsBehind.forEach((commit: ServerUpdateManagerStateGitRepoCommit) => {
+        this.commitsBehind.forEach((commit: ServerUpdateManagerStateCommit) => {
             const lastCommitDate = new Date((lastCommit?.date ?? 0) * 1000)
             const commitDate = new Date(commit.date * 1000)
 
@@ -135,58 +135,53 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
     padding-top: 0;
 }
 
-::v-deep {
-    .git-commit-list-day {
-        padding-top: 24px;
-        padding-bottom: 0;
-
-        .v-timeline-item__dot--small {
-            width: 18px;
-            height: 15px;
-            margin-top: 2px;
-
-            &:before {
-                display: block;
-                content: ' ';
-                position: relative;
-                width: 18px;
-                height: 2px;
-                top: 7px;
-                background: rgba(255, 255, 255, 0.5);
-                z-index: 1;
-            }
-        }
-
-        .v-timeline-item__inner-dot {
-            background-color: #1e1e1e !important;
-            border: 2px solid rgba(255, 255, 255, 0.5) !important;
-            width: 8px;
-            height: 8px;
-            position: relative;
-            z-index: 2;
-            margin-left: 5px;
-            margin-top: 2px;
-        }
-
-        &.git-commit-list-warning {
-            .v-timeline-item__dot--small {
-                margin-top: 10px;
-            }
-        }
-    }
+/* the timeline items are rendered by the child components, so the styles have to be deep */
+.groupedCommits ::v-deep .git-commit-list-day {
+    padding-top: 24px;
+    padding-bottom: 0;
 }
 
-::v-deep .groupedCommits.mobile {
-    &:before {
-        left: 20px;
-    }
+.groupedCommits ::v-deep .git-commit-list-day .v-timeline-item__dot--small {
+    width: 18px;
+    height: 15px;
+    margin-top: 2px;
+}
 
-    .v-timeline-item__body {
-        max-width: calc(100% - 41px);
-    }
+.groupedCommits ::v-deep .git-commit-list-day .v-timeline-item__dot--small::before {
+    display: block;
+    content: ' ';
+    position: relative;
+    width: 18px;
+    height: 2px;
+    top: 7px;
+    background: rgba(255, 255, 255, 0.5);
+    z-index: 1;
+}
 
-    .v-timeline-item__divider {
-        min-width: 41px;
-    }
+.groupedCommits ::v-deep .git-commit-list-day .v-timeline-item__inner-dot {
+    background-color: #1e1e1e !important;
+    border: 2px solid rgba(255, 255, 255, 0.5) !important;
+    width: 8px;
+    height: 8px;
+    position: relative;
+    z-index: 2;
+    margin-left: 5px;
+    margin-top: 2px;
+}
+
+.groupedCommits ::v-deep .git-commit-list-warning .v-timeline-item__dot--small {
+    margin-top: 10px;
+}
+
+.groupedCommits.mobile::before {
+    left: 20px;
+}
+
+.groupedCommits.mobile ::v-deep .v-timeline-item__body {
+    max-width: calc(100% - 41px);
+}
+
+.groupedCommits.mobile ::v-deep .v-timeline-item__divider {
+    min-width: 41px;
 }
 </style>
