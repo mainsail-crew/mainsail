@@ -6,23 +6,10 @@ import { GuiTempchartDatasetSetting } from '@/store/gui/types'
 import {
     AVERAGE_TIME_RANGE,
     DEFAULT_TEMPERATURE_STORE_SIZE,
+    hideObjects,
     isPercentDataset,
+    serieDatasetType,
 } from '@/store/printer/tempHistory/helpers'
-
-/** Object name of a serie name, e.g. `temperature_sensor chamber-target` -> `temperature_sensor chamber` */
-const serieObjectName = (serieName: string): string => serieName.slice(0, serieName.lastIndexOf('-'))
-
-/** Dataset type of a serie name, e.g. `temperature_sensor chamber-target` -> `target` */
-const serieDatasetType = (serieName: string): string => serieName.slice(serieName.lastIndexOf('-') + 1)
-
-/** Hides all series of the given objects */
-const hideObjects = (selected: Record<string, boolean>, objects: string[]): void => {
-    Object.keys(selected)
-        .filter((serieName) => objects.includes(serieObjectName(serieName)))
-        .forEach((serieName) => {
-            selected[serieName] = false
-        })
-}
 
 export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
     getSerie:
@@ -97,7 +84,7 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
 
     /** Visibility of all series in the chart legend */
     selectedLegends: (state, getters, rootState): Record<string, boolean> => {
-        const selected: Record<string, boolean> = {}
+        let selected: Record<string, boolean> = {}
         const sensors: string[] = rootState.printer?.heaters?.available_sensors ?? []
         const monitors: string[] = rootState.printer?.heaters?.available_monitors ?? []
         const tempchart = rootState.gui?.view?.tempchart
@@ -122,8 +109,8 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
                 selected[serieName] = !isPercentDataset(serieDatasetType(serieName))
             })
 
-        if (tempchart?.hideMcuHostSensors) hideObjects(selected, getters.hostMcuSensors)
-        if (tempchart?.hideMonitors) hideObjects(selected, monitors)
+        if (tempchart?.hideMcuHostSensors) selected = hideObjects(selected, getters.hostMcuSensors)
+        if (tempchart?.hideMonitors) selected = hideObjects(selected, monitors)
 
         return selected
     },

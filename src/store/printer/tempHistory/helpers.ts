@@ -50,6 +50,21 @@ export const isPercentDataset = (type: string): boolean => datasetTypesInPercent
 
 export const datasetKey = (name: string, type: PrinterTempHistoryDatasetType): string => `${name}-${type}`
 
+/** Object name of a serie name (inverse of datasetKey), e.g. `heater_generic dryer-target` -> `heater_generic dryer` */
+export const serieObjectName = (serieName: string): string => serieName.slice(0, serieName.lastIndexOf('-'))
+
+/** Dataset type of a serie name (inverse of datasetKey), e.g. `heater_generic dryer-target` -> `target` */
+export const serieDatasetType = (serieName: string): string => serieName.slice(serieName.lastIndexOf('-') + 1)
+
+/** Returns the legend selection with all series of the given objects hidden */
+export const hideObjects = (selected: Record<string, boolean>, objects: string[]): Record<string, boolean> =>
+    Object.fromEntries(
+        Object.entries(selected).map(([serieName, visible]) => [
+            serieName,
+            visible && !objects.includes(serieObjectName(serieName)),
+        ])
+    )
+
 /** Round temperatures to 0.1 °C and percent values to 0.1 % */
 export const roundDatasetValue = (type: PrinterTempHistoryDatasetType, value: unknown): number | null => {
     if (typeof value !== 'number') return null
