@@ -80,7 +80,7 @@ export default class ControlMixin extends Vue {
 
         if (
             (button === 'qgl' && !this.$store.getters['printer/existsQGL']) ||
-            (button === 'ztilt' && !this.$store.getters['printer/existsZTilt'])
+            (button === 'ztilt' && !this.$store.getters['printer/existsZtilt'])
         ) {
             return this.defaultActionButton
         }
