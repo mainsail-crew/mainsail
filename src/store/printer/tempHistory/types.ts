@@ -4,6 +4,8 @@ export interface PrinterTempHistoryState {
     source: PrinterTempHistoryStateSourceEntry[]
     series: PrinterTempHistoryStateSerie[]
     updateSourceInterval: ReturnType<typeof setInterval> | null
+    /** True while the temperature store is requested from Moonraker */
+    isLoading: boolean
 }
 
 /** Dataset types of a temperature object, derived from the plural keys of the Moonraker temperature store */

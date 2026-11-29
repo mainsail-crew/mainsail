@@ -9,6 +9,7 @@ export const getDefaultState = (): PrinterTempHistoryState => ({
     source: [],
     series: [],
     updateSourceInterval: null,
+    isLoading: false,
 })
 
 // initial state

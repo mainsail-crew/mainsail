@@ -176,6 +176,33 @@ describe('printer/tempHistory/actions', () => {
             expect(vi.getTimerCount()).toBe(1)
         })
 
+        it('skips calls while a request is pending', async () => {
+            const store = createStore()
+
+            const first = store.dispatch('tempHistory/init')
+            await store.dispatch('tempHistory/init')
+            await first
+
+            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(historyState(store).isLoading).toBe(false)
+            expect(historyState(store).series).not.toHaveLength(0)
+
+            await store.dispatch('tempHistory/init')
+            expect(emitAndWait).toHaveBeenCalledTimes(2)
+        })
+
+        it('allows a new request after a failed one', async () => {
+            const store = createStore()
+            emitAndWait.mockRejectedValueOnce(new Error('timeout'))
+
+            await store.dispatch('tempHistory/init')
+            expect(historyState(store).isLoading).toBe(false)
+
+            await store.dispatch('tempHistory/init')
+            expect(emitAndWait).toHaveBeenCalledTimes(2)
+            expect(historyState(store).series).not.toHaveLength(0)
+        })
+
         it('logs errors and keeps the state', async () => {
             const store = createStore()
             await store.dispatch('tempHistory/init')

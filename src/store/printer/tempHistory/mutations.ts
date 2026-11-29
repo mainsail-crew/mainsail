@@ -31,6 +31,10 @@ export const mutations: MutationTree<PrinterTempHistoryState> = {
     },
 
     /** Changes the color of all series of an object (e.g. `extruder-temperature`, `extruder-target`) */
+    setLoading(state, isLoading: boolean): void {
+        Vue.set(state, 'isLoading', isLoading)
+    },
+
     setColor(state, payload: { name: string; color: string }): void {
         const series = state.series.map((serie) => {
             if (serie.name !== payload.name && !serie.name.startsWith(`${payload.name}-`)) return serie

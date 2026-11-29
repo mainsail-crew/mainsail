@@ -26,9 +26,16 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
     /**
      * Loads the temperature store from Moonraker and (re)builds the chart source and series.
      * Errors are only logged, because the temperature chart is not required for the app init.
+     * Calls while a request is pending are skipped (the chart requests a reload on every update while it is stale).
      */
-    async init({ commit, dispatch, getters, rootGetters }): Promise<void> {
+    async init({ commit, dispatch, getters, rootGetters, state }): Promise<void> {
+        if (state.isLoading) {
+            logDebug('init skipped, the temperature store is already loading')
+            return
+        }
+
         logDebug('init')
+        commit('setLoading', true)
 
         let store: TemperatureStore
         try {
@@ -36,6 +43,8 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
         } catch (error) {
             logError('Failed to load the temperature store:', error)
             return
+        } finally {
+            commit('setLoading', false)
         }
 
         // not awaited: the reset has to clear the old interval before the new one is set
