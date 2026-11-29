@@ -14,7 +14,7 @@
                             tile
                             color="primary"
                             :ripple="true"
-                            :loading="loadings.includes('loadingBtnSyncUpdateManager')"
+                            :loading="isRefreshing"
                             :disabled="['printing', 'paused'].includes(printer_state)"
                             v-bind="attrs"
                             @click="btnSync"
@@ -27,12 +27,12 @@
             </template>
             <v-card-text class="px-0 py-0 update-manager-list">
                 <template v-if="checkInitState">
-                    <template v-for="(module, index) in modules">
-                        <v-divider v-if="index" :key="'divider_' + module.name" class="my-0" />
-                        <update-panel-entry :key="module.name" :repo="module.data" />
+                    <template v-for="(software, index) in sortedSoftware">
+                        <v-divider v-if="index" :key="'divider_' + software.name" class="my-0" />
+                        <update-panel-entry :key="software.name" :repo="software" />
                     </template>
-                    <template v-if="existsSystemModul">
-                        <v-divider v-if="modules.length" class="my-0" />
+                    <template v-if="hasSystemUpdater">
+                        <v-divider v-if="sortedSoftware.length" class="my-0" />
                         <update-panel-entry-system />
                     </template>
                     <template v-if="showUpdateAll">
@@ -62,8 +62,7 @@ import UpdatePanelEntry from '@/components/panels/Machine/UpdatePanel/Entry.vue'
 import UpdatePanelEntrySystem from '@/components/panels/Machine/UpdatePanel/EntrySystem.vue'
 import UpdatePanelEntryAll from '@/components/panels/Machine/UpdatePanel/EntryAll.vue'
 import { mdiRefresh, mdiInformation, mdiCloseThick, mdiUpdate } from '@mdi/js'
-import { ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
-import semver from 'semver'
+import type { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 
 @Component({
     components: { Panel, UpdatePanelEntry, UpdatePanelEntrySystem, UpdatePanelEntryAll },
@@ -74,64 +73,50 @@ export default class UpdatePanel extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
     mdiUpdate = mdiUpdate
 
+    isRefreshing = false
+
     get enableUpdateManager() {
         return this.$store.state.server.components.includes('update_manager')
     }
 
-    get modules() {
-        return this.$store.getters['server/updateManager/getUpdateManagerList'] ?? []
+    get sortedSoftware(): ServerUpdateManagerStateSoftware[] {
+        return this.$store.getters['server/updateManager/sortedSoftware']
     }
 
-    get existsSystemModul() {
-        return 'system' in this.$store.state.server.updateManager
+    get updatableSoftware(): ServerUpdateManagerStateSoftware[] {
+        return this.$store.getters['server/updateManager/updatableSoftware']
     }
 
-    get systemPackagesCount() {
+    get hasSystemUpdater(): boolean {
+        return this.$store.getters['server/updateManager/hasSystemUpdater']
+    }
+
+    get systemPackagesCount(): number {
         return this.$store.state.server.updateManager?.system?.package_count ?? 0
     }
 
-    get checkInitState() {
-        const initModules = this.modules.filter(
-            (module: ServerUpdateManagerStateGuiList) => module.data.remote_version !== '?'
-        )
-
-        return initModules.length > 0
+    /** Moonraker reports `?` as remote version as long as the remote version is unknown */
+    get checkInitState(): boolean {
+        return this.sortedSoftware.some((software) => software.remote_version !== '?')
     }
 
-    get showUpdateAll() {
-        let count = 0
+    get showUpdateAll(): boolean {
+        const systemUpdates = this.systemPackagesCount > 0 ? 1 : 0
 
-        this.modules.forEach((module: ServerUpdateManagerStateGuiList) => {
-            // check git repos for updates
-            if (module.type === 'git' && module.data?.commits_behind?.length) {
-                count++
-                return
-            }
-
-            // check client web for updates
-            if (
-                module.type === 'web' &&
-                semver.valid(module.data?.remote_version, { loose: true }) &&
-                semver.valid(module.data?.version, { loose: true }) &&
-                semver.gt(module.data?.remote_version, module.data?.version, { loose: true })
-            ) {
-                count++
-                return
-            }
-        })
-
-        // check system packages for upgrades
-        if (this.systemPackagesCount > 0) count++
-
-        return count > 1
+        return this.updatableSoftware.length + systemUpdates > 1
     }
 
-    btnSync() {
-        this.$socket.emit(
-            'machine.update.status',
-            { refresh: true },
-            { action: 'server/updateManager/onUpdateStatus', loading: 'loadingBtnSyncUpdateManager' }
-        )
+    async btnSync() {
+        this.isRefreshing = true
+
+        try {
+            await this.$store.dispatch('server/updateManager/refresh')
+        } catch (e) {
+            window.console.error('[UpdatePanel] Failed to refresh the update status', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.isRefreshing = false
+        }
     }
 }
 </script>

@@ -1,72 +1,49 @@
-export interface ServerUpdateManagerState {
-    busy: boolean
-    github_rate_limit: number | null
-    github_requests_remaining: number | null
-    github_limit_reset_time: number | null
-    git_repos: ServerUpdateManagerStateGitRepo[]
-    web_repos: ServerUpdateManagerStateGitRepo[]
-    system: {
-        package_count: number
-        package_list: string[]
-    }
-    updateResponse: {
-        application: string
-        complete: boolean
-        messages: ServerUpdateManagerStateMessages[]
-    }
+import type {
+    UpdateManagerCommit,
+    UpdateManagerGitRepoStatus,
+    UpdateManagerNetStatus,
+    UpdateManagerPythonStatus,
+    UpdateManagerResponseNotification,
+    UpdateManagerStatus,
+    UpdateManagerSystemStatus,
+} from '@/types/moonraker/UpdateManagerRPC'
+
+export interface ServerUpdateManagerState extends Omit<UpdateManagerStatus, 'version_info'> {
+    /** All software updaters, without the system updater */
+    software: ServerUpdateManagerStateSoftware[]
+    /** null if system updates are disabled */
+    system: ServerUpdateManagerStateSystem | null
+    updateResponse: ServerUpdateManagerStateUpdateResponse
 }
 
-export interface ServerUpdateManagerStateMessages {
-    date: Date
-    message: string
-}
-
-export interface ServerUpdateManagerStateGitRepoCommit {
-    sha: string
-    author: string
+export interface ServerUpdateManagerStateCommit extends Omit<UpdateManagerCommit, 'date'> {
+    /** The date of the commit in unix time (unit: seconds) */
     date: number
-    subject: string
-    message: string
-    tag: string | null
 }
 
-export interface ServerUpdateManagerStateGitRepo {
-    name: string
-    repo_name?: string
-    configured_type: string
-    detected_type?: string
-    channel?: string
-    need_channel_update?: boolean
-    pristine?: boolean
-    owner: string
-    branch?: string
-    remote_alias?: string
-    version: string
-    remote_version: string
-    full_version_string?: string
-    current_hash?: string
-    remote_hash?: string
-    is_valid?: boolean
-    is_dirty?: boolean
-    corrupt?: boolean
-    detached?: boolean
-    debug_enabled?: boolean
-    commits_behind?: ServerUpdateManagerStateGitRepoCommit[]
-    git_messages?: string[]
-    anomalies?: string[]
-    warnings?: string[]
-    info_tags?: string[]
-    recovery_url?: string
-    changelog_url?: string
+export interface ServerUpdateManagerStateGitRepo extends Omit<UpdateManagerGitRepoStatus, 'commits_behind'> {
+    commits_behind: ServerUpdateManagerStateCommit[]
 }
 
-export interface ServerUpdateManagerStateGitRepoGroupedCommits {
+/** A software updater, narrow it by `configured_type` to access the type specific fields */
+export type ServerUpdateManagerStateSoftware =
+    ServerUpdateManagerStateGitRepo | UpdateManagerNetStatus | UpdateManagerPythonStatus
+
+export type ServerUpdateManagerStateSystem = Pick<UpdateManagerSystemStatus, 'package_count' | 'package_list'>
+
+export interface ServerUpdateManagerStateUpdateResponse extends Pick<
+    UpdateManagerResponseNotification,
+    'application' | 'complete'
+> {
+    messages: ServerUpdateManagerStateMessage[]
+}
+
+export interface ServerUpdateManagerStateMessage {
     date: Date
-    commits: ServerUpdateManagerStateGitRepoCommit[]
+    message: string
 }
 
-export interface ServerUpdateManagerStateGuiList {
-    name: string
-    type: 'git' | 'web'
-    data: ServerUpdateManagerStateGitRepo
+export interface ServerUpdateManagerStateGroupedCommits {
+    date: Date
+    commits: ServerUpdateManagerStateCommit[]
 }

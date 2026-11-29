@@ -24,16 +24,13 @@ export const actions: ActionTree<SocketState, RootState> = {
         Vue.$socket.reconnect()
     },
 
-    onOpen({ commit, dispatch, rootState }) {
+    onOpen({ commit, dispatch }) {
         //set socket connection to connected
         commit('setConnected')
         commit('resetInitialization')
 
         // init server
         dispatch('server/init', null, { root: true })
-
-        if (!rootState?.server?.updateManager?.updateResponse.complete)
-            commit('server/updateManager/setStatus', { busy: false }, { root: true })
     },
 
     onClose({ commit }) {
@@ -81,11 +78,11 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_update_response':
-                commit('server/updateManager/addUpdateResponse', payload.params[0], { root: true })
+                dispatch('server/updateManager/notifyUpdateResponse', payload.params[0], { root: true })
                 break
 
             case 'notify_update_refreshed':
-                dispatch('server/updateManager/onUpdateStatus', payload.params[0], { root: true })
+                dispatch('server/updateManager/notifyUpdateRefreshed', payload.params[0], { root: true })
                 break
 
             case 'notify_history_changed':
