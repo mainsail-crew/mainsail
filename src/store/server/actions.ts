@@ -295,9 +295,14 @@ export const actions: ActionTree<ServerState, RootState> = {
         try {
             await dispatch('printer/init', null, { root: true })
         } catch (e) {
-            // This action is started by a notification, so nobody could handle a rejection. printer/init
-            // doesn't change the Klippy state if it fails, so the GUI doesn't show the printer as ready.
-            logError('printer init failed:', e)
+            // Klippy was disconnected again during the init, so it is polled until it is back
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                dispatch('startKlippyPolling')
+                return
+            }
+
+            // this action is started by a notification, so the error can't propagate
+            dispatch('initFailed', e)
         }
     },
 

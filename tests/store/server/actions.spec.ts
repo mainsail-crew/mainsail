@@ -194,7 +194,7 @@ describe('server/actions', () => {
             expect(emitAndWait).not.toHaveBeenCalled()
         })
 
-        it('logs a failed printer init without changing the Klippy state', async () => {
+        it('shows a failed printer init in the connection dialog without changing the Klippy state', async () => {
             const error = { code: 400, message: 'Subscription failed' }
             printerInit = () => {
                 throw error
@@ -205,7 +205,32 @@ describe('server/actions', () => {
             await expect(store.dispatch('server/setKlippyReady')).resolves.toBeUndefined()
 
             expect(serverState(store).klippy_state).toBe('startup')
-            expect(windowStub.console.error).toHaveBeenCalledWith('[Server]', 'printer init failed:', error)
+            expect(setInitializationError).toHaveBeenCalledWith('Subscription failed')
+            expect(windowStub.console.error).toHaveBeenCalledWith(
+                '[Server]',
+                'init failed:',
+                'Subscription failed',
+                error
+            )
+        })
+
+        it('polls Klippy until it is ready again, if it was disconnected during the printer init', async () => {
+            printerInit = () => {
+                throw { code: 503, message: 'Klippy Disconnected' }
+            }
+            responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
+            const store = createStore()
+
+            await store.dispatch('server/setKlippyReady')
+            await vi.advanceTimersByTimeAsync(1000)
+            expect(serverState(store).klippy_state).toBe('disconnected')
+            expect(setInitializationError).not.toHaveBeenCalled()
+
+            printerInit = setKlippyReady
+            responders['server.info'] = () => ({ klippy_connected: true, klippy_state: 'ready' })
+            await vi.advanceTimersByTimeAsync(1000)
+
+            expect(serverState(store).klippy_state).toBe('ready')
         })
     })
 
