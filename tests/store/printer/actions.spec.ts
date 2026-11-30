@@ -229,29 +229,42 @@ describe('printer/actions', () => {
             expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(2)
         })
 
-        it('logs a failed printer info request without changing the Klippy state', async () => {
+        it('rejects without changing the Klippy state, if the printer info request fails', async () => {
+            const error = { code: 503, message: 'Klippy Disconnected' }
             responders['printer.info'] = () => {
-                throw { code: 503, message: 'Klippy Disconnected' }
+                throw error
             }
             const store = createStore()
 
-            await expect(store.dispatch('printer/init')).resolves.toBeUndefined()
+            await expect(store.dispatch('printer/init')).rejects.toBe(error)
 
             expect(serverState(store).klippy_state).toBe('startup')
             expect(emitAndWait).not.toHaveBeenCalledWith('printer.objects.list', expect.anything())
-            expect(windowStub.console.error).toHaveBeenCalled()
         })
 
-        it('sets the Klippy state, even if the subscription fails', async () => {
+        it('rejects without changing the Klippy state, if the subscription fails', async () => {
+            const error = { code: 400, message: 'Subscription failed' }
             subscribeResponse = () => {
-                throw { code: 400, message: 'Subscription failed' }
+                throw error
             }
             const store = createStore()
 
+            await expect(store.dispatch('printer/init')).rejects.toBe(error)
+
+            expect(serverState(store).klippy_state).toBe('startup')
+        })
+
+        it('starts a new run after a failed one', async () => {
+            subscribeResponse = () => {
+                throw { code: 503, message: 'Klippy Disconnected' }
+            }
+            const store = createStore()
+            await expect(store.dispatch('printer/init')).rejects.toMatchObject({ code: 503 })
+
+            subscribeResponse = () => ({ eventtime: 1, status: {} })
             await store.dispatch('printer/init')
 
             expect(serverState(store).klippy_state).toBe('ready')
-            expect(windowStub.console.error).toHaveBeenCalled()
         })
     })
 

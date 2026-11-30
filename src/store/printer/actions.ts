@@ -46,7 +46,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     /**
      * Loads the printer info and subscribes to all printer objects. The Klippy state is set at the end,
      * so the GUI shows the printer as ready only after the printer objects are loaded.
-     * Errors are only logged, because the init is started in the background when Klippy becomes ready.
+     * Rejects, if a request fails. The Klippy state stays unchanged then.
      */
     init({ dispatch }): Promise<void> {
         if (pendingInit) return pendingInit
@@ -62,22 +62,13 @@ export const actions: ActionTree<PrinterState, RootState> = {
         logDebug('init')
         await dispatch('reset')
 
-        try {
-            const info = await Vue.$socket.emitAndWait('printer.info')
-            commit('setInfo', info)
+        const info = await Vue.$socket.emitAndWait('printer.info')
+        commit('setInfo', info)
 
-            try {
-                await dispatch('initSubscriptions')
-            } catch (error) {
-                // the GUI still works without the printer objects, so the Klippy state is set anyway
-                logError('Failed to subscribe to the printer objects:', error)
-            }
+        await dispatch('initSubscriptions')
 
-            commit('server/setKlippyState', info.state, { root: true })
-            commit('server/setKlippyMessage', info.state_message, { root: true })
-        } catch (error) {
-            logError('Failed to load the printer info:', error)
-        }
+        commit('server/setKlippyState', info.state, { root: true })
+        commit('server/setKlippyMessage', info.state_message, { root: true })
     },
 
     async initSubscriptions({ dispatch }): Promise<void> {

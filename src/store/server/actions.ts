@@ -7,6 +7,7 @@ import { camelize, capitalize, convertName, formatConsoleMessage } from '@/plugi
 import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
+import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
 import type { JsonRpcError } from '@/types/moonraker'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
@@ -210,7 +211,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         await dispatch('startKlippyPolling')
     },
 
-    async checkAndUpdateKlippyState({ commit, dispatch, rootState }): Promise<boolean> {
+    async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }): Promise<boolean> {
         const serverInfo = await Vue.$socket.emitAndWait('server.info')
 
         if (!serverInfo.klippy_connected) {
@@ -237,14 +238,22 @@ export const actions: ActionTree<ServerState, RootState> = {
                 return false
             }
 
-            // printer/init sets the Klippy state after the printer objects are loaded
+            // printer/init sets the Klippy state after the printer objects are loaded. Klippy can be shut down
+            // in the meantime, so the result is the state at the end of the init
             await dispatch('printer/init', null, { root: true })
-            return true
+            return state.klippy_state === 'ready'
         } catch (e) {
             if (e instanceof WebSocketTimeoutError) {
                 logDebug('printer.info timed out, klippy might be shutting down')
                 commit('setKlippyState', serverInfo.klippy_state)
                 commit('setKlippyMessage', 'Klippy not responding')
+                return false
+            }
+
+            // Klippy was disconnected since the server info was loaded, so it isn't ready anymore. The Klippy
+            // state is set by the notification of Moonraker. All other errors propagate.
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                logDebug('klippy was disconnected while checking its state:', e.message)
                 return false
             }
 
@@ -259,9 +268,16 @@ export const actions: ActionTree<ServerState, RootState> = {
         if ('system_cpu_usage' in payload) commit('setCpuStats', payload.system_cpu_usage)
     },
 
-    setKlippyReady({ dispatch }) {
+    async setKlippyReady({ dispatch }) {
         dispatch('stopKlippyPolling')
-        dispatch('printer/init', null, { root: true })
+
+        try {
+            await dispatch('printer/init', null, { root: true })
+        } catch (e) {
+            // This action is started by a notification, so nobody could handle a rejection. printer/init
+            // doesn't change the Klippy state if it fails, so the GUI doesn't show the printer as ready.
+            logError('printer init failed:', e)
+        }
     },
 
     setKlippyDisconnected({ commit, dispatch }) {
