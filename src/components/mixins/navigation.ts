@@ -102,10 +102,6 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.klippy_state
     }
 
-    get boolNaviWebcam(): boolean {
-        return this.$store.state.gui.uiSettings.boolWebcamNavi
-    }
-
     get moonrakerComponents(): string[] {
         return this.$store.state.server.components
     }

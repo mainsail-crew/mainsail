@@ -65,15 +65,18 @@ export interface ServerState {
     moonraker_version: string
 
     console_cleared_this_session: boolean
+}
 
-    announcements?: ServerAnnouncementsState
-    history?: ServerHistoryState
-    jobQueue?: ServerJobQueueState
-    power?: ServerPowerState
-    sensor?: ServerSensorState
-    spoolman?: ServerSpoolmanState
-    timelapse?: ServerTimelapseState
-    updateManager?: ServerUpdateManagerState
+/** The state of the server module including the state of its sub modules */
+export interface ServerStateWithModules extends ServerState {
+    announcements: ServerAnnouncementsState
+    history: ServerHistoryState
+    jobQueue: ServerJobQueueState
+    power: ServerPowerState
+    sensor: ServerSensorState
+    spoolman: ServerSpoolmanState
+    timelapse: ServerTimelapseState
+    updateManager: ServerUpdateManagerState
 }
 
 export interface ServerStateEvent {

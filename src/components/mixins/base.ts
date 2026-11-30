@@ -16,7 +16,8 @@ export default class BaseMixin extends Vue {
     }
 
     get hostPort(): number {
-        return parseInt(this.$store.state.socket.port ?? 80)
+        // the port can be a string, if it is set in the config.json
+        return Number(this.$store.state.socket.port ?? 80)
     }
 
     get instancesDB() {
@@ -151,8 +152,8 @@ export default class BaseMixin extends Vue {
     }
 
     get spoolManagerUrl() {
-        const baseurl = this.$store.state.server.config.config?.spoolman?.server ?? undefined
-        if (!baseurl) return undefined
+        const baseurl = this.$store.state.server.config.config?.spoolman?.server
+        if (typeof baseurl !== 'string' || baseurl === '') return undefined
 
         try {
             const url = new URL(baseurl)

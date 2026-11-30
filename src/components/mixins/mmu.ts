@@ -186,7 +186,9 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get configGateHomingEndstop(): string {
-        return this.mmuSettings?.gate_homing_endstop
+        const endstop = this.mmuSettings?.gate_homing_endstop
+
+        return typeof endstop === 'string' ? endstop : ''
     }
 
     get canSend(): boolean {

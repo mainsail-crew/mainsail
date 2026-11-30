@@ -58,11 +58,11 @@ export default class ControlMixin extends Vue {
 
         // normal Klipper z_tilt
         if ('z_tilt' in this.$store.state.printer) {
-            status = this.$store.state.printer.z_tilt?.applied
+            status = this.$store.state.printer.z_tilt?.applied ?? false
         }
         // check Kalico next gen z_tilt
         else if ('z_tilt_ng' in this.$store.state.printer) {
-            status = this.$store.state.printer.z_tilt_ng?.applied
+            status = this.$store.state.printer.z_tilt_ng?.applied ?? false
         }
 
         return status ? 'primary' : 'warning'

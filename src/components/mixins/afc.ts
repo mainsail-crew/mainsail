@@ -123,14 +123,13 @@ export default class AfcMixin extends Vue {
     }
 
     getPrinterObject<T>(key: string): Partial<T> | null {
-        const printer = this.$store.state.printer ?? {}
-        return printer[key] ?? null
+        return (this.$store.state.printer[key] as Partial<T> | undefined) ?? null
     }
 
     getPrinterSettings<T>(key: string): Partial<T> | null {
         const settings = this.$store.state.printer.configfile?.settings ?? {}
 
-        return settings[key.toLowerCase()] ?? null
+        return (settings[key.toLowerCase()] as Partial<T> | undefined) ?? null
     }
 
     getAfcLaneObject(lane: string): Partial<AfcLaneStatus> {

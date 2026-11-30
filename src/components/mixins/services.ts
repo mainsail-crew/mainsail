@@ -7,15 +7,11 @@ export default class ServiceMixins extends Vue {
         return this.$store.state.gui.uiSettings.hideOtherInstances ?? false
     }
 
-    get instance_ids() {
-        return this.$store.state.server.system_info?.instance_ids ?? {}
+    get klipperInstance(): string {
+        return this.$store.state.server.system_info?.instance_ids?.klipper ?? ''
     }
 
-    get klipperInstance() {
-        return this.instance_ids.klipper ?? ''
-    }
-
-    get moonrakerInstance() {
-        return this.instance_ids.moonraker ?? ''
+    get moonrakerInstance(): string {
+        return this.$store.state.server.system_info?.instance_ids?.moonraker ?? ''
     }
 }

@@ -16,6 +16,8 @@ export default class ExtruderMixin extends Vue {
     }
 
     get activeExtruderSettings(): ExtruderSettings | undefined {
+        if (this.activeExtruder === '') return undefined
+
         return this.$store.state.printer.configfile?.settings?.[this.activeExtruder]
     }
 
@@ -28,11 +30,11 @@ export default class ExtruderMixin extends Vue {
     }
 
     get feedamount(): number {
-        return parseFloat(this.$store.state.gui.control.extruder.feedamount)
+        return Number(this.$store.state.gui.control.extruder.feedamount)
     }
 
     get feedrate(): number {
-        return parseFloat(this.$store.state.gui.control.extruder.feedrate)
+        return Number(this.$store.state.gui.control.extruder.feedrate)
     }
 
     get extrudeFactor() {

@@ -20,9 +20,13 @@ export interface PrinterState
     endstops?: PrinterEndstopsStatus
     /** Metadata of the file in print_stats.filename */
     current_file?: GcodeMetadata
-    tempHistory?: PrinterTempHistoryState
     /** Printer objects, that are not typed (e.g. of unknown extensions) */
     [key: string]: unknown
+}
+
+/** The state of the printer module including the state of its sub modules */
+export interface PrinterStateWithModules extends PrinterState {
+    tempHistory: PrinterTempHistoryState
 }
 
 export interface EndstopItem {
