@@ -2,7 +2,12 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { PrinterState } from '@/store/printer/types'
 import { RootState } from '@/store/types'
-import type { PrinterObjectsStatus, PrinterStatusUpdateNotification } from '@/types/moonraker/PrinterRPC'
+import type {
+    PrinterObjectsRequest,
+    PrinterObjectsStatus,
+    PrinterStatusUpdateNotification,
+} from '@/types/moonraker/PrinterRPC'
+import type { ExtruderKey } from '@/types/klipper/status'
 
 const LOG_PREFIX = '[Printer]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -113,13 +118,14 @@ export const actions: ActionTree<PrinterState, RootState> = {
     },
 
     async refreshCanExtrude({ dispatch, state }): Promise<void> {
-        const extruders = Object.keys(state).filter((name) => EXTRUDER_OBJECT.test(name))
+        const extruders = Object.keys(state).filter((name): name is ExtruderKey => EXTRUDER_OBJECT.test(name))
         if (!extruders.length) return
 
+        const objects: PrinterObjectsRequest = {}
+        extruders.forEach((name) => (objects[name] = ['can_extrude']))
+
         try {
-            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', {
-                objects: Object.fromEntries(extruders.map((name) => [name, ['can_extrude']])),
-            })
+            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', { objects })
             await dispatch('updateStatus', status)
         } catch (error) {
             logError('Failed to refresh can_extrude:', error)

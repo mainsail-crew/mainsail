@@ -1,3 +1,5 @@
+import type { KlipperPrinterObjectMap } from '@/types/klipper'
+
 /**
  * Printer Administration RPC Interface
  *
@@ -43,7 +45,7 @@ export interface PrinterRPC {
      */
     'printer.objects.list': () => Promise<{
         /** A list of Klipper printer objects currently loaded, e.g. `toolhead` or `gcode_macro START_PRINT` */
-        objects: string[]
+        objects: PrinterObjectName[]
     }>
 
     /**
@@ -171,18 +173,35 @@ export interface PrinterInfo {
 }
 
 /**
- * Printer objects to query or subscribe to.
- * The key is the name of a printer object, the value is a list of attributes or `null` for all attributes.
+ * Name of a Klipper printer object, e.g. `toolhead` or `gcode_macro START_PRINT`.
+ * Known names are suggested, other names (e.g. of unknown extensions) are allowed.
  */
-export type PrinterObjectsRequest = Record<string, string[] | null>
+// `string & {}` keeps the suggestions of the known names
+export type PrinterObjectName = keyof KlipperPrinterObjectMap | (string & {})
 
 /**
- * Status of printer objects.
- * The key is the name of a printer object, the value contains its (changed) attributes.
+ * Printer objects to query or subscribe to.
+ * The key is the name of a printer object, the value is a list of attributes or `null` for all attributes.
+ * The attributes of known printer objects are checked against the Klipper types.
+ */
+export type PrinterObjectsRequest = {
+    [K in keyof KlipperPrinterObjectMap]?: (keyof KlipperPrinterObjectMap[K] & string)[] | null
+} & {
+    [name: string]: string[] | null | undefined
+}
+
+/**
+ * Status of printer objects, keyed by the object name.
+ * The data is passed through from Klipper: Moonraker only returns the requested objects and attributes
+ * and notify_status_update only contains the changed attributes, so all objects and attributes are optional.
  *
  * @see https://www.klipper3d.org/Status_Reference.html
  */
-export type PrinterObjectsStatus = Record<string, Record<string, unknown>>
+export type PrinterObjectsStatus = {
+    [K in keyof KlipperPrinterObjectMap]?: Partial<KlipperPrinterObjectMap[K]>
+} & {
+    [name: string]: Record<string, unknown> | undefined
+}
 
 /** Response of `printer.objects.query` and `printer.objects.subscribe` */
 export interface PrinterObjectsResponse {
