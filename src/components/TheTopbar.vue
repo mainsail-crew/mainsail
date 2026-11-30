@@ -176,7 +176,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     get printerName(): string {
         if (this.$store.state.gui.general.printername.length) return this.$store.state.gui.general.printername
 
-        return this.$store.state.printer.hostname
+        return this.$store.state.printer.hostname ?? ''
     }
 
     get countPrinters() {

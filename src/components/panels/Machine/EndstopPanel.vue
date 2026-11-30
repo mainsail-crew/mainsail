@@ -48,13 +48,12 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
 
         output = output.sort((a, b) => a.name.localeCompare(b.name))
 
-        if ('probe' in this.$store.state.printer && 'last_query' in this.$store.state.printer.probe) {
-            const value = this.$store.state.printer.probe.last_query ? 'TRIGGERED' : 'open'
-
+        const probe = this.$store.state.printer.probe
+        if (probe && 'last_query' in probe) {
             output.push({
                 type: 'probe',
-                name: this.$store.state.printer.probe.name ?? 'probe',
-                value,
+                name: probe.name ?? 'probe',
+                value: probe.last_query ? 'TRIGGERED' : 'open',
             })
         }
 

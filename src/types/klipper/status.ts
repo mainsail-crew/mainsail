@@ -104,6 +104,8 @@ export interface ToolheadStatus {
     max_velocity: number
     max_accel: number
     minimum_cruise_ratio: number
+    /** @deprecated Only in older Klipper versions, replaced by minimum_cruise_ratio */
+    max_accel_to_decel?: number
     square_corner_velocity: number
     /** Index of extra axes (the extruder and e.g. manual steppers) in the coordinates, keyed by the name */
     extra_axes: Record<string, number>

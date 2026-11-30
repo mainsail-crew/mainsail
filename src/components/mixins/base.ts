@@ -16,8 +16,7 @@ export default class BaseMixin extends Vue {
     }
 
     get hostPort(): number {
-        // the port can be a string, if it is set in the config.json
-        return Number(this.$store.state.socket.port ?? 80)
+        return this.$store.state.socket.port
     }
 
     get instancesDB() {

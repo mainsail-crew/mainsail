@@ -41,6 +41,7 @@ export interface ServerState {
             moonraker: string
             klipper: string
         }
+        canbus?: RPCResult<'machine.system_info'>['system_info']['canbus']
     } | null
     system_boot_at: Date | null
     moonraker_stats: {

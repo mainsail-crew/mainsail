@@ -170,24 +170,21 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
     environmentSensorObj(fullname: string | undefined): MmuEnvironmentSensor | undefined {
         if (!fullname) return undefined
 
-        const settings = this.$store.state.printer.configfile?.settings ?? {}
-        const sensorSettings = settings[fullname.toLowerCase()] ?? {}
-        const sensorType = (sensorSettings.sensor_type ?? '').toLowerCase()
+        const sensorType = this.$store.state.printer.configfile?.settings?.[fullname.toLowerCase()]?.sensor_type
+        const lowerSensorType = typeof sensorType === 'string' ? sensorType.toLowerCase() : ''
 
         // return sensor object itself, to display just temp for normal sensors
-        if (!additionalSensors.includes(sensorType)) {
-            return this.$store.state.printer[fullname] ?? undefined
+        if (!additionalSensors.includes(lowerSensorType)) {
+            return this.$store.state.printer[fullname] as MmuEnvironmentSensor | undefined
         }
 
         const parts = fullname.split(' ')
         if (parts.length !== 2) return undefined
         const name = parts[1]
-        const sensorObjectName = `${sensorType} ${name}`
-
-        let printerObj = this.$store.state.printer[sensorObjectName] ?? undefined
-        if (!printerObj && sensorType.startsWith('aht')) {
-            const fallbackObjectName = `aht10 ${name}`
-            printerObj = this.$store.state.printer[fallbackObjectName] ?? undefined
+        const printer = this.$store.state.printer
+        const printerObj = printer[`${lowerSensorType} ${name}`] as MmuEnvironmentSensor | undefined
+        if (!printerObj && lowerSensorType.startsWith('aht')) {
+            return printer[`aht10 ${name}`] as MmuEnvironmentSensor | undefined
         }
 
         return printerObj

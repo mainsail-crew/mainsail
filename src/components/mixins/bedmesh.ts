@@ -47,6 +47,10 @@ export default class BedmeshMixin extends Vue {
         return this.bed_mesh.probed_matrix ?? []
     }
 
+    get mesh_matrix(): number[][] {
+        return this.bed_mesh.mesh_matrix ?? []
+    }
+
     get points() {
         const points: number[] = []
 

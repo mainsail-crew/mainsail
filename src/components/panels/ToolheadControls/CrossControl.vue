@@ -388,6 +388,9 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     }
 
     get stepSize(): number {
+        // the move buttons are disabled without a selected step
+        if (this.selectedCrossStep === null) return 0
+
         return this.stepsReversed[this.selectedCrossStep]
     }
 

@@ -102,8 +102,8 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return this.$store.state.printer.configfile?.settings?.mmu ?? {}
     }
 
-    get mmuSoftwareVars() {
-        return this.$store.state.printer['gcode_macro _MMU_SOFTWARE_VARS']
+    get mmuSoftwareVars(): Record<string, unknown> {
+        return this.$store.state.printer['gcode_macro _MMU_SOFTWARE_VARS'] ?? {}
     }
 
     get mmuNumGates() {

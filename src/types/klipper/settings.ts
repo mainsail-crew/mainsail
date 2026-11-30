@@ -285,6 +285,8 @@ export interface PrinterSettings {
     max_velocity: number
     max_accel: number
     minimum_cruise_ratio: number
+    /** @deprecated Only in older Klipper versions, replaced by minimum_cruise_ratio */
+    max_accel_to_decel?: number
     square_corner_velocity: number
     /** Not available for kinematics without a z axis limit (e.g. winch) */
     max_z_velocity?: number
@@ -478,8 +480,8 @@ export interface ServoSettings {
 export interface LedSettings {
     /** neopixel */
     pin?: string
-    /** neopixel */
-    color_order?: string[]
+    /** neopixel (a list) and pca9632 (a string) */
+    color_order?: string[] | string
     /** neopixel and dotstar */
     chain_count?: number
     /** dotstar */

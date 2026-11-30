@@ -109,6 +109,8 @@ import { mdiEngine } from '@mdi/js'
 import { Debounce } from 'vue-debounce-decorator'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
+import type { ToolheadStatus } from '@/types/klipper/status'
+import type { PrinterSettings } from '@/types/klipper/settings'
 
 @Component({
     components: {
@@ -120,12 +122,12 @@ import Responsive from '@/components/ui/Responsive.vue'
 export default class MachineSettingsPanel extends Mixins(BaseMixin) {
     mdiEngine = mdiEngine
 
-    get toolhead() {
-        return this.$store.state.printer?.toolhead ?? {}
+    get toolhead(): Partial<ToolheadStatus> {
+        return this.$store.state.printer.toolhead ?? {}
     }
 
-    get configPrinter() {
-        return this.$store.state.printer?.configfile?.settings?.printer ?? {}
+    get configPrinter(): Partial<PrinterSettings> {
+        return this.$store.state.printer.configfile?.settings?.printer ?? {}
     }
 
     get velocity(): number {

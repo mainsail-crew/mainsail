@@ -23,10 +23,7 @@ export default class LedEffectButton extends Mixins(BaseMixin) {
     @Prop({ required: true }) readonly name!: string
 
     get ledEffectState(): LedEffectState | undefined {
-        const printer = this.$store.state.printer ?? {}
-        const objectKey = `led_effect ${this.name}`
-
-        return printer[objectKey]
+        return this.$store.state.printer[`led_effect ${this.name}`] as LedEffectState | undefined
     }
 
     get isEnabled() {

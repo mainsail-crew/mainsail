@@ -77,7 +77,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         return title
     }
 
-    get naviDrawer(): boolean {
+    get naviDrawer(): boolean | null {
         return this.$store.state.naviDrawer
     }
 

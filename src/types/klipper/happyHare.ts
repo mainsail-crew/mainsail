@@ -196,3 +196,22 @@ export interface MmuSlicerToolMapTool {
     name: string
     in_use: boolean
 }
+
+/** Status of `mmu_leds <unit>` objects */
+export interface MmuLedsStatus {
+    /** Number of LEDs of each segment */
+    exit: number
+    entry: number
+    status: number
+    logo: number
+    /** A string, if it is set in the config */
+    enabled: boolean | string
+    /** A string, if it is set in the config */
+    animation: boolean | string
+    exit_effect: string
+    entry_effect: string
+    status_effect: string
+    /** An RGB list, if the config contains a color */
+    logo_effect: string | number[]
+    num_gates: number
+}

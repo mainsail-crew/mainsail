@@ -349,7 +349,7 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     }
 
     get formatHostname() {
-        return this.hostname + (this.port !== '' ? ':' + this.port : '') + (this.path !== '' ? this.path : '')
+        return this.hostname + (this.port ? ':' + this.port : '') + this.path
     }
 
     get isConnected() {

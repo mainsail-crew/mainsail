@@ -74,6 +74,7 @@ import Responsive from '@/components/ui/Responsive.vue'
 
 import { mdiArrowCollapseDown, mdiInformation, mdiCloseThick } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
+import type { BedScrewsSettings } from '@/types/klipper/settings'
 @Component({
     components: { Panel, Responsive },
 })
@@ -94,7 +95,7 @@ export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) 
         return this.$store.state.gui.uiSettings.boolBedScrewsDialog ?? true
     }
 
-    get config() {
+    get config(): Partial<BedScrewsSettings> {
         return this.$store.state.printer.configfile?.settings?.bed_screws ?? {}
     }
 
@@ -102,8 +103,8 @@ export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) 
         return this.$store.state.printer.bed_screws?.state
     }
 
-    get current_screw() {
-        return this.$store.state.printer.bed_screws?.current_screw
+    get current_screw(): number {
+        return this.$store.state.printer.bed_screws?.current_screw ?? 0
     }
 
     get accepted_screws() {

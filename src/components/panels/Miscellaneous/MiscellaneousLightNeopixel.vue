@@ -37,6 +37,8 @@ import { convertName } from '@/plugins/helpers'
 import { GuiMiscellaneousStateEntry } from '@/store/gui/miscellaneous/types'
 import MiscellaneousLightNeopixelGroup from '@/components/panels/Miscellaneous/MiscellaneousLightNeopixelGroup.vue'
 import MiscellaneousLightNeopixelDialog from '@/components/dialogs/MiscellaneousLightNeopixelDialog.vue'
+import type { LedStatus } from '@/types/klipper/status'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { MiscellaneousLightNeopixelGroup, MiscellaneousLightNeopixelDialog },
@@ -74,11 +76,11 @@ export default class MiscellaneousLightNeopixel extends Mixins(BaseMixin) {
         })
     }
 
-    get settings() {
-        const settings = this.$store.state.printer.configfile.settings ?? {}
-
+    get settings(): Partial<LedSettings> {
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get colorOrder() {
@@ -97,11 +99,8 @@ export default class MiscellaneousLightNeopixel extends Mixins(BaseMixin) {
         return colorOrder
     }
 
-    get printerObject() {
-        const printer = this.$store.state.printer ?? {}
-        const key = `${this.type} ${this.name}`
-
-        return printer[key] ?? {}
+    get printerObject(): Partial<LedStatus> {
+        return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}
     }
 
     get colorData() {

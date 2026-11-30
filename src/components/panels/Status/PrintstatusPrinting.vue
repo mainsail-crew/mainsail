@@ -138,6 +138,7 @@ import BaseMixin from '@/components/mixins/base'
 import StatusPanelFilesJobqueue from '@/components/panels/Status/Jobqueue.vue'
 import StatusPanelFilesGcodes from '@/components/panels/Status/Gcodefiles.vue'
 import AfcMixin from '@/components/mixins/afc'
+import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
 
 @Component({
     components: {
@@ -148,12 +149,15 @@ import AfcMixin from '@/components/mixins/afc'
 export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, AfcMixin) {
     private maxFlow: number = 0
 
-    get current_file() {
+    get current_file(): Partial<GcodeMetadata> {
         return this.$store.state.printer.current_file ?? {}
     }
 
-    get live_velocity() {
-        return Math.abs(this.$store.state.printer.motion_report?.live_velocity?.toFixed(0)) ?? null
+    get live_velocity(): number | null {
+        const velocity = this.$store.state.printer.motion_report?.live_velocity
+        if (velocity === undefined) return null
+
+        return Math.abs(Math.round(velocity))
     }
 
     get live_extruder_velocity() {
@@ -234,7 +238,11 @@ export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, Af
     }
 
     get showToolchange() {
-        return this.afcExists && this.current_file.filament_change_count > 10 && this.afcCurrentToolchange !== undefined
+        return (
+            this.afcExists &&
+            (this.current_file.filament_change_count ?? 0) > 10 &&
+            this.afcCurrentToolchange !== undefined
+        )
     }
 
     get outputFilamentTitle() {
