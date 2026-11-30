@@ -1,17 +1,23 @@
 import { ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
-import { GuiRemoteprintersState, GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
+import {
+    GuiRemoteprintersState,
+    GuiRemoteprintersStatePrinter,
+    StoredRemotePrinter,
+} from '@/store/gui/remoteprinters/types'
 import { FarmRegisterPrinterPayload, FarmUpdatePrinterPayload } from '@/store/farm/types'
 
 const LOG_PREFIX = '[GUI][REMOTEPRINTERS]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
+const DEFAULT_MOONRAKER_PORT = 7125
+
 const toFarmPrinter = (id: string, printer: GuiRemoteprintersStatePrinter): FarmRegisterPrinterPayload => ({
     id,
     hostname: printer.hostname ?? '',
-    port: printer.port ?? 7125,
+    port: printer.port,
     path: printer.path ?? '',
     settings: printer.settings ?? {},
 })
@@ -25,25 +31,37 @@ export const actions: ActionTree<GuiRemoteprintersState, RootState> = {
         commit('reset')
     },
 
-    init({ commit, dispatch }, payload: Record<string, GuiRemoteprintersStatePrinter>): void {
+    async init({ commit, dispatch, state }, payload: Record<string, StoredRemotePrinter>): Promise<void> {
         dispatch('reset')
 
-        Object.entries(payload).forEach(([id, value]) => {
+        const idsWithStringPort: string[] = []
+        Object.entries(payload).forEach(([id, printer]) => {
+            const value = { ...printer, port: Number(printer.port ?? DEFAULT_MOONRAKER_PORT) }
+            if (typeof printer.port === 'string') {
+                // an invalid port stays in the storage until the user corrects it
+                if (Number.isInteger(value.port) && value.port > 0) idsWithStringPort.push(id)
+                else logError(`invalid port "${printer.port}" of the remote printer ${printer.hostname}`)
+            }
+
             commit('save', { id, value })
             dispatch('farm/registerPrinter', toFarmPrinter(id, value), { root: true })
         })
+
+        // Save the converted ports, so they are stored as numbers from now on. This is done after all printers
+        // are loaded, because the local storage is always written with all printers.
+        for (const id of idsWithStringPort) {
+            await dispatch('upload', { id, value: state.printers[id] })
+        }
     },
 
-    initFromLocalstorage({ dispatch, rootState }): void {
+    async initFromLocalstorage({ dispatch, rootState }): Promise<void> {
         let value = rootState.configInstances ?? []
         if (rootState.instancesDB === 'browser') value = JSON.parse(localStorage.getItem('printers') ?? '{}')
         if (!Array.isArray(value)) return
 
-        const printers = Object.fromEntries(
-            value.map((printer) => [uuidv4(), printer as GuiRemoteprintersStatePrinter])
-        )
+        const printers = Object.fromEntries(value.map((printer) => [uuidv4(), printer as StoredRemotePrinter]))
 
-        dispatch('init', printers)
+        await dispatch('init', printers)
     },
 
     async upload(

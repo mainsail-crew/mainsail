@@ -72,7 +72,9 @@
                             </v-col>
                             <v-col class="col-4">
                                 <v-text-field
-                                    v-model="dialogAddPrinter.port"
+                                    v-model.number="dialogAddPrinter.port"
+                                    type="number"
+                                    hide-spin-buttons
                                     :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
                                     :label="$t('SelectPrinterDialog.Port')"
                                     hide-details="auto"
@@ -136,7 +138,9 @@
                             </v-col>
                             <v-col class="col-4">
                                 <v-text-field
-                                    v-model="dialogEditPrinter.port"
+                                    v-model.number="dialogEditPrinter.port"
+                                    type="number"
+                                    hide-spin-buttons
                                     :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
                                     :label="$t('SelectPrinterDialog.Port')"
                                     required
