@@ -44,7 +44,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     },
 
     /**
-     * Loads the printer info and subscribes to all printer objects. The Klippy state is set at the end,
+     * Subscribes to all printer objects and loads the printer info. The Klippy state is set at the end,
      * so the GUI shows the printer as ready only after the printer objects are loaded.
      * Rejects, if a request fails. The Klippy state stays unchanged then.
      */
@@ -61,12 +61,12 @@ export const actions: ActionTree<PrinterState, RootState> = {
     async initPrinter({ commit, dispatch }): Promise<void> {
         logDebug('init')
         await dispatch('reset')
-
-        const info = await Vue.$socket.emitAndWait('printer.info')
-        commit('setInfo', info)
-
         await dispatch('initSubscriptions')
 
+        // The printer info is loaded after the subscription, so the Klippy state is up to date when it is set.
+        // An older state would overwrite a Klippy shutdown, that was reported during the subscription.
+        const info = await Vue.$socket.emitAndWait('printer.info')
+        commit('setInfo', info)
         commit('server/setKlippyState', info.state, { root: true })
         commit('server/setKlippyMessage', info.state_message, { root: true })
     },

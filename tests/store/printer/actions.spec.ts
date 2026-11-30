@@ -229,6 +229,21 @@ describe('printer/actions', () => {
             expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(2)
         })
 
+        it("doesn't overwrite a Klippy shutdown during the subscription with an outdated state", async () => {
+            const store = createStore()
+            subscribeResponse = () => {
+                store.commit('server/setKlippyState', 'shutdown')
+                store.commit('server/setKlippyMessage', 'Shutdown...')
+                responders['printer.info'] = () => printerInfo({ state: 'shutdown', state_message: 'ADC out of range' })
+
+                return { eventtime: 1, status: {} }
+            }
+
+            await store.dispatch('printer/init')
+
+            expect(serverState(store)).toEqual({ klippy_state: 'shutdown', klippy_message: 'ADC out of range' })
+        })
+
         it('rejects without changing the Klippy state, if the printer info request fails', async () => {
             const error = { code: 503, message: 'Klippy Disconnected' }
             responders['printer.info'] = () => {
@@ -239,7 +254,6 @@ describe('printer/actions', () => {
             await expect(store.dispatch('printer/init')).rejects.toBe(error)
 
             expect(serverState(store).klippy_state).toBe('startup')
-            expect(emitAndWait).not.toHaveBeenCalledWith('printer.objects.list', expect.anything())
         })
 
         it('rejects without changing the Klippy state, if the subscription fails', async () => {
@@ -252,6 +266,7 @@ describe('printer/actions', () => {
             await expect(store.dispatch('printer/init')).rejects.toBe(error)
 
             expect(serverState(store).klippy_state).toBe('startup')
+            expect(emitAndWait).not.toHaveBeenCalledWith('printer.info')
         })
 
         it('starts a new run after a failed one', async () => {
