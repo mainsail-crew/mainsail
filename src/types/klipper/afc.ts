@@ -135,8 +135,11 @@ export interface AfcLaneStatus {
     buffer_status: AfcBufferState | null
     /** Index of the lane in the unit */
     lane: number
-    /** Tool command of the lane, e.g. `T0` */
-    map: string | null
+    /**
+     * Tool command of the lane, e.g. `T0`.
+     * A list, if the lane is mapped to multiple tools (not supported by the AFC main branch yet).
+     */
+    map: string | string[] | null
     load: boolean
     prep: boolean
     /** Only for lanes with a selector sensor */
