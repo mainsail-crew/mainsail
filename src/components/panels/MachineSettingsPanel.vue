@@ -188,8 +188,7 @@ export default class MachineSettingsPanel extends Mixins(BaseMixin) {
     sendCmd(params: { name: string; value: number }): void {
         const gcode = `SET_VELOCITY_LIMIT ${params.name}=${params.value}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

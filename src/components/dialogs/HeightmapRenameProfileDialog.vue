@@ -70,8 +70,7 @@ export default class HeightmapRenameProfileDialog extends Mixins(BaseMixin) {
 
         const gcode = `BED_MESH_PROFILE SAVE="${this.newName}"\nBED_MESH_PROFILE REMOVE="${this.name}"`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshRename' })
+        this.$store.dispatch('printer/sendGcode', gcode)
 
         this.closeDialog()
     }

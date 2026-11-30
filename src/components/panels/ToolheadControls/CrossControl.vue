@@ -187,7 +187,7 @@
                                 <v-col v-else cols="6" class="flex-grow-1">
                                     <v-btn
                                         :disabled="['printing'].includes(printer_state)"
-                                        :loading="loadings.includes('homeY')"
+                                        :loading="loadings.includes('homeXY')"
                                         :color="homedAxes.includes('xy') ? 'primary' : 'warning'"
                                         tile
                                         height="30"
@@ -299,7 +299,7 @@
                                 <v-col v-else cols="6" class="flex-grow-1">
                                     <v-btn
                                         :disabled="['printing'].includes(printer_state)"
-                                        :loading="loadings.includes('homeY')"
+                                        :loading="loadings.includes('homeXY')"
                                         :color="homedAxes.includes('xy') ? 'primary' : 'warning'"
                                         tile
                                         height="30"

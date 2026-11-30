@@ -83,6 +83,10 @@ export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) 
     mdiInformation = mdiInformation
     mdiCloseThick = mdiCloseThick
 
+    loadingAbort = false
+    loadingAccept = false
+    loadingAdjusted = false
+
     get showDialog() {
         if (!this.boolBedScrewsDialog) return false
 
@@ -109,18 +113,6 @@ export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) 
 
     get accepted_screws() {
         return this.$store.state.printer.bed_screws?.accepted_screws
-    }
-
-    get loadingAbort() {
-        return this.loadings.includes('bedScrewsAbort')
-    }
-
-    get loadingAccept() {
-        return this.loadings.includes('bedScrewsAccept')
-    }
-
-    get loadingAdjusted() {
-        return this.loadings.includes('bedScrewsAdjusted')
     }
 
     get screwNames() {
@@ -154,22 +146,22 @@ export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) 
         return this.$t('BedScrews.ScrewOutput', { current: this.accepted_screws, max: this.countScrews })
     }
 
-    sendAbort() {
-        const gcode = `ABORT`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAbort' })
+    async sendAbort() {
+        this.loadingAbort = true
+        await this.$store.dispatch('printer/sendGcode', 'ABORT')
+        this.loadingAbort = false
     }
 
-    sendAccept() {
-        const gcode = `ACCEPT`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAccept' })
+    async sendAccept() {
+        this.loadingAccept = true
+        await this.$store.dispatch('printer/sendGcode', 'ACCEPT')
+        this.loadingAccept = false
     }
 
-    sendAdjusted() {
-        const gcode = `ADJUSTED`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAccept' })
+    async sendAdjusted() {
+        this.loadingAdjusted = true
+        await this.$store.dispatch('printer/sendGcode', 'ADJUSTED')
+        this.loadingAdjusted = false
     }
 }
 </script>

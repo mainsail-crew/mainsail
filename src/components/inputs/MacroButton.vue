@@ -6,7 +6,7 @@
                     small
                     :color="color"
                     :class="paramArray.length ? 'macroWithParameters' : ''"
-                    :loading="loadings.includes('macro_' + macro.name)"
+                    :loading="loading"
                     :disabled="disabled"
                     class="flex-grow-1"
                     v-bind="attrs"
@@ -139,6 +139,7 @@ export default class MacroButton extends Mixins(BaseMixin) {
     paramArray: string[] = []
     params: params = {}
     paramsDialog = false
+    loading = false
 
     @Prop({ required: true })
     declare readonly macro: GuiMacrosStateMacrogroupMacro | PrinterStateMacro
@@ -211,12 +212,10 @@ export default class MacroButton extends Mixins(BaseMixin) {
         }
     }
 
-    doSendMacro(gcode: string) {
-        this.$store.dispatch('server/addEvent', {
-            message: gcode,
-            type: 'command',
-        })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'macro_' + gcode })
+    async doSendMacro(gcode: string) {
+        this.loading = true
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        this.loading = false
     }
 
     sendWithParams() {

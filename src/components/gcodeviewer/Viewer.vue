@@ -1167,7 +1167,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     }
 
     cancelObject() {
-        this.$socket.emit('printer.gcode.script', { script: 'EXCLUDE_OBJECT NAME=' + this.excludeObject.name })
+        this.$store.dispatch('printer/sendGcode', 'EXCLUDE_OBJECT NAME=' + this.excludeObject.name)
     }
 }
 </script>

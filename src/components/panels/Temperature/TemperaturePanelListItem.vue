@@ -335,8 +335,7 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
 
     turnOffHeater() {
         const gcode = `SET_HEATER_TEMPERATURE HEATER=${this.name} TARGET=0`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

@@ -152,16 +152,24 @@ export const actions: ActionTree<PrinterState, RootState> = {
         commit('setEndstops', endstops)
     },
 
-    /** Sends a G-Code script from the console, M112 triggers an emergency stop immediately */
+    /**
+     * Adds a G-Code script to the console and sends it, M112 triggers an emergency stop immediately.
+     * Resolves when Klipper has finished the script. Errors are only logged, because Klipper also
+     * reports G-Code errors in the console.
+     */
     async sendGcode({ dispatch }, script: string): Promise<void> {
         await dispatch('server/addEvent', { message: script, type: 'command' }, { root: true })
 
-        if (script.toLowerCase().trim() === EMERGENCY_STOP_COMMAND) {
-            await Vue.$socket.emitAndWait('printer.emergency_stop')
-            return
-        }
+        try {
+            if (script.toLowerCase().trim() === EMERGENCY_STOP_COMMAND) {
+                await Vue.$socket.emitAndWait('printer.emergency_stop')
+                return
+            }
 
-        await Vue.$socket.emitAndWait('printer.gcode.script', { script })
+            await Vue.$socket.emitAndWait('printer.gcode.script', { script })
+        } catch (e) {
+            logError('Failed to send the G-Code', script, e)
+        }
     },
 
     clearScrewsTiltAdjust({ commit }): void {

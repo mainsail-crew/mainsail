@@ -74,8 +74,7 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
         const queryEndstops = this.$store.dispatch('printer/queryEndstops')
 
         if (this.existsQueryProbe) {
-            this.$store.dispatch('server/addEvent', { message: 'QUERY_PROBE', type: 'command' })
-            this.$socket.emit('printer.gcode.script', { script: 'QUERY_PROBE' })
+            this.$store.dispatch('printer/sendGcode', 'QUERY_PROBE')
         }
 
         try {

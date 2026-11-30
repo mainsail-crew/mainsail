@@ -84,6 +84,8 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
 
     showRemove = false
     showRename = false
+    isLoadingLoad = false
+    isLoadingRemove = false
 
     get points() {
         const points: number[] = []
@@ -115,22 +117,6 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
         return currentProfile === this.name
     }
 
-    get loadingNameLoad() {
-        return `bedMeshLoad_${this.name}`
-    }
-
-    get loadingNameRemove() {
-        return `bedMeshRemove_${this.name}`
-    }
-
-    get isLoadingLoad() {
-        return this.loadings.includes(this.loadingNameLoad)
-    }
-
-    get isLoadingRemove() {
-        return this.loadings.includes(this.loadingNameRemove)
-    }
-
     clickOnName() {
         if (this.is_active) {
             this.showRename = true
@@ -140,18 +126,16 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
         this.loadProfile()
     }
 
-    loadProfile(): void {
-        const gcode = `BED_MESH_PROFILE LOAD="${this.name}"`
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: this.loadingNameLoad })
+    async loadProfile(): Promise<void> {
+        this.isLoadingLoad = true
+        await this.$store.dispatch('printer/sendGcode', `BED_MESH_PROFILE LOAD="${this.name}"`)
+        this.isLoadingLoad = false
     }
 
-    removeProfile(): void {
-        const gcode = `BED_MESH_PROFILE REMOVE="${this.name}"`
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: this.loadingNameRemove })
+    async removeProfile(): Promise<void> {
+        this.isLoadingRemove = true
+        await this.$store.dispatch('printer/sendGcode', `BED_MESH_PROFILE REMOVE="${this.name}"`)
+        this.isLoadingRemove = false
     }
 }
 </script>

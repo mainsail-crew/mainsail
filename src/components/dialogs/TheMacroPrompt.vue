@@ -201,8 +201,7 @@ export default class TheMacroPrompt extends Mixins(BaseMixin) {
         this.internalCloseCommand = this.macroPromptEvents[this.lastPromptBeginPos]?.date?.getTime() ?? null
 
         const gcode = `RESPOND type="command" msg="action:prompt_end"`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

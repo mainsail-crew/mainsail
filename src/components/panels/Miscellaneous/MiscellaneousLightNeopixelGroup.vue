@@ -108,8 +108,7 @@ export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
         lines[lines.length - 1] += ' TRANSMIT=1'
 
         const gcode = lines.join('\n')
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

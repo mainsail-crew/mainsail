@@ -334,12 +334,19 @@ describe('printer/actions', () => {
             expect(emitAndWait).not.toHaveBeenCalledWith('printer.gcode.script', expect.anything())
         })
 
-        it('propagates errors', async () => {
+        it('only logs errors', async () => {
+            const error = { code: 400, message: 'Unknown command:"FOO"' }
             responders['printer.gcode.script'] = () => {
-                throw { code: 400, message: 'Unknown command:"FOO"' }
+                throw error
             }
 
-            await expect(createStore().dispatch('printer/sendGcode', 'FOO')).rejects.toMatchObject({ code: 400 })
+            await expect(createStore().dispatch('printer/sendGcode', 'FOO')).resolves.toBeUndefined()
+            expect(windowStub.console.error).toHaveBeenCalledWith(
+                '[Printer]',
+                'Failed to send the G-Code',
+                'FOO',
+                error
+            )
         })
     })
 

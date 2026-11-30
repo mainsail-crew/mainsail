@@ -213,8 +213,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     }
 
     doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     @Watch('showDialog')

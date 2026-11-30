@@ -22,6 +22,8 @@ interface LedEffectState {
 export default class LedEffectButton extends Mixins(BaseMixin) {
     @Prop({ required: true }) readonly name!: string
 
+    isLoading = false
+
     get ledEffectState(): LedEffectState | undefined {
         return this.$store.state.printer[`led_effect ${this.name}`] as LedEffectState | undefined
     }
@@ -34,20 +36,13 @@ export default class LedEffectButton extends Mixins(BaseMixin) {
         return this.isEnabled ? 'success' : 'primary'
     }
 
-    get loadingKey() {
-        return `led_effect_${this.name}`
-    }
-
-    get isLoading() {
-        return this.loadings.includes(this.loadingKey)
-    }
-
-    toggleEffect() {
+    async toggleEffect() {
         let command = `SET_LED_EFFECT EFFECT="${this.name}"`
         if (this.isEnabled) command += ' STOP=1'
 
-        this.$store.dispatch('server/addEvent', { message: command, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: command }, { loading: this.loadingKey })
+        this.isLoading = true
+        await this.$store.dispatch('printer/sendGcode', command)
+        this.isLoading = false
     }
 }
 </script>

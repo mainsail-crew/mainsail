@@ -213,9 +213,18 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return this.mmuSensors ? this.mmuSensors[sensorName] : undefined
     }
 
-    doSend(gcode: string, loading: string | null = null) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading })
+    doSend(gcode: string) {
+        return this.$store.dispatch('printer/sendGcode', gcode)
+    }
+
+    /**
+     * MMU actions like MMU_EJECT can be started from the MMU controls and from the gate menus,
+     * so their loading state is stored globally instead of in the component, which sends the G-Code.
+     */
+    async doSendWithSharedLoading(gcode: string, loading: string) {
+        await this.$store.dispatch('socket/addLoading', { name: loading })
+        await this.doSend(gcode)
+        await this.$store.dispatch('socket/removeLoading', { name: loading })
     }
 
     formColorString(color: string | null) {
