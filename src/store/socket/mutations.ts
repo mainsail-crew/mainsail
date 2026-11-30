@@ -22,7 +22,8 @@ export const mutations: MutationTree<SocketState> = {
         if ('socket' in payload) payload = payload.socket
 
         Object.entries(payload).forEach(([key, value]) => {
-            Vue.set(state, key, value)
+            // the port of a remote printer is a string, if it was entered in a form or quoted in the config.json
+            Vue.set(state, key, key === 'port' ? Number(value) : value)
         })
     },
 
