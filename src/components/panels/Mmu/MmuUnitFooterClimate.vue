@@ -26,7 +26,8 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { MmuEnvironmentSensor, MmuFilamentHeater, MmuMachineUnit } from '@/components/mixins/mmu'
+import MmuMixin from '@/components/mixins/mmu'
+import type { MmuEnvironmentSensor, MmuFilamentHeater, MmuMachineUnit } from '@/types/klipper/happyHare'
 import { mdiWater, mdiThermometer, mdiHeatingCoil, mdiRotateOrbit } from '@mdi/js'
 import { additionalSensors } from '@/store/variables'
 
