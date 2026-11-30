@@ -9,7 +9,6 @@ import { ServerAnnouncementsStateEntry } from '@/store/server/announcements/type
 import i18n from '@/plugins/i18n.js'
 import { RootState, RootStateDependency } from '@/store/types'
 import { sha256 } from 'js-sha256'
-import { PrinterStateKlipperConfigWarning } from '@/store/printer/types'
 import type { TmcKey } from '@/types/klipper/status'
 import { detect } from 'detect-browser'
 import semver from 'semver'
@@ -262,7 +261,7 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
     },
 
     getNotificationsKlipperWarnings: (_state, getters, rootState) => {
-        let warnings = (rootState.printer?.configfile?.warnings ?? []) as PrinterStateKlipperConfigWarning[]
+        let warnings = rootState.printer?.configfile?.warnings ?? []
         if (warnings.length === 0) return []
 
         const date = rootState.server?.system_boot_at ?? new Date()

@@ -1,7 +1,9 @@
 import Vue from 'vue'
 import { Component } from 'vue-property-decorator'
 import { parseNumber } from '@/plugins/helpers'
-import { ExtruderConfigSettings, PrinterStateExtruder } from '@/store/printer/types'
+import { PrinterStateExtruder } from '@/store/printer/types'
+import type { ExtruderKey } from '@/types/klipper/status'
+import type { ExtruderSettings } from '@/types/klipper/settings'
 
 @Component
 export default class ExtruderMixin extends Vue {
@@ -9,11 +11,11 @@ export default class ExtruderMixin extends Vue {
         return this.$store.getters['printer/extruders']
     }
 
-    get activeExtruder(): string {
-        return this.$store.state.printer.toolhead?.extruder
+    get activeExtruder(): '' | ExtruderKey {
+        return this.$store.state.printer.toolhead?.extruder ?? ''
     }
 
-    get activeExtruderSettings(): ExtruderConfigSettings | undefined {
+    get activeExtruderSettings(): ExtruderSettings | undefined {
         return this.$store.state.printer.configfile?.settings?.[this.activeExtruder]
     }
 

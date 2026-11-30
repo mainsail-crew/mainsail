@@ -66,7 +66,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import { mdiDelete, mdiGrid, mdiPencil, mdiProgressUpload } from '@mdi/js'
 import BaseMixin from '@/components/mixins/base'
-import { PrinterStateBedMeshProfile } from '@/store/printer/types'
+import type { BedMeshProfile } from '@/types/klipper/status'
 import HeightmapRenameProfileDialog from '@/components/dialogs/HeightmapRenameProfileDialog.vue'
 import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
 
@@ -80,7 +80,7 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
     mdiProgressUpload = mdiProgressUpload
 
     @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: true }) profile!: PrinterStateBedMeshProfile
+    @Prop({ type: Object, required: true }) profile!: BedMeshProfile
 
     showRemove = false
     showRename = false

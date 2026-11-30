@@ -60,22 +60,6 @@ export interface PrinterStateFilamentSensors {
     filament_diameter?: number
 }
 
-export interface PrinterStateBedMeshProfile {
-    points: number[][]
-    mesh_params: {
-        min_x: number
-        max_x: number
-        min_y: number
-        max_y: number
-        x_count: number
-        y_count: number
-        mesh_x_pps: number
-        mesh_y_pps: number
-        algo: 'bicubic' | 'lagrange'
-        tension: number
-    }
-}
-
 export interface PrinterStateMacroParam {
     type: 'int' | 'double' | 'string' | null
     default: string | null
@@ -91,10 +75,6 @@ export interface PrinterStateMacro {
     prop: GcodeMacroSettings
     variables: GcodeMacroStatus
     params: PrinterStateMacroParams
-}
-
-export interface PrinterStateKlipperConfig {
-    [key: string]: unknown
 }
 
 /** Formatted values of a temperature sensor (temperature without, min/max with one decimal) */
@@ -123,49 +103,6 @@ export interface PrinterStateMcu {
     loadPercent: number
     loadProgressColor: string
     tempSensor: PrinterStateTempSensorReading | null
-}
-
-export interface PrinterStateKlipperConfigWarning {
-    message: string
-    option: string
-    section: string
-    type: 'deprecated_value' | 'deprecated_option' | 'runtime_warning'
-    value: string
-}
-
-export type PrinterConfigNumberLike = number | string
-
-export interface ExtruderConfigSettings {
-    pressure_advance: PrinterConfigNumberLike
-    pressure_advance_smooth_time: PrinterConfigNumberLike
-    step_pin: string
-    dir_pin: string
-    rotation_distance: PrinterConfigNumberLike
-    microsteps: PrinterConfigNumberLike
-    full_steps_per_rotation: PrinterConfigNumberLike
-    gear_ratio: string | number[][]
-    enable_pin: string
-    sensor_type: string
-    pullup_resistor: PrinterConfigNumberLike
-    sensor_pin: string
-    min_temp: PrinterConfigNumberLike
-    max_temp: PrinterConfigNumberLike
-    min_extrude_temp: PrinterConfigNumberLike
-    max_power: PrinterConfigNumberLike
-    smooth_time: PrinterConfigNumberLike
-    control: string
-    pid_kp: PrinterConfigNumberLike
-    pid_ki: PrinterConfigNumberLike
-    pid_kd: PrinterConfigNumberLike
-    heater_pin: string
-    pwm_cycle_time: PrinterConfigNumberLike
-    nozzle_diameter: PrinterConfigNumberLike
-    filament_diameter: PrinterConfigNumberLike
-    max_extrude_cross_section: PrinterConfigNumberLike
-    max_extrude_only_velocity: PrinterConfigNumberLike
-    max_extrude_only_accel: PrinterConfigNumberLike
-    max_extrude_only_distance: PrinterConfigNumberLike
-    instantaneous_corner_velocity: PrinterConfigNumberLike
 }
 
 export interface PrinterStateExtruder {

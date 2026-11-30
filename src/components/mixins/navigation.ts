@@ -3,7 +3,7 @@ import routes, { AppRoute } from '@/routes'
 import { Mixins, Watch } from 'vue-property-decorator'
 import { mdiLinkVariant, mdiViewDashboardOutline } from '@mdi/js'
 import BaseMixin from '@/components/mixins/base'
-import { PrinterStateKlipperConfig } from '@/store/printer/types'
+import type { KlipperConfigSettings } from '@/types/klipper/settings'
 import { GuiNavigationStateEntry } from '@/store/gui/navigation/types'
 
 export interface NaviPoint {
@@ -114,7 +114,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.registered_directories
     }
 
-    get klipperConfigfileSettings(): PrinterStateKlipperConfig[] {
+    get klipperConfigfileSettings(): KlipperConfigSettings {
         return this.$store.state.printer.configfile?.settings ?? {}
     }
 
