@@ -15,6 +15,16 @@ const LOG_PREFIX = '[Server]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
+const KLIPPY_POLLING_INTERVAL = 1000
+
+interface KlippyPolling {
+    /** Timer of the next check, null while a check is running */
+    timer: number | null
+}
+
+/** The running Klippy polling. A check that finishes after its polling was stopped or replaced is ignored */
+let klippyPolling: KlippyPolling | null = null
+
 interface RawGcodeEvent {
     message: string
     type: string
@@ -55,8 +65,11 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('updateManager/reset')
     },
 
-    async init({ dispatch, rootState }) {
+    async init({ dispatch }) {
         logDebug('init')
+
+        // a polling of the previous connection would init the printer before the server init is finished
+        dispatch('stopKlippyPolling')
 
         try {
             await dispatch('initIdentifyClient')
@@ -79,18 +92,26 @@ export const actions: ActionTree<ServerState, RootState> = {
 
             dispatch('socket/setInitializationStep', null, { root: true })
         } catch (e) {
-            const message = (e as JsonRpcError).message || 'Unknown error'
-            if (message === 'Unauthorized') {
-                dispatch('socket/setConnectionFailed', message, { root: true })
-                return
-            }
-
-            // connection lost during init -> auto-reconnect restarts the init process
-            if (!rootState.socket?.isConnected) return
-
-            logError('init failed:', message, e)
-            dispatch('socket/setInitializationError', message, { root: true })
+            dispatch('initFailed', e)
         }
+    },
+
+    /**
+     * Shows a failed init in the connection dialog, where the user can restart it. This is the end of all
+     * init errors, that can't propagate any further (server init, notifications, timers).
+     */
+    initFailed({ dispatch, rootState }, error: unknown) {
+        const message = (error as JsonRpcError).message || 'Unknown error'
+        if (message === 'Unauthorized') {
+            dispatch('socket/setConnectionFailed', message, { root: true })
+            return
+        }
+
+        // connection lost during init -> auto-reconnect restarts the init process
+        if (!rootState.socket?.isConnected) return
+
+        logError('init failed:', message, error)
+        dispatch('socket/setInitializationError', message, { root: true })
     },
 
     async initIdentifyClient({ commit, dispatch, rootState }) {
@@ -290,29 +311,49 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('startKlippyPolling')
     },
 
-    async startKlippyPolling({ state, commit, dispatch }) {
-        if (state.klippy_polling_timer) return
+    /**
+     * Checks the Klippy state every second and inits the printer as soon as Klippy is ready. The polling ends
+     * when Klippy is ready, when it is stopped or when a check fails. Resolves after the first check.
+     */
+    async startKlippyPolling({ dispatch }) {
+        if (klippyPolling) return
 
-        const poll = async () => {
-            const isReady = await dispatch('checkAndUpdateKlippyState')
-            if (isReady || !state.klippy_polling_timer) {
-                commit('setKlippyPollingTimer', null)
+        const polling: KlippyPolling = { timer: null }
+        klippyPolling = polling
+
+        const poll = async (): Promise<void> => {
+            polling.timer = null
+
+            let isReady: boolean
+            try {
+                isReady = await dispatch('checkAndUpdateKlippyState')
+            } catch (e) {
+                // a stopped polling was replaced by a newer init, so its error is outdated
+                if (klippyPolling !== polling) return
+
+                // the polling runs in the background (notifications, timer), so the error can't propagate
+                klippyPolling = null
+                dispatch('initFailed', e)
                 return
             }
 
-            const timer = window.setTimeout(poll, 1000)
-            commit('setKlippyPollingTimer', timer)
+            // the polling was stopped while the Klippy state was checked
+            if (klippyPolling !== polling) return
+
+            if (isReady) {
+                klippyPolling = null
+                return
+            }
+
+            polling.timer = window.setTimeout(poll, KLIPPY_POLLING_INTERVAL)
         }
 
-        // await first poll and then set the timer
         await poll()
     },
 
-    stopKlippyPolling({ state, commit }) {
-        if (!state.klippy_polling_timer) return
-
-        clearTimeout(state.klippy_polling_timer)
-        commit('setKlippyPollingTimer', null)
+    stopKlippyPolling() {
+        if (klippyPolling && klippyPolling.timer !== null) clearTimeout(klippyPolling.timer)
+        klippyPolling = null
     },
 
     addRootDirectory({ commit, state }, data) {

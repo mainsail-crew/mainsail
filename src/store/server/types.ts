@@ -15,7 +15,6 @@ export interface ServerState {
     klippy_connected: boolean
     klippy_state: string
     klippy_message: string
-    klippy_polling_timer: number | null
     components: string[]
     failed_components: string[]
     failed_init_components: string[]

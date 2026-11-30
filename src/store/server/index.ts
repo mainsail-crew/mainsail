@@ -22,7 +22,6 @@ export const getDefaultState = (): ServerState => {
         klippy_connected: false,
         klippy_state: '',
         klippy_message: '',
-        klippy_polling_timer: null,
         components: [],
         failed_components: [],
         failed_init_components: [],

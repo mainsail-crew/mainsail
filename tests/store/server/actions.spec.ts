@@ -4,7 +4,7 @@ import Vuex, { Store } from 'vuex'
 import { actions } from '@/store/server/actions'
 import { mutations } from '@/store/server/mutations'
 import type { ServerState } from '@/store/server/types'
-import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
+import { WebSocketClosedError, WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
 vi.mock('@/plugins/i18n', () => ({ default: { t: (key: string) => key } }))
 vi.mock('@/plugins/router', () => ({ default: {} }))
@@ -20,7 +20,12 @@ const emitAndWait = vi.fn(async (method: string) => {
 
     return responder()
 })
-const windowStub = { console: { error: vi.fn(), debug: vi.fn() } }
+const windowStub = {
+    console: { error: vi.fn(), debug: vi.fn() },
+    setTimeout: (handler: () => void, timeout: number) => setTimeout(handler, timeout),
+}
+const setInitializationError = vi.fn()
+const setConnectionFailed = vi.fn()
 /** Fake of printer/init, it gets the store to set the Klippy state like the real action */
 let printerInit: (store: Store<unknown>) => void
 
@@ -29,13 +34,7 @@ const createStore = () => {
         modules: {
             server: {
                 namespaced: true,
-                state: () =>
-                    ({
-                        klippy_connected: false,
-                        klippy_state: '',
-                        klippy_message: '',
-                        klippy_polling_timer: null,
-                    }) as ServerState,
+                state: () => ({ klippy_connected: false, klippy_state: '', klippy_message: '' }) as ServerState,
                 actions,
                 mutations,
             },
@@ -43,6 +42,15 @@ const createStore = () => {
                 namespaced: true,
                 state: () => ({ gcode: { commands: { G28: {} } } }),
                 actions: { init: () => printerInit(store) },
+            },
+            socket: {
+                namespaced: true,
+                state: () => ({ isConnected: true }),
+                mutations: { setDisconnected: (state) => (state.isConnected = false) },
+                actions: {
+                    setInitializationError: (_, message: string) => setInitializationError(message),
+                    setConnectionFailed: (_, message: string) => setConnectionFailed(message),
+                },
             },
         },
     })
@@ -58,8 +66,11 @@ const setKlippyReady = (store: Store<unknown>) => {
 
 describe('server/actions', () => {
     beforeEach(() => {
+        vi.useFakeTimers()
         emitAndWait.mockClear()
         windowStub.console.error.mockClear()
+        setInitializationError.mockClear()
+        setConnectionFailed.mockClear()
         Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
@@ -70,7 +81,10 @@ describe('server/actions', () => {
         printerInit = setKlippyReady
     })
 
-    afterEach(() => {
+    afterEach(async () => {
+        // the polling is module state, so it has to be stopped between the tests
+        await createStore().dispatch('server/stopKlippyPolling')
+        vi.useRealTimers()
         vi.unstubAllGlobals()
     })
 
@@ -168,6 +182,18 @@ describe('server/actions', () => {
             expect(serverState(store).klippy_state).toBe('ready')
         })
 
+        it('stops the polling', async () => {
+            responders['printer.info'] = () => ({ state: 'startup', state_message: 'Printer is not ready' })
+            const store = createStore()
+            await store.dispatch('server/startKlippyPolling')
+            emitAndWait.mockClear()
+
+            await store.dispatch('server/setKlippyReady')
+            await vi.advanceTimersByTimeAsync(5000)
+
+            expect(emitAndWait).not.toHaveBeenCalled()
+        })
+
         it('logs a failed printer init without changing the Klippy state', async () => {
             const error = { code: 400, message: 'Subscription failed' }
             printerInit = () => {
@@ -180,6 +206,99 @@ describe('server/actions', () => {
 
             expect(serverState(store).klippy_state).toBe('startup')
             expect(windowStub.console.error).toHaveBeenCalledWith('[Server]', 'printer init failed:', error)
+        })
+    })
+
+    describe('startKlippyPolling', () => {
+        const serverInfoCalls = () => emitAndWait.mock.calls.filter(([method]) => method === 'server.info').length
+
+        it('resolves after the first check and ends, if Klippy is ready', async () => {
+            const store = createStore()
+
+            await store.dispatch('server/startKlippyPolling')
+            expect(serverState(store).klippy_state).toBe('ready')
+
+            await vi.advanceTimersByTimeAsync(5000)
+            expect(serverInfoCalls()).toBe(1)
+        })
+
+        it('checks the Klippy state every second until Klippy is ready', async () => {
+            responders['printer.info'] = () => ({ state: 'startup', state_message: 'Printer is not ready' })
+            const store = createStore()
+
+            await store.dispatch('server/startKlippyPolling')
+            await vi.advanceTimersByTimeAsync(2000)
+            expect(serverInfoCalls()).toBe(3)
+            expect(serverState(store).klippy_state).toBe('startup')
+
+            responders['printer.info'] = () => ({ state: 'ready', state_message: 'Printer is ready' })
+            await vi.advanceTimersByTimeAsync(1000)
+            expect(serverState(store).klippy_state).toBe('ready')
+
+            await vi.advanceTimersByTimeAsync(5000)
+            expect(serverInfoCalls()).toBe(4)
+        })
+
+        it("doesn't start a second polling", async () => {
+            responders['printer.info'] = () => ({ state: 'startup', state_message: 'Printer is not ready' })
+            const store = createStore()
+
+            await store.dispatch('server/startKlippyPolling')
+            await store.dispatch('server/startKlippyPolling')
+            await vi.advanceTimersByTimeAsync(1000)
+
+            expect(serverInfoCalls()).toBe(2)
+        })
+
+        it('ends, if it is stopped while the Klippy state is checked', async () => {
+            let resolveServerInfo: (value: unknown) => void = () => undefined
+            responders['server.info'] = () => new Promise((resolve) => (resolveServerInfo = resolve))
+            const store = createStore()
+
+            const polling = store.dispatch('server/startKlippyPolling')
+            await store.dispatch('server/stopKlippyPolling')
+            resolveServerInfo({ klippy_connected: false, klippy_state: 'disconnected' })
+            await polling
+            await vi.advanceTimersByTimeAsync(5000)
+
+            expect(serverInfoCalls()).toBe(1)
+        })
+
+        it('shows a failed check in the connection dialog and ends', async () => {
+            responders['server.info'] = () => {
+                throw { code: 500, message: 'Internal error' }
+            }
+            const store = createStore()
+
+            await expect(store.dispatch('server/startKlippyPolling')).resolves.toBeUndefined()
+            await vi.advanceTimersByTimeAsync(5000)
+
+            expect(setInitializationError).toHaveBeenCalledWith('Internal error')
+            expect(serverInfoCalls()).toBe(1)
+        })
+
+        it('ends silently, if the connection is lost, because the reconnect restarts the init', async () => {
+            responders['printer.info'] = () => ({ state: 'startup', state_message: 'Printer is not ready' })
+            const store = createStore()
+            await store.dispatch('server/startKlippyPolling')
+
+            store.commit('socket/setDisconnected')
+            responders['server.info'] = () => {
+                throw new WebSocketClosedError('WebSocket not open')
+            }
+            await vi.advanceTimersByTimeAsync(5000)
+
+            expect(setInitializationError).not.toHaveBeenCalled()
+            expect(serverInfoCalls()).toBe(2)
+        })
+
+        it('can be started again after it ended', async () => {
+            const store = createStore()
+
+            await store.dispatch('server/startKlippyPolling')
+            await store.dispatch('server/startKlippyPolling')
+
+            expect(serverInfoCalls()).toBe(2)
         })
     })
 })
