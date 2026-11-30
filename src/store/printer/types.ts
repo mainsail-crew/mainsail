@@ -1,6 +1,9 @@
 import type { PrinterTempHistoryState } from '@/store/printer/tempHistory/types'
 import type { PrinterEndstopsStatus, PrinterInfo } from '@/types/moonraker/PrinterRPC'
 import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
+import type { KlipperPrinterObjectMap } from '@/types/klipper'
+import type { GcodeMacroStatus } from '@/types/klipper/status'
+import type { GcodeMacroSettings, TemperatureSensorSettings } from '@/types/klipper/settings'
 
 export interface VTextareaType extends HTMLInputElement {
     $refs: {
@@ -8,7 +11,9 @@ export interface VTextareaType extends HTMLInputElement {
     }
 }
 
-export interface PrinterState extends Partial<Pick<PrinterInfo, 'hostname' | 'software_version' | 'cpu_info'>> {
+/** The subscribed Klipper printer objects (e.g. `toolhead` or `gcode_macro START_PRINT`) and the printer info */
+export interface PrinterState
+    extends Partial<KlipperPrinterObjectMap>, Partial<Pick<PrinterInfo, 'hostname' | 'software_version' | 'cpu_info'>> {
     /** Name of the Klipper application (`app` of printer.info), null for Klipper itself */
     app_name?: string | null
     /** Result of the last endstop query */
@@ -16,8 +21,8 @@ export interface PrinterState extends Partial<Pick<PrinterInfo, 'hostname' | 'so
     /** Metadata of the file in print_stats.filename */
     current_file?: GcodeMetadata
     tempHistory?: PrinterTempHistoryState
-    /** Subscribed Klipper printer objects, keyed by the object name (e.g. `toolhead` or `gcode_macro START_PRINT`) */
-    [key: string]: any // eslint-disable-line @typescript-eslint/no-explicit-any
+    /** Printer objects, that are not typed (e.g. of unknown extensions) */
+    [key: string]: unknown
 }
 
 export interface EndstopItem {
@@ -32,7 +37,7 @@ export interface PrinterStateMiscellaneous {
     power: number
     controllable: boolean
     pwm: boolean
-    rpm: number
+    rpm: number | null
     scale: number
     object: Record<string, unknown>
     config: Record<string, unknown>
@@ -83,12 +88,8 @@ export type PrinterStateMacroParams = {
 export interface PrinterStateMacro {
     name: string
     description: string | null
-    prop: {
-        [key: string]: unknown
-    }
-    variables: {
-        [key: string]: unknown
-    }
+    prop: GcodeMacroSettings
+    variables: GcodeMacroStatus
     params: PrinterStateMacroParams
 }
 
@@ -103,23 +104,10 @@ export interface PrinterStateTempSensorReading {
     measured_max_temp: string | null
 }
 
-export interface PrinterConfigMcuTempSensor {
-    sensor_type?: string
-    sensor_mcu?: string
-    [key: string]: unknown
-}
-
-export interface PrinterTempSensorObject {
-    temperature?: number
-    measured_min_temp?: number
-    measured_max_temp?: number
-    [key: string]: unknown
-}
-
 export interface McuTempSensorEntry {
     key: string
-    settings: PrinterConfigMcuTempSensor
-    object: PrinterTempSensorObject
+    settings: Partial<TemperatureSensorSettings>
+    object: unknown
 }
 
 export interface PrinterStateMcu {

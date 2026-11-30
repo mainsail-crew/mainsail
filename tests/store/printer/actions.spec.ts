@@ -209,7 +209,7 @@ describe('printer/actions', () => {
             expect(emitAndWait).toHaveBeenCalledWith('printer.objects.query', {
                 objects: { extruder: ['can_extrude'] },
             })
-            expect(printerState(store).extruder.can_extrude).toBe(true)
+            expect(printerState(store).extruder?.can_extrude).toBe(true)
         })
 
         it('shares one run between concurrent calls', async () => {

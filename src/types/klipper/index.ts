@@ -87,7 +87,8 @@ import type {
 } from './kalico'
 import type { BeaconStatus } from './extensions'
 
-type KnownPrinterObjects = {
+/** The status of all known Klipper printer objects, keyed by the object name */
+export type KlipperPrinterObjectMap = {
     [key in ExtruderKey]: ExtruderStatus
 } & {
     configfile: ConfigFileStatus
@@ -186,6 +187,6 @@ type KnownPrinterObjects = {
  * All objects are optional, because they depend on the config and the subscription.
  * Unknown objects (e.g. of other extensions) are untyped.
  */
-export type KlipperPrinterObjects = Partial<KnownPrinterObjects> & {
+export type KlipperPrinterObjects = Partial<KlipperPrinterObjectMap> & {
     [key: string]: Record<string, unknown> | undefined
 }

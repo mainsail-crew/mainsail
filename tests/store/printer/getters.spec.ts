@@ -7,16 +7,20 @@ import type { RootState } from '@/store/types'
 
 Vue.use(Vuex)
 
+/** Printer objects in the tests only contain the fields, that are needed by the getters */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type PrinterFixture = Record<string, any>
+
 type GuiGeneral = { calcPrintProgress?: string; calcEstimateTime?: string[]; calcEtaTime?: string[] }
 
-const createStore = (state: PrinterState, general: GuiGeneral = {}) =>
+const createStore = (state: PrinterFixture, general: GuiGeneral = {}) =>
     new Store({
         state: () => ({ gui: { general } }) as unknown as RootState,
         getters: { 'gui/getHours12Format': () => false },
-        modules: { printer: { namespaced: true, state: () => state, getters } },
+        modules: { printer: { namespaced: true, state: () => state as PrinterState, getters } },
     })
 
-const getter = <T>(state: PrinterState, name: string, general: GuiGeneral = {}): T =>
+const getter = <T>(state: PrinterFixture, name: string, general: GuiGeneral = {}): T =>
     createStore(state, general).getters[`printer/${name}`] as T
 
 describe('printer/estimatedTimeEtaFormatted', () => {
@@ -108,7 +112,7 @@ describe('printer/estimatedTimeEtaFormatted', () => {
 describe('printer/getters', () => {
     describe('print progress', () => {
         const file = { filename: 'a.gcode', modified: 0, size: 1000, gcode_start_byte: 100, gcode_end_byte: 1100 }
-        const state = (): PrinterState => ({
+        const state = (): PrinterFixture => ({
             print_stats: { filename: 'a.gcode', filament_used: 300, print_duration: 100 },
             virtual_sdcard: { file_position: 600, progress: 0.6 },
             display_status: { progress: 0.4 },
@@ -194,7 +198,7 @@ describe('printer/getters', () => {
     })
 
     describe('macros', () => {
-        const state = (): PrinterState => ({
+        const state = (): PrinterFixture => ({
             'gcode_macro PRINT_START': { var: 1 },
             'gcode_macro _HIDDEN': {},
             'gcode_macro G28': {},
@@ -289,7 +293,7 @@ describe('printer/getters', () => {
     })
 
     describe('temperature sensors', () => {
-        const state = (): PrinterState => ({
+        const state = (): PrinterFixture => ({
             mcu: {
                 mcu_version: 'v0.12.0-1-gabcdef-dirty-extra',
                 mcu_constants: { MCU: 'stm32f446xx' },
@@ -428,7 +432,7 @@ describe('printer/getters', () => {
             vi.useRealTimers()
         })
 
-        const state = (): PrinterState => ({
+        const state = (): PrinterFixture => ({
             print_stats: { filename: 'a.gcode', print_duration: 100, filament_used: 250 },
             virtual_sdcard: { progress: 0.25 },
             current_file: { filename: 'a.gcode', modified: 0, size: 1, filament_total: 1000, estimated_time: 500 },

@@ -2,7 +2,6 @@ import { checkKlipperConfigModules } from '@/store/variables'
 import { GetterTree } from 'vuex'
 import {
     McuTempSensorEntry,
-    PrinterConfigMcuTempSensor,
     PrinterState,
     PrinterStateExtruder,
     PrinterStateFilamentSensors,
@@ -11,8 +10,24 @@ import {
     PrinterStateMiscellaneous,
     PrinterStateMiscellaneousSensor,
     PrinterStateTempSensorReading,
-    PrinterTempSensorObject,
 } from '@/store/printer/types'
+import type {
+    ExtruderKey,
+    FanStatus,
+    FilamentSensorStatus,
+    GcodeMacroStatus,
+    HallFilamentWidthSensorStatus,
+    LoadCellStatus,
+    McuStatus,
+    OutputPinStatus,
+    TemperatureSensorStatus,
+} from '@/types/klipper/status'
+import type {
+    ExtruderSettings,
+    FanSettings,
+    OutputPinSettings,
+    TemperatureSensorSettings,
+} from '@/types/klipper/settings'
 import { caseInsensitiveSort, formatEta, formatFrequency, getMacroParams } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
@@ -55,6 +70,27 @@ const splitObjectName = (key: string): { type: string; name: string } => {
     return { type, name: name.length ? name.join(' ') : type }
 }
 
+type PrinterObject = Record<string, unknown>
+
+const isPrinterObject = (value: unknown): value is PrinterObject =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** All printer objects with one of the given types (e.g. `fan` or `output_pin`) */
+const findObjects = (
+    state: PrinterState,
+    types: string[]
+): { key: string; type: string; name: string; status: PrinterObject }[] =>
+    Object.entries(state).flatMap(([key, status]) => {
+        const { type, name } = splitObjectName(key)
+        if (!types.includes(type) || !isPrinterObject(status)) return []
+
+        return [{ key, type, name, status }]
+    })
+
+/** Config settings of a section, an empty object if the section doesn't exist */
+const sectionSettings = (state: PrinterState, key: string): PrinterObject =>
+    state.configfile?.settings?.[key.toLowerCase()] ?? {}
+
 /** Finds the state key of a config section, the config keys are lowercase, the state keys keep their case */
 const findStateKey = (state: PrinterState, configKey: string): string | null => {
     const lowerKey = configKey.toLowerCase()
@@ -62,13 +98,16 @@ const findStateKey = (state: PrinterState, configKey: string): string | null => 
     return Object.keys(state).find((key) => key.toLowerCase() === lowerKey) ?? null
 }
 
-const formatTempSensorReading = (object: PrinterTempSensorObject): PrinterStateTempSensorReading | null => {
-    if (typeof object.temperature !== 'number') return null
+const formatTempSensorReading = (object: unknown): PrinterStateTempSensorReading | null => {
+    if (!isPrinterObject(object)) return null
+
+    const sensor = object as Partial<TemperatureSensorStatus>
+    if (typeof sensor.temperature !== 'number') return null
 
     return {
-        temperature: object.temperature.toFixed(0),
-        measured_min_temp: object.measured_min_temp?.toFixed(1) ?? null,
-        measured_max_temp: object.measured_max_temp?.toFixed(1) ?? null,
+        temperature: sensor.temperature.toFixed(0),
+        measured_min_temp: sensor.measured_min_temp?.toFixed(1) ?? null,
+        measured_max_temp: sensor.measured_max_temp?.toFixed(1) ?? null,
     }
 }
 
@@ -160,7 +199,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
         if (currentLayer !== null) return currentLayer
 
         const file = state.current_file
-        if (!(state.print_stats?.print_duration > 0)) return 0
+        if ((state.print_stats?.print_duration ?? 0) <= 0) return 0
         if (file?.first_layer_height === undefined || file.layer_height === undefined) return 0
 
         const gcodePositionZ: number = state.gcode_move?.gcode_position?.[2] ?? 0
@@ -182,7 +221,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
                 const name = key.slice(MACRO_PREFIX.length)
                 if (name.startsWith('_')) return
 
-                const macroSettings = settings[key.toLowerCase()] ?? {}
+                const macroSettings = settings[`gcode_macro ${name.toLowerCase()}`] ?? { gcode: '', description: '' }
                 if ('rename_existing' in macroSettings) return
 
                 macros.push({
@@ -190,7 +229,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
                     description: commands[name.toUpperCase()]?.help ?? null,
                     prop: macroSettings,
                     params: getMacroParams(macroSettings),
-                    variables: state[key] ?? {},
+                    variables: (state[key] as GcodeMacroStatus | undefined) ?? {},
                 })
             })
 
@@ -209,13 +248,12 @@ export const getters: GetterTree<PrinterState, RootState> = {
     /** Fans and output pins, that are shown in the miscellaneous panel */
     miscellaneous: (state): PrinterStateMiscellaneous[] => {
         const output: PrinterStateMiscellaneous[] = []
-        const allSettings = state.configfile?.settings ?? {}
 
-        for (const [key, value] of Object.entries(state)) {
-            const { type, name } = splitObjectName(key)
-            if (!MISCELLANEOUS_OBJECTS.includes(type) || name.startsWith('_')) continue
+        for (const { key, type, name, status } of findObjects(state, MISCELLANEOUS_OBJECTS)) {
+            if (name.startsWith('_')) continue
 
-            const settings = allSettings[key.toLowerCase()] ?? {}
+            const value = status as Partial<FanStatus & OutputPinStatus>
+            const settings = sectionSettings(state, key) as Partial<FanSettings & OutputPinSettings>
             const isPin = PIN_OBJECTS.includes(type)
             const controllable = isPin || CONTROLLABLE_FANS.includes(type)
             let pwm = controllable
@@ -232,7 +270,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
                 pwm,
                 rpm: value.rpm ?? null,
                 scale,
-                object: value,
+                object: status,
                 config: settings,
                 off_below: 'off_below' in settings ? (settings.off_below ?? 0) : undefined,
                 max_power: 'max_power' in settings ? (settings.max_power ?? 1) : undefined,
@@ -245,12 +283,11 @@ export const getters: GetterTree<PrinterState, RootState> = {
     miscellaneousSensors: (state): PrinterStateMiscellaneousSensor[] => {
         const output: PrinterStateMiscellaneousSensor[] = []
 
-        for (const [key, value] of Object.entries(state)) {
-            const { type, name } = splitObjectName(key)
-            if (!MISCELLANEOUS_SENSOR_OBJECTS.includes(type) || name.startsWith('_')) continue
+        for (const { type, name, status } of findObjects(state, MISCELLANEOUS_SENSOR_OBJECTS)) {
+            if (name.startsWith('_')) continue
 
             // load_cell is the only supported sensor so far
-            output.push({ name, type, value: value.force_g ?? NaN, unit: 'g' })
+            output.push({ name, type, value: (status as Partial<LoadCellStatus>).force_g ?? NaN, unit: 'g' })
         }
 
         return caseInsensitiveSort(output, 'type', 'unit', 'name')
@@ -259,15 +296,14 @@ export const getters: GetterTree<PrinterState, RootState> = {
     filamentSensors: (state): PrinterStateFilamentSensors[] => {
         const sensors: PrinterStateFilamentSensors[] = []
 
-        for (const [key, value] of Object.entries(state)) {
-            const { type, name } = splitObjectName(key)
-            if (!FILAMENT_SENSOR_OBJECTS.includes(type)) continue
+        for (const { type, name, status } of findObjects(state, FILAMENT_SENSOR_OBJECTS)) {
+            const value = status as Partial<FilamentSensorStatus & HallFilamentWidthSensorStatus>
 
             sensors.push({
                 type,
                 name,
-                enabled: value.enabled,
-                filament_detected: value.filament_detected,
+                enabled: value.enabled ?? false,
+                filament_detected: value.filament_detected ?? false,
                 filament_diameter: value.Diameter,
             })
         }
@@ -276,52 +312,56 @@ export const getters: GetterTree<PrinterState, RootState> = {
     },
 
     mcus: (state, getters): PrinterStateMcu[] => {
-        return Object.keys(state)
-            .filter((key) => key === 'mcu' || key.startsWith('mcu '))
-            .map((key) => {
-                const mcu = state[key]
-                const stats = mcu.last_stats ?? {}
-                let version = (mcu.mcu_version ?? 'unknown').split('-').slice(0, 4).join('-')
-                if ('app' in mcu && mcu.app !== 'Klipper') version = `${mcu.app} ${version}`
+        return findObjects(state, ['mcu']).map(({ key, status }) => {
+            const mcu = status as McuStatus
+            const stats = mcu.last_stats ?? {}
+            let version = (mcu.mcu_version ?? 'unknown').split('-').slice(0, 4).join('-')
+            if (mcu.app && mcu.app !== 'Klipper') version = `${mcu.app} ${version}`
 
-                let load = 0
-                if (stats.mcu_task_avg && stats.mcu_task_stddev) {
-                    load = stats.mcu_task_avg + (3 * stats.mcu_task_stddev) / MCU_TASK_TIME
-                }
+            let load = 0
+            if (stats.mcu_task_avg && stats.mcu_task_stddev) {
+                load = stats.mcu_task_avg + (3 * stats.mcu_task_stddev) / MCU_TASK_TIME
+            }
 
-                let loadProgressColor = 'primary'
-                if (load > MCU_LOAD_ERROR) loadProgressColor = 'error'
-                else if (load > MCU_LOAD_WARNING) loadProgressColor = 'warning'
+            let loadProgressColor = 'primary'
+            if (load > MCU_LOAD_ERROR) loadProgressColor = 'error'
+            else if (load > MCU_LOAD_WARNING) loadProgressColor = 'warning'
 
-                return {
-                    name: key,
-                    mcu_constants: mcu.mcu_constants,
-                    last_stats: mcu.last_stats,
-                    version,
-                    chip: mcu.mcu_constants?.MCU ?? null,
-                    freq: stats.freq ?? null,
-                    freqFormat: formatFrequency(stats.freq ?? 0),
-                    awake: ((stats.mcu_awake ?? 0) / MCU_AWAKE_PERIOD).toFixed(2),
-                    load: load.toFixed(2),
-                    loadPercent: load < 1 ? Math.round(load * 100) : 100,
-                    loadProgressColor,
-                    tempSensor: getters.getMcuTempSensor(key),
-                }
-            })
+            return {
+                name: key,
+                mcu_constants: mcu.mcu_constants ?? {},
+                last_stats: stats,
+                version,
+                chip: mcu.mcu_constants?.MCU?.toString() ?? null,
+                freq: stats.freq ?? null,
+                freqFormat: formatFrequency(stats.freq ?? 0),
+                awake: ((stats.mcu_awake ?? 0) / MCU_AWAKE_PERIOD).toFixed(2),
+                load: load.toFixed(2),
+                loadPercent: load < 1 ? Math.round(load * 100) : 100,
+                loadProgressColor,
+                tempSensor: getters.getMcuTempSensor(key),
+            }
+        })
     },
 
     /** Config settings of all sections with one of the given types, keyed by the (lowercase) section name */
     getConfigSettingsByType:
         (state) =>
-        (types: string[]): Record<string, Record<string, unknown>> => {
-            const settings: Record<string, Record<string, unknown>> = state.configfile?.settings ?? {}
+        (types: string[]): Record<string, PrinterObject> => {
+            const settings = (state.configfile?.settings ?? {}) as Record<string, PrinterObject | undefined>
 
-            return Object.fromEntries(Object.entries(settings).filter(([key]) => types.includes(key.split(' ')[0])))
+            return Object.fromEntries(
+                Object.entries(settings).flatMap(([key, value]) =>
+                    value && types.includes(key.split(' ')[0]) ? [[key, value]] : []
+                )
+            )
         },
 
     /** Temperature of the host, if a temperature sensor with a host sensor type is configured */
     hostTempSensor: (state, getters): PrinterStateTempSensorReading | null => {
-        const sensors: Record<string, PrinterConfigMcuTempSensor> = getters.getConfigSettingsByType(TEMP_SENSOR_OBJECTS)
+        const sensors: Record<string, Partial<TemperatureSensorSettings>> = getters.getConfigSettingsByType(
+            TEMP_SENSOR_OBJECTS
+        )
         let output: PrinterStateTempSensorReading | null = null
 
         Object.entries(sensors).forEach(([key, settings]) => {
@@ -338,7 +378,9 @@ export const getters: GetterTree<PrinterState, RootState> = {
     },
 
     mcuTempSensors: (state, getters): McuTempSensorEntry[] => {
-        const sensors: Record<string, PrinterConfigMcuTempSensor> = getters.getConfigSettingsByType(TEMP_SENSOR_OBJECTS)
+        const sensors: Record<string, Partial<TemperatureSensorSettings>> = getters.getConfigSettingsByType(
+            TEMP_SENSOR_OBJECTS
+        )
 
         return Object.entries(sensors)
             .filter(([, settings]) => settings.sensor_type === MCU_TEMP_SENSOR_TYPE)
@@ -349,7 +391,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
                 return {
                     key: stateKey ?? '',
                     settings,
-                    object: stateKey !== null ? state[stateKey] : {},
+                    object: (stateKey !== null ? state[stateKey] : null) ?? {},
                 }
             })
     },
@@ -371,14 +413,12 @@ export const getters: GetterTree<PrinterState, RootState> = {
         },
 
     extruders: (state): PrinterStateExtruder[] => {
-        const settings = state.configfile?.settings ?? {}
+        const settings = (state.configfile?.settings ?? {}) as Record<string, ExtruderSettings | undefined>
 
-        return Object.keys(settings)
-            .filter((key) => EXTRUDER_SETTINGS.test(key))
-            .sort()
-            .map((key) => {
-                const extruder = settings[key]
-
+        return Object.entries(settings)
+            .flatMap(([key, extruder]) => (extruder && EXTRUDER_SETTINGS.test(key) ? [{ key, extruder }] : []))
+            .sort((a, b) => (a.key < b.key ? -1 : 1))
+            .map(({ key, extruder }) => {
                 return {
                     key,
                     name: `Extruder ${key === 'extruder' ? '0' : key.replace('extruder', '')}`,
@@ -392,7 +432,8 @@ export const getters: GetterTree<PrinterState, RootState> = {
 
     /** Whether the active extruder is hot enough to extrude */
     isExtrudePossible: (state): boolean => {
-        const extruderName = state.toolhead?.extruder ?? 'extruder'
+        const extruderName: '' | ExtruderKey = state.toolhead?.extruder ?? 'extruder'
+        if (extruderName === '') return false
 
         return state[extruderName]?.can_extrude ?? false
     },
@@ -401,7 +442,11 @@ export const getters: GetterTree<PrinterState, RootState> = {
     maxTemp: (state): number => {
         const sensors: string[] = state.heaters?.available_sensors ?? []
         const maxTemps = sensors
-            .map((name) => Math.round(state.configfile?.settings?.[name]?.max_temp ?? 0))
+            .map((name) => {
+                const maxTemp = state.configfile?.settings?.[name]?.max_temp
+
+                return typeof maxTemp === 'number' ? Math.round(maxTemp) : 0
+            })
             .filter((maxTemp) => maxTemp < MAX_TEMP_LIMIT)
         const maxTemp = Math.max(0, ...maxTemps)
 

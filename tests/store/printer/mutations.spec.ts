@@ -3,6 +3,7 @@ import { mutations } from '@/store/printer/mutations'
 import type { PrinterState } from '@/store/printer/types'
 import type { PrinterInfo } from '@/types/moonraker/PrinterRPC'
 import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
+import type { ScrewsTiltAdjustStatus } from '@/types/klipper/status'
 
 const info = (overrides: Partial<PrinterInfo> = {}): PrinterInfo => ({
     state: 'ready',
@@ -48,7 +49,7 @@ describe('printer/mutations', () => {
     describe('setStatus', () => {
         it('merges the attributes into existing objects and keeps the object reference', () => {
             const toolhead = { extruder: 'extruder', position: [0, 0, 0, 0] }
-            const state: PrinterState = { toolhead }
+            const state = { toolhead } as PrinterState
 
             mutations.setStatus(state, { toolhead: { position: [1, 2, 3, 0] } })
 
@@ -96,7 +97,11 @@ describe('printer/mutations', () => {
 
     describe('clearScrewsTiltAdjust', () => {
         it('clears the results without mutating the old object', () => {
-            const screwsTiltAdjust = { error: true, results: { screw1: {} }, max_deviation: 0.1 }
+            const screwsTiltAdjust: ScrewsTiltAdjustStatus = {
+                error: true,
+                results: { screw1: { z: 0.1, sign: 'CW', adjust: '00:15', is_base: false } },
+                max_deviation: 0.1,
+            }
             const state: PrinterState = { screws_tilt_adjust: screwsTiltAdjust }
 
             mutations.clearScrewsTiltAdjust(state, undefined)
