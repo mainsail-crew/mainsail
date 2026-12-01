@@ -68,8 +68,9 @@ export const actions: ActionTree<ServerState, RootState> = {
     async init({ dispatch }) {
         logDebug('init')
 
-        // a polling of the previous connection would init the printer before the server init is finished
+        // The new Moonraker connection has no printer subscription from the previous one.
         dispatch('stopKlippyPolling')
+        dispatch('printer/invalidateInit', null, { root: true })
 
         try {
             await dispatch('initIdentifyClient')
@@ -232,11 +233,13 @@ export const actions: ActionTree<ServerState, RootState> = {
         await dispatch('startKlippyPolling')
     },
 
-    async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }): Promise<boolean> {
+    async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }, polling?: KlippyPolling): Promise<boolean> {
+        const isObsolete = () => polling !== undefined && polling !== klippyPolling
         const serverInfo = await Vue.$socket.emitAndWait('server.info')
+        if (isObsolete()) return false
 
         if (!serverInfo.klippy_connected) {
-            commit('setKlippyState', 'disconnected')
+            commit('setKlippyDisconnected')
             return false
         }
 
@@ -244,6 +247,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
         try {
             const printerInfo = await Vue.$socket.emitAndWait('printer.info', undefined, { timeout: 2000 })
+            if (isObsolete()) return false
 
             if (printerInfo.state !== 'ready') {
                 commit('setKlippyState', printerInfo.state)
@@ -264,6 +268,7 @@ export const actions: ActionTree<ServerState, RootState> = {
             await dispatch('printer/init', null, { root: true })
             return state.klippy_state === 'ready'
         } catch (e) {
+            if (isObsolete()) return false
             if (e instanceof WebSocketTimeoutError) {
                 logDebug('printer.info timed out, klippy might be shutting down')
                 commit('setKlippyState', serverInfo.klippy_state)
@@ -289,8 +294,9 @@ export const actions: ActionTree<ServerState, RootState> = {
         if ('system_cpu_usage' in payload) commit('setCpuStats', payload.system_cpu_usage)
     },
 
-    async setKlippyReady({ dispatch }) {
+    async setKlippyReady({ commit, dispatch }) {
         dispatch('stopKlippyPolling')
+        commit('setKlippyConnected')
 
         try {
             await dispatch('printer/init', null, { root: true })
@@ -308,6 +314,8 @@ export const actions: ActionTree<ServerState, RootState> = {
 
     setKlippyDisconnected({ commit, dispatch }) {
         commit('setKlippyDisconnected')
+        dispatch('printer/invalidateInit', null, { root: true })
+        dispatch('stopKlippyPolling')
         dispatch('startKlippyPolling')
     },
 
@@ -331,7 +339,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
             let isReady: boolean
             try {
-                isReady = await dispatch('checkAndUpdateKlippyState')
+                isReady = await dispatch('checkAndUpdateKlippyState', polling)
             } catch (e) {
                 // a stopped polling was replaced by a newer init, so its error is outdated
                 if (klippyPolling !== polling) return

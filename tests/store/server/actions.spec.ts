@@ -24,6 +24,7 @@ const windowStub = {
     console: { error: vi.fn(), debug: vi.fn() },
     setTimeout: (handler: () => void, timeout: number) => setTimeout(handler, timeout),
 }
+const invalidateInit = vi.fn()
 const setInitializationError = vi.fn()
 const setConnectionFailed = vi.fn()
 /** Fake of printer/init, it gets the store to set the Klippy state like the real action */
@@ -41,7 +42,7 @@ const createStore = () => {
             printer: {
                 namespaced: true,
                 state: () => ({ gcode: { commands: { G28: {} } } }),
-                actions: { init: () => printerInit(store) },
+                actions: { init: () => printerInit(store), invalidateInit },
             },
             socket: {
                 namespaced: true,
@@ -68,6 +69,7 @@ describe('server/actions', () => {
     beforeEach(() => {
         vi.useFakeTimers()
         emitAndWait.mockClear()
+        invalidateInit.mockClear()
         windowStub.console.error.mockClear()
         setInitializationError.mockClear()
         setConnectionFailed.mockClear()
@@ -174,12 +176,19 @@ describe('server/actions', () => {
     })
 
     describe('setKlippyReady', () => {
-        it('inits the printer', async () => {
+        it('marks Klippy connected when the ready notification arrives between polls after a disconnect', async () => {
+            responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
             const store = createStore()
+            await store.dispatch('server/setKlippyDisconnected')
+            await vi.advanceTimersByTimeAsync(0)
+            expect(invalidateInit).toHaveBeenCalledOnce()
+            expect(serverState(store).klippy_connected).toBe(false)
 
             await store.dispatch('server/setKlippyReady')
+            await vi.advanceTimersByTimeAsync(1000)
 
-            expect(serverState(store).klippy_state).toBe('ready')
+            expect(serverState(store)).toMatchObject({ klippy_connected: true, klippy_state: 'ready' })
+            expect(emitAndWait).toHaveBeenCalledTimes(1)
         })
 
         it('stops the polling', async () => {
@@ -281,12 +290,13 @@ describe('server/actions', () => {
             const store = createStore()
 
             const polling = store.dispatch('server/startKlippyPolling')
-            await store.dispatch('server/stopKlippyPolling')
+            await store.dispatch('server/setKlippyReady')
             resolveServerInfo({ klippy_connected: false, klippy_state: 'disconnected' })
             await polling
             await vi.advanceTimersByTimeAsync(5000)
 
             expect(serverInfoCalls()).toBe(1)
+            expect(serverState(store)).toMatchObject({ klippy_connected: true, klippy_state: 'ready' })
         })
 
         it('shows a failed check in the connection dialog and ends', async () => {
