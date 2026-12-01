@@ -22,6 +22,12 @@ const EMERGENCY_STOP_COMMAND = 'm112'
 
 /** Klippy ready notifications and the Klippy state polling can both start the init, so they share one run */
 let pendingInit: Promise<void> | null = null
+let printerSession = 0
+
+function invalidateInit(): void {
+    printerSession++
+    pendingInit = null
+}
 
 /** Values of the printer config, that the G-Code viewer caches to show them without a connected printer */
 const gcodeviewerCacheUpdate = (status: PrinterObjectsStatus): Record<string, unknown> => {
@@ -36,7 +42,10 @@ const gcodeviewerCacheUpdate = (status: PrinterObjectsStatus): Record<string, un
 }
 
 export const actions: ActionTree<PrinterState, RootState> = {
+    invalidateInit,
+
     reset({ commit, dispatch }): void {
+        invalidateInit()
         commit('reset')
         // dispatch instead of commit, so the update interval of the temperature history is cleared too
         dispatch('tempHistory/reset')
@@ -51,34 +60,48 @@ export const actions: ActionTree<PrinterState, RootState> = {
     init({ dispatch }): Promise<void> {
         if (pendingInit) return pendingInit
 
-        pendingInit = dispatch('initPrinter').finally(() => {
-            pendingInit = null
-        })
+        // reset synchronously clears the previous session before starting its replacement
+        dispatch('reset')
+        const session = printerSession
+        pendingInit = dispatch('initPrinter', session)
+            .catch((error) => {
+                // A disconnected session no longer owns the connection dialog or the polling loop.
+                if (session === printerSession) throw error
+            })
+            .finally(() => {
+                if (session === printerSession) pendingInit = null
+            })
 
         return pendingInit
     },
 
-    async initPrinter({ commit, dispatch }): Promise<void> {
+    async initPrinter({ commit, dispatch }, session: number): Promise<void> {
         logDebug('init')
-        await dispatch('reset')
-        await dispatch('initSubscriptions')
+        await dispatch('initSubscriptions', session)
+        if (session !== printerSession) return
 
         // The printer info is loaded after the subscription, so the Klippy state is up to date when it is set.
         // An older state would overwrite a Klippy shutdown, that was reported during the subscription.
         const info = await Vue.$socket.emitAndWait('printer.info')
+        if (session !== printerSession) return
+
         commit('setInfo', info)
         commit('server/setKlippyState', info.state, { root: true })
         commit('server/setKlippyMessage', info.state_message, { root: true })
     },
 
-    async initSubscriptions({ dispatch }): Promise<void> {
+    async initSubscriptions({ dispatch }, session: number): Promise<void> {
         const { objects } = await Vue.$socket.emitAndWait('printer.objects.list')
+        if (session !== printerSession) return
+
         const subscriptions = Object.fromEntries(
             objects.filter((name) => !SUBSCRIPTION_BLOCKLIST.includes(name.split(' ')[0])).map((name) => [name, null])
         )
 
         if (Object.keys(subscriptions).length > 0) {
             const { status } = await Vue.$socket.emitAndWait('printer.objects.subscribe', { objects: subscriptions })
+
+            if (session !== printerSession) return
 
             // don't show the results of a previous screws tilt calculation after a reload
             const screwsTiltAdjust = status.screws_tilt_adjust
@@ -89,7 +112,8 @@ export const actions: ActionTree<PrinterState, RootState> = {
                     : status
             )
 
-            setTimeout(() => dispatch('refreshCanExtrude'), CAN_EXTRUDE_REFRESH_DELAY)
+            if (session !== printerSession) return
+            setTimeout(() => dispatch('refreshCanExtrude', session), CAN_EXTRUDE_REFRESH_DELAY)
         }
 
         // needs the available heaters & sensors from the subscription
@@ -108,7 +132,9 @@ export const actions: ActionTree<PrinterState, RootState> = {
         }
     },
 
-    async refreshCanExtrude({ dispatch, state }): Promise<void> {
+    async refreshCanExtrude({ dispatch, state }, session: number): Promise<void> {
+        if (session !== printerSession) return
+
         const extruders = Object.keys(state).filter((name): name is ExtruderKey => EXTRUDER_OBJECT.test(name))
         if (!extruders.length) return
 
@@ -117,7 +143,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
 
         try {
             const { status } = await Vue.$socket.emitAndWait('printer.objects.query', { objects })
-            await dispatch('updateStatus', status)
+            if (session === printerSession) await dispatch('updateStatus', status)
         } catch (error) {
             logError('Failed to refresh can_extrude:', error)
         }

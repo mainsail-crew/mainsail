@@ -220,6 +220,54 @@ describe('printer/actions', () => {
             expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(1)
         })
 
+        it('resubscribes after disconnect without letting the old init finish the new session', async () => {
+            let finishOldHistory!: () => void
+            let finishNewHistory!: () => void
+            tempHistoryInit
+                .mockImplementationOnce(() => new Promise<void>((resolve) => (finishOldHistory = resolve)))
+                .mockImplementationOnce(() => new Promise<void>((resolve) => (finishNewHistory = resolve)))
+            const store = createStore()
+            const oldInit = store.dispatch('printer/init')
+            await vi.advanceTimersByTimeAsync(0)
+
+            await store.dispatch('printer/invalidateInit')
+            const newInit = store.dispatch('printer/init')
+            await vi.advanceTimersByTimeAsync(0)
+            expect(tempHistoryInit).toHaveBeenCalledTimes(2)
+            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.objects.subscribe')).toHaveLength(2)
+
+            finishOldHistory()
+            await oldInit
+            expect(serverState(store).klippy_state).toBe('startup')
+            expect(emitAndWait).not.toHaveBeenCalledWith('printer.info')
+
+            // Finishing the obsolete run must not clear the new run shared with polling.
+            const concurrentInit = store.dispatch('printer/init')
+            finishNewHistory()
+            await Promise.all([newInit, concurrentInit])
+            await vi.advanceTimersByTimeAsync(200)
+            expect(tempHistoryInit).toHaveBeenCalledTimes(2)
+            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.objects.query')).toHaveLength(1)
+            expect(serverState(store).klippy_state).toBe('ready')
+        })
+
+        it('ignores a printer.info response from a previous session', async () => {
+            let finishOldInfo!: (info: PrinterInfo) => void
+            responders['printer.info'] = () => new Promise<PrinterInfo>((resolve) => (finishOldInfo = resolve))
+            const store = createStore()
+            const oldInit = store.dispatch('printer/init')
+            await vi.advanceTimersByTimeAsync(0)
+
+            await store.dispatch('printer/invalidateInit')
+            responders['printer.info'] = () => printerInfo({ hostname: 'new-printer' })
+            await store.dispatch('printer/init')
+            finishOldInfo(printerInfo({ state: 'shutdown' }))
+            await oldInit
+
+            expect(printerState(store).hostname).toBe('new-printer')
+            expect(serverState(store).klippy_state).toBe('ready')
+        })
+
         it('starts a new run after the previous one has finished', async () => {
             const store = createStore()
 
