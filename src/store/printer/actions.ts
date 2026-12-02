@@ -18,7 +18,7 @@ import {
     SUBSCRIPTION_BLOCKLIST,
 } from '@/store/printer/helpers'
 
-/** Klippy ready notifications and the Klippy state polling can both start the init, so they share one run */
+/** Shared by Klippy ready notifications and Klippy state polling */
 let pendingInit: Promise<void> | null = null
 let printerSession = 0
 
@@ -33,25 +33,19 @@ export const actions: ActionTree<PrinterState, RootState> = {
     reset({ commit, dispatch }): void {
         invalidateInit()
         commit('reset')
-        // dispatch instead of commit, so the update interval of the temperature history is cleared too
+        // dispatch, so the temp history interval is cleared too
         dispatch('tempHistory/reset')
         commit('socket/clearLoadings', null, { root: true })
     },
 
-    /**
-     * Subscribes to all printer objects and loads the printer info. The Klippy state is set at the end,
-     * so the GUI shows the printer as ready only after the printer objects are loaded.
-     * Rejects, if a request fails. The Klippy state stays unchanged then.
-     */
     init({ dispatch }): Promise<void> {
         if (pendingInit) return pendingInit
 
-        // reset synchronously clears the previous session before starting its replacement
         dispatch('reset')
         const session = printerSession
         pendingInit = dispatch('initPrinter', session)
             .catch((error) => {
-                // A disconnected session no longer owns the connection dialog or the polling loop.
+                // ignore errors of outdated sessions
                 if (session === printerSession) throw error
             })
             .finally(() => {
@@ -66,8 +60,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
         await dispatch('initSubscriptions', session)
         if (session !== printerSession) return
 
-        // The printer info is loaded after the subscription, so the Klippy state is up to date when it is set.
-        // An older state would overwrite a Klippy shutdown, that was reported during the subscription.
+        // load info after subscribing, so a stale state can't overwrite a shutdown reported meanwhile
         const info = await Vue.$socket.emitAndWait('printer.info')
         if (session !== printerSession) return
 
@@ -89,7 +82,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
 
             if (session !== printerSession) return
 
-            // don't show the results of a previous screws tilt calculation after a reload
+            // hide stale screws tilt results after a reload
             const screwsTiltAdjust = status.screws_tilt_adjust
             await dispatch(
                 'updateStatus',
@@ -102,11 +95,11 @@ export const actions: ActionTree<PrinterState, RootState> = {
             setTimeout(() => dispatch('refreshCanExtrude', session), CAN_EXTRUDE_REFRESH_DELAY)
         }
 
-        // needs the available heaters & sensors from the subscription
+        // needs heaters & sensors from the subscription
         await dispatch('tempHistory/init')
     },
 
-    /** Loads the G-Code commands, so the console autocomplete also works while Klippy isn't ready */
+    /** For console autocomplete while Klippy isn't ready */
     async initGcodes({ commit }): Promise<void> {
         try {
             const { status } = await Vue.$socket.emitAndWait('printer.objects.query', {
@@ -146,7 +139,6 @@ export const actions: ActionTree<PrinterState, RootState> = {
         if (Object.keys(cacheUpdate).length) await dispatch('gui/updateGcodeviewerCache', cacheUpdate, { root: true })
     },
 
-    /** Queries the state of all endstops */
     async queryEndstops({ commit }): Promise<void> {
         const endstops = await Vue.$socket.emitAndWait('printer.query_endstops.status', undefined, {
             loading: 'queryEndstops',
@@ -155,11 +147,6 @@ export const actions: ActionTree<PrinterState, RootState> = {
         commit('setEndstops', endstops)
     },
 
-    /**
-     * Adds a G-Code script to the console and sends it, M112 triggers an emergency stop immediately.
-     * Resolves when Klipper has finished the script. Errors are only logged, because Klipper also
-     * reports G-Code errors in the console.
-     */
     async sendGcode({ dispatch }, script: string): Promise<void> {
         await dispatch('server/addEvent', { message: script, type: 'command' }, { root: true })
 

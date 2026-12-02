@@ -282,7 +282,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
             )
         },
 
-    /** Temperature of the host, if a temperature sensor with a host sensor type is configured */
     hostTempSensor: (state, getters): PrinterStateTempSensorReading | null => {
         const sensors: Record<string, Partial<TemperatureSensorSettings>> = getters.getConfigSettingsByType(
             TEMP_SENSOR_OBJECTS
@@ -355,7 +354,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
             })
     },
 
-    /** Whether the active extruder is hot enough to extrude */
     isExtrudePossible: (state): boolean => {
         const extruderName: '' | ExtruderKey = state.toolhead?.extruder ?? 'extruder'
         if (extruderName === '') return false
@@ -363,7 +361,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
         return state[extruderName]?.can_extrude ?? false
     },
 
-    /** Maximum temperature for the temperature chart: the highest max_temp of all sensors plus a margin */
     maxTemp: (state): number => {
         const sensors: string[] = state.heaters?.available_sensors ?? []
         const maxTemps = sensors
@@ -388,7 +385,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
             return Object.keys(state.configfile?.config ?? {}).some((section) => section.toLowerCase() === lowerName)
         },
 
-    /** Config sections, that are required by Mainsail, but missing in the Klipper config */
     missingConfigSections: (state, getters): string[] => {
         const missing = checkKlipperConfigModules.filter((section) => !getters.hasConfigSection(section))
         if (!getters.hasConfigSection('display') && !getters.hasConfigSection('display_status')) {
@@ -452,7 +448,6 @@ export const getters: GetterTree<PrinterState, RootState> = {
         return formatEta(getters.estimatedTimeEta, rootGetters['gui/getHours12Format'] ?? false)
     },
 
-    /** Kinematics of the printer, null if the printer section isn't loaded yet */
     kinematics: (state): string | null => {
         const printer = state.configfile?.settings?.printer
         if (!printer) return null
@@ -463,11 +458,9 @@ export const getters: GetterTree<PrinterState, RootState> = {
     hasQuadGantryLevel: (state): boolean => 'quad_gantry_level' in (state.configfile?.settings ?? {}),
 
     hasZTilt: (state): boolean => {
-        // Klipper reports the available commands in gcode.commands
         const commands = state.gcode?.commands ?? null
         if (commands) return 'Z_TILT_ADJUST' in commands
 
-        // fallback for older Klipper versions
         return 'z_tilt' in (state.configfile?.settings ?? {})
     },
 
