@@ -15,7 +15,6 @@ export interface ServerState {
     klippy_connected: boolean
     klippy_state: string
     klippy_message: string
-    klippy_polling_timer: number | null
     components: string[]
     failed_components: string[]
     failed_init_components: string[]
@@ -41,6 +40,7 @@ export interface ServerState {
             moonraker: string
             klipper: string
         }
+        canbus?: RPCResult<'machine.system_info'>['system_info']['canbus']
     } | null
     system_boot_at: Date | null
     moonraker_stats: {
@@ -65,15 +65,18 @@ export interface ServerState {
     moonraker_version: string
 
     console_cleared_this_session: boolean
+}
 
-    announcements?: ServerAnnouncementsState
-    history?: ServerHistoryState
-    jobQueue?: ServerJobQueueState
-    power?: ServerPowerState
-    sensor?: ServerSensorState
-    spoolman?: ServerSpoolmanState
-    timelapse?: ServerTimelapseState
-    updateManager?: ServerUpdateManagerState
+/** The state of the server module including the state of its sub modules */
+export interface ServerStateWithModules extends ServerState {
+    announcements: ServerAnnouncementsState
+    history: ServerHistoryState
+    jobQueue: ServerJobQueueState
+    power: ServerPowerState
+    sensor: ServerSensorState
+    spoolman: ServerSpoolmanState
+    timelapse: ServerTimelapseState
+    updateManager: ServerUpdateManagerState
 }
 
 export interface ServerStateEvent {

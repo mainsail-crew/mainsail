@@ -59,10 +59,10 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
         return this.$store.getters['printer/tempHistory/getSerieNames'](this.objectName) ?? []
     }
 
-    get printerObjectAdditionalSensor() {
-        if (this.additionalSensorName === null || !(this.additionalSensorName in this.$store.state.printer)) return {}
+    get printerObjectAdditionalSensor(): Record<string, unknown> {
+        if (this.additionalSensorName === null) return {}
 
-        return this.$store.state.printer[this.additionalSensorName]
+        return (this.$store.state.printer[this.additionalSensorName] as Record<string, unknown> | undefined) ?? {}
     }
 
     get additionalValues() {

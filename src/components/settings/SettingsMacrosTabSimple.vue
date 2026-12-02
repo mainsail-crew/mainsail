@@ -57,7 +57,7 @@ export default class SettingsMacrosTabSimple extends Mixins(BaseMixin) {
 
     get macros() {
         const search = (this.searchMacros ?? '').toLowerCase()
-        const macros = this.$store.getters['printer/getMacros'] ?? []
+        const macros = this.$store.getters['printer/macros'] ?? []
 
         return macros.filter((macro: PrinterStateMacro) => {
             return macro.name.toLowerCase().includes(search) || macro.description?.toLowerCase().includes(search)

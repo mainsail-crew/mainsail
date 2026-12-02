@@ -20,10 +20,8 @@ export default class TemperaturePanelListItemAdditionalSensor extends Mixins(Bas
     @Prop({ type: String, required: true }) readonly objectName!: string
     @Prop({ type: String, required: true }) readonly additionalObjectName!: string
 
-    get printerObject() {
-        if (!(this.additionalObjectName in this.$store.state.printer)) return {}
-
-        return this.$store.state.printer[this.additionalObjectName]
+    get printerObject(): Record<string, unknown> {
+        return (this.$store.state.printer[this.additionalObjectName] as Record<string, unknown> | undefined) ?? {}
     }
 
     get additionalValues() {

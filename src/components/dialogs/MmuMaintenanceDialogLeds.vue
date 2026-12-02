@@ -42,6 +42,7 @@ import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
 import { convertName, toBoolean } from '@/plugins/helpers'
+import type { MmuLedsStatus } from '@/types/klipper/happyHare'
 
 @Component
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
@@ -51,16 +52,23 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
         return `MMU Leds - ${convertName(this.unitName)}`
     }
 
-    get mmuLeds() {
+    get mmuLeds(): Partial<MmuLedsStatus> {
         const key = `mmu_leds ${this.unitName}`
 
-        return this.$store.state.printer[key] ?? {}
+        return (this.$store.state.printer[key] as Partial<MmuLedsStatus> | undefined) ?? {}
     }
 
-    get mmuLedsSettings() {
+    get mmuLedsSettings(): Record<string, unknown> {
         const key = `mmu_leds ${this.unitName}`
 
         return this.$store.state.printer.configfile?.settings?.[key] ?? {}
+    }
+
+    /** A string option of the mmu_leds settings */
+    ledsSetting(name: string, fallback: string): string {
+        const value = this.mmuLedsSettings[name]
+
+        return typeof value === 'string' ? value : fallback
     }
 
     get ledsEnable() {
@@ -80,9 +88,7 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     get existsEntryLed() {
-        const pins = this.mmuLedsSettings?.entry_leds ?? ''
-
-        return pins !== ''
+        return this.ledsSetting('entry_leds', '') !== ''
     }
 
     get entryEffect(): string {
@@ -94,13 +100,11 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     get existsExitLed() {
-        const pins = this.mmuLedsSettings?.exit_leds ?? ''
-
-        return pins !== ''
+        return this.ledsSetting('exit_leds', '') !== ''
     }
 
     get exitEffect(): string {
-        return this.mmuLedsSettings.exit_effect ?? 'off'
+        return this.ledsSetting('exit_effect', 'off')
     }
 
     set exitEffect(newVal: string) {
@@ -114,7 +118,7 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     get statusEffect(): string {
-        return this.mmuLedsSettings.status_effect ?? 'off'
+        return this.ledsSetting('status_effect', 'off')
     }
 
     set statusEffect(newVal: string) {

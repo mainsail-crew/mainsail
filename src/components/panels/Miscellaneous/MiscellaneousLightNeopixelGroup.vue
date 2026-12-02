@@ -24,6 +24,8 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { mdiLightbulbOutline, mdiLightbulbOnOutline } from '@mdi/js'
 import { GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/types'
+import type { LedStatus } from '@/types/klipper/status'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component
 export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
@@ -36,11 +38,11 @@ export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
 
     showDialog = false
 
-    get settings() {
-        const settings = this.$store.state.printer.configfile.settings ?? {}
-
+    get settings(): Partial<LedSettings> {
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get colorOrder() {
@@ -49,11 +51,8 @@ export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
         return colorOrder[this.group.start - 1] ?? colorOrder[0] ?? ''
     }
 
-    get printerObject() {
-        const printer = this.$store.state.printer ?? {}
-        const key = `${this.type} ${this.name}`
-
-        return printer[key] ?? {}
+    get printerObject(): Partial<LedStatus> {
+        return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}
     }
 
     get colorData() {
@@ -109,8 +108,7 @@ export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
         lines[lines.length - 1] += ' TRANSMIT=1'
 
         const gcode = lines.join('\n')
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

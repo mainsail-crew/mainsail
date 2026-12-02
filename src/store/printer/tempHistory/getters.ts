@@ -76,9 +76,9 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
         return sensors.filter((fullName) => {
             if (heaters.includes(fullName) || fullName.startsWith('temperature_fan')) return false
 
-            const sensorType = settings[fullName.toLowerCase()]?.sensor_type ?? ''
+            const sensorType = settings[fullName.toLowerCase()]?.sensor_type
 
-            return ['temperature_mcu', 'temperature_host'].includes(sensorType)
+            return typeof sensorType === 'string' && ['temperature_mcu', 'temperature_host'].includes(sensorType)
         })
     },
 

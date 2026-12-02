@@ -62,8 +62,7 @@ export default class FilamentSensor extends Mixins(BaseMixin) {
             gcodes.push((this.enabled ? 'DIS' : 'EN') + 'ABLE_FILAMENT_WIDTH_SENSOR')
         }
         for (const gcode of gcodes) {
-            this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-            this.$socket.emit('printer.gcode.script', { script: gcode })
+            this.$store.dispatch('printer/sendGcode', gcode)
         }
     }
 }

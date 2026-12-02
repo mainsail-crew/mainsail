@@ -97,7 +97,7 @@ export const actions: ActionTree<EditorState, RootState> = {
 
             if (payload.restartServiceName === 'klipper') {
                 const klipperRestartMethod = rootState.gui?.editor?.klipperRestartMethod ?? 'FIRMWARE_RESTART'
-                Vue.$socket.emit('printer.gcode.script', { script: klipperRestartMethod })
+                dispatch('printer/sendGcode', klipperRestartMethod, { root: true })
             } else if (payload.restartServiceName === 'moonraker') {
                 Vue.$socket.emit('server.restart', {})
             } else if (payload.restartServiceName !== null) {
