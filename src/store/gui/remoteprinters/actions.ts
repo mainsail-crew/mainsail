@@ -36,11 +36,14 @@ export const actions: ActionTree<GuiRemoteprintersState, RootState> = {
 
         const idsWithStringPort: string[] = []
         Object.entries(payload).forEach(([id, printer]) => {
-            const value = { ...printer, port: Number(printer.port ?? DEFAULT_MOONRAKER_PORT) }
-            if (typeof printer.port === 'string') {
-                // an invalid port stays in the storage until the user corrects it
-                if (Number.isInteger(value.port) && value.port > 0) idsWithStringPort.push(id)
-                else logError(`invalid port "${printer.port}" of the remote printer ${printer.hostname}`)
+            const port = printer.port === undefined ? DEFAULT_MOONRAKER_PORT : Number(printer.port)
+            const value = { ...printer, port }
+
+            // an invalid port stays invalid until the user corrects it
+            if (!Number.isInteger(port) || port <= 0) {
+                logError(`invalid port "${printer.port}" of the remote printer ${printer.hostname}`)
+            } else if (typeof printer.port === 'string') {
+                idsWithStringPort.push(id)
             }
 
             commit('save', { id, value })
