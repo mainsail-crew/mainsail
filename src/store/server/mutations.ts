@@ -49,10 +49,6 @@ export const mutations: MutationTree<ServerState> = {
         Vue.set(state, 'system_cpu_usage', payload)
     },
 
-    setKlippyPollingTimer(state, timer: number | null) {
-        Vue.set(state, 'klippy_polling_timer', timer)
-    },
-
     setProcStats(state, payload) {
         Vue.set(state, 'cpu_temp', payload.cpu_temp)
         Vue.set(state, 'moonraker_stats', payload.moonraker_stats)

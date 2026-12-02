@@ -28,7 +28,7 @@ export default class MmuUnitGateMenuItem extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get isLoading(): boolean {
-        return this.loadings.includes(this.item.loading)
+        return this.item.loading !== '' && this.loadings.includes(this.item.loading)
     }
 
     runMenuItem() {
@@ -39,7 +39,9 @@ export default class MmuUnitGateMenuItem extends Mixins(BaseMixin, MmuMixin) {
         if (this.item.action.kind === 'gcode' && 'command' in this.item.action) {
             if (!this.canSend) return
 
-            this.doSend(`${this.item.action.command} GATE=${this.gateIndex}`, this.item.loading)
+            const gcode = `${this.item.action.command} GATE=${this.gateIndex}`
+            if (this.item.loading === '') this.doSend(gcode)
+            else this.doSendWithSharedLoading(gcode, this.item.loading)
             return
         }
 

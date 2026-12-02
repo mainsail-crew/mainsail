@@ -36,8 +36,8 @@ export const getters: GetterTree<RootState, RootState> = {
 
         // return printing title
         if (printer_state === 'printing') {
-            const eta = getters['printer/getEstimatedTimeETAFormat']
-            const percent = Math.floor(getters['printer/getPrintPercent'] * 100)
+            const eta = getters['printer/estimatedTimeEtaFormatted']
+            const percent = Math.floor(getters['printer/printPercent'] * 100)
 
             if (eta !== '--') {
                 let output = i18n.t('App.Titles.PrintingETA', {

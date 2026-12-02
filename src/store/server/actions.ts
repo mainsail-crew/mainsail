@@ -7,12 +7,23 @@ import { camelize, capitalize, convertName, formatConsoleMessage } from '@/plugi
 import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
+import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
 import type { JsonRpcError } from '@/types/moonraker'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
 const LOG_PREFIX = '[Server]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
+
+const KLIPPY_POLLING_INTERVAL = 1000
+
+interface KlippyPolling {
+    /** Timer of the next check, null while a check is running */
+    timer: number | null
+}
+
+/** The running Klippy polling. A check that finishes after its polling was stopped or replaced is ignored */
+let klippyPolling: KlippyPolling | null = null
 
 interface RawGcodeEvent {
     message: string
@@ -54,8 +65,12 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('updateManager/reset')
     },
 
-    async init({ dispatch, rootState }) {
+    async init({ dispatch }) {
         logDebug('init')
+
+        // The new Moonraker connection has no printer subscription from the previous one.
+        dispatch('stopKlippyPolling')
+        dispatch('printer/invalidateInit', null, { root: true })
 
         try {
             await dispatch('initIdentifyClient')
@@ -78,18 +93,26 @@ export const actions: ActionTree<ServerState, RootState> = {
 
             dispatch('socket/setInitializationStep', null, { root: true })
         } catch (e) {
-            const message = (e as JsonRpcError).message || 'Unknown error'
-            if (message === 'Unauthorized') {
-                dispatch('socket/setConnectionFailed', message, { root: true })
-                return
-            }
-
-            // connection lost during init -> auto-reconnect restarts the init process
-            if (!rootState.socket?.isConnected) return
-
-            logError('init failed:', message, e)
-            dispatch('socket/setInitializationError', message, { root: true })
+            dispatch('initFailed', e)
         }
+    },
+
+    /**
+     * Shows a failed init in the connection dialog, where the user can restart it. This is the end of all
+     * init errors, that can't propagate any further (server init, notifications, timers).
+     */
+    initFailed({ dispatch, rootState }, error: unknown) {
+        const message = (error as JsonRpcError).message || 'Unknown error'
+        if (message === 'Unauthorized') {
+            dispatch('socket/setConnectionFailed', message, { root: true })
+            return
+        }
+
+        // connection lost during init -> auto-reconnect restarts the init process
+        if (!rootState.socket?.isConnected) return
+
+        logError('init failed:', message, error)
+        dispatch('socket/setInitializationError', message, { root: true })
     },
 
     async initIdentifyClient({ commit, dispatch, rootState }) {
@@ -210,11 +233,13 @@ export const actions: ActionTree<ServerState, RootState> = {
         await dispatch('startKlippyPolling')
     },
 
-    async checkAndUpdateKlippyState({ commit, dispatch, rootState }): Promise<boolean> {
+    async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }, polling?: KlippyPolling): Promise<boolean> {
+        const isObsolete = () => polling !== undefined && polling !== klippyPolling
         const serverInfo = await Vue.$socket.emitAndWait('server.info')
+        if (isObsolete()) return false
 
         if (!serverInfo.klippy_connected) {
-            commit('setKlippyState', 'disconnected')
+            commit('setKlippyDisconnected')
             return false
         }
 
@@ -222,11 +247,12 @@ export const actions: ActionTree<ServerState, RootState> = {
 
         try {
             const printerInfo = await Vue.$socket.emitAndWait('printer.info', undefined, { timeout: 2000 })
-
-            commit('setKlippyState', printerInfo.state)
-            commit('setKlippyMessage', printerInfo.state_message)
+            if (isObsolete()) return false
 
             if (printerInfo.state !== 'ready') {
+                commit('setKlippyState', printerInfo.state)
+                commit('setKlippyMessage', printerInfo.state_message)
+
                 // just load commands, if no command is loaded yet. this is necessary to have autocomplete working in the
                 // console right after the first load, but klippy is not ready yet
                 const commands = rootState.printer?.gcode?.commands ?? {}
@@ -237,13 +263,23 @@ export const actions: ActionTree<ServerState, RootState> = {
                 return false
             }
 
-            dispatch('printer/init', null, { root: true })
-            return true
+            // printer/init sets the Klippy state after the printer objects are loaded. Klippy can be shut down
+            // in the meantime, so the result is the state at the end of the init
+            await dispatch('printer/init', null, { root: true })
+            return state.klippy_state === 'ready'
         } catch (e) {
+            if (isObsolete()) return false
             if (e instanceof WebSocketTimeoutError) {
                 logDebug('printer.info timed out, klippy might be shutting down')
                 commit('setKlippyState', serverInfo.klippy_state)
                 commit('setKlippyMessage', 'Klippy not responding')
+                return false
+            }
+
+            // Klippy was disconnected since the server info was loaded, so it isn't ready anymore. The Klippy
+            // state is set by the notification of Moonraker. All other errors propagate.
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                logDebug('klippy was disconnected while checking its state:', e.message)
                 return false
             }
 
@@ -258,13 +294,28 @@ export const actions: ActionTree<ServerState, RootState> = {
         if ('system_cpu_usage' in payload) commit('setCpuStats', payload.system_cpu_usage)
     },
 
-    setKlippyReady({ dispatch }) {
+    async setKlippyReady({ commit, dispatch }) {
         dispatch('stopKlippyPolling')
-        dispatch('printer/init', null, { root: true })
+        commit('setKlippyConnected')
+
+        try {
+            await dispatch('printer/init', null, { root: true })
+        } catch (e) {
+            // Klippy was disconnected again during the init, so it is polled until it is back
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                dispatch('startKlippyPolling')
+                return
+            }
+
+            // this action is started by a notification, so the error can't propagate
+            dispatch('initFailed', e)
+        }
     },
 
     setKlippyDisconnected({ commit, dispatch }) {
         commit('setKlippyDisconnected')
+        dispatch('printer/invalidateInit', null, { root: true })
+        dispatch('stopKlippyPolling')
         dispatch('startKlippyPolling')
     },
 
@@ -273,29 +324,49 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('startKlippyPolling')
     },
 
-    async startKlippyPolling({ state, commit, dispatch }) {
-        if (state.klippy_polling_timer) return
+    /**
+     * Checks the Klippy state every second and inits the printer as soon as Klippy is ready. The polling ends
+     * when Klippy is ready, when it is stopped or when a check fails. Resolves after the first check.
+     */
+    async startKlippyPolling({ dispatch }) {
+        if (klippyPolling) return
 
-        const poll = async () => {
-            const isReady = await dispatch('checkAndUpdateKlippyState')
-            if (isReady || !state.klippy_polling_timer) {
-                commit('setKlippyPollingTimer', null)
+        const polling: KlippyPolling = { timer: null }
+        klippyPolling = polling
+
+        const poll = async (): Promise<void> => {
+            polling.timer = null
+
+            let isReady: boolean
+            try {
+                isReady = await dispatch('checkAndUpdateKlippyState', polling)
+            } catch (e) {
+                // a stopped polling was replaced by a newer init, so its error is outdated
+                if (klippyPolling !== polling) return
+
+                // the polling runs in the background (notifications, timer), so the error can't propagate
+                klippyPolling = null
+                dispatch('initFailed', e)
                 return
             }
 
-            const timer = window.setTimeout(poll, 1000)
-            commit('setKlippyPollingTimer', timer)
+            // the polling was stopped while the Klippy state was checked
+            if (klippyPolling !== polling) return
+
+            if (isReady) {
+                klippyPolling = null
+                return
+            }
+
+            polling.timer = window.setTimeout(poll, KLIPPY_POLLING_INTERVAL)
         }
 
-        // await first poll and then set the timer
         await poll()
     },
 
-    stopKlippyPolling({ state, commit }) {
-        if (!state.klippy_polling_timer) return
-
-        clearTimeout(state.klippy_polling_timer)
-        commit('setKlippyPollingTimer', null)
+    stopKlippyPolling() {
+        if (klippyPolling && klippyPolling.timer !== null) clearTimeout(klippyPolling.timer)
+        klippyPolling = null
     },
 
     addRootDirectory({ commit, state }, data) {

@@ -16,7 +16,7 @@ export default class BaseMixin extends Vue {
     }
 
     get hostPort(): number {
-        return parseInt(this.$store.state.socket.port ?? 80)
+        return this.$store.state.socket.port
     }
 
     get instancesDB() {
@@ -30,9 +30,7 @@ export default class BaseMixin extends Vue {
     get guiIsReady() {
         return (
             this.$store.state.socket.initializationStep === null &&
-            this.$store.state.socket.initializationError === null &&
-            // TODO: remove after converting to async init server components
-            this.$store.state.socket.initializationList.length === 0
+            this.$store.state.socket.initializationError === null
         )
     }
 
@@ -153,8 +151,8 @@ export default class BaseMixin extends Vue {
     }
 
     get spoolManagerUrl() {
-        const baseurl = this.$store.state.server.config.config?.spoolman?.server ?? undefined
-        if (!baseurl) return undefined
+        const baseurl = this.$store.state.server.config.config?.spoolman?.server
+        if (typeof baseurl !== 'string' || baseurl === '') return undefined
 
         try {
             const url = new URL(baseurl)

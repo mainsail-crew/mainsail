@@ -1,7 +1,6 @@
 import { Store } from 'vuex'
 import _Vue from 'vue'
 import { RootState } from '@/store/types'
-import { initableServerComponents } from '@/store/variables'
 import { isJsonRpcError } from '@/types/moonraker'
 import type { RPCMethods, RPCParams, RPCResult } from '@/types/moonraker'
 import { JsonRpcSocket, WebSocketClosedError } from '@/plugins/jsonRpcSocket'
@@ -108,22 +107,9 @@ export class WebSocketClient {
             return
         }
 
-        if (error.message !== 'Klippy Disconnected') {
-            window.console.error(`Response Error: ${error.message} (${action ?? 'no action'})`)
-        }
+        if (error.message === 'Klippy Disconnected') return
 
-        // TODO: remove after converting to async init server components
-        const component = action?.startsWith('server/') ? action.split('/')[1] : null
-        if (
-            !component ||
-            !initableServerComponents.includes(component) ||
-            !this.store.state.socket?.initializationList.length
-        )
-            return
-
-        window.console.error(`init server component ${component} failed`)
-        this.store.dispatch('server/addFailedInitComponent', component)
-        this.store.dispatch('socket/removeInitComponent', `server/${component}/`)
+        window.console.error(`Response Error: ${error.message} (${action ?? 'no action'})`)
     }
 }
 

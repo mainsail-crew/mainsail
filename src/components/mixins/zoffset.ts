@@ -3,12 +3,12 @@ import Component from 'vue-class-component'
 
 @Component
 export default class ZoffsetMixin extends Vue {
-    get homing_origin() {
-        return this.$store.state.printer?.gcode_move?.homing_origin ?? []
+    get homing_origin(): number[] {
+        return this.$store.state.printer.gcode_move?.homing_origin ?? []
     }
 
-    get z_gcode_offset() {
-        return this.homing_origin.length > 1 ? Math.round(this.homing_origin[2] * 1000) / 1000 : 0
+    get z_gcode_offset(): number {
+        return Math.round((this.homing_origin[2] ?? 0) * 1000) / 1000
     }
 
     get commands() {
@@ -30,12 +30,15 @@ export default class ZoffsetMixin extends Vue {
         return 'stepper_z'
     }
 
-    get endstop_pin() {
-        return this.settings[this.stepper_name]?.endstop_pin?.trim() ?? null
+    get endstop_pin(): string | null {
+        const endstopPin = this.settings[this.stepper_name]?.endstop_pin
+
+        return typeof endstopPin === 'string' ? endstopPin.trim() : null
     }
 
-    get zOffset(): number {
-        return this.$store.state.printer?.gcode_move?.homing_origin[2].toFixed(3)
+    /** The Z gcode offset, formatted with 3 decimals */
+    get zOffset(): string {
+        return (this.homing_origin[2] ?? 0).toFixed(3)
     }
     get isEndstopProbe() {
         // remove spaces and search for probe:z_virtual_endstop

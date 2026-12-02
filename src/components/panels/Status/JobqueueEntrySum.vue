@@ -103,7 +103,7 @@ export default class StatusPanelJobqueueEntrySum extends Mixins(BaseMixin) {
     }
 
     get currentPrintEta() {
-        const eta = this.$store.getters['printer/getEstimatedTimeETA']
+        const eta = this.$store.getters['printer/estimatedTimeEta']
         if (eta) return eta
 
         // if no eta and printer is printing, use the estimated time from the current file + now.
