@@ -366,3 +366,24 @@ export interface CanDevice {
     /** Application running on the node, usually `Klipper` or `Katapult`. */
     application: string
 }
+
+/** Host information returned by machine.system_info. */
+export type SystemInfo = Awaited<ReturnType<MachineRPC['machine.system_info']>>['system_info']
+
+/** Snapshot returned by machine.proc_stats. */
+export type ProcStats = Awaited<ReturnType<MachineRPC['machine.proc_stats']>>
+
+/** notify_proc_stat_update carries one sample, not the history array (components/proc_stats.py). */
+export interface ProcStatUpdateNotification extends Pick<
+    ProcStats,
+    'cpu_temp' | 'network' | 'system_cpu_usage' | 'system_memory' | 'websocket_connections'
+> {
+    /** Latest Moonraker process statistics. */
+    moonraker_stats: ProcStats['moonraker_stats'][number]
+}
+
+/** Throttle bits and flags from notify_cpu_throttled. */
+export type CpuThrottledNotification = NonNullable<ProcStats['throttled_state']>
+
+/** Changed services, keyed by service name, from notify_service_state_changed. */
+export type ServiceStateChangedNotification = SystemInfo['service_state']

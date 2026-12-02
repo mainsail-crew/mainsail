@@ -153,3 +153,12 @@ export interface TemperatureStoreEntry {
 
 /** Result of `server.temperature_store`, keyed by the full Klipper object name */
 export type TemperatureStore = Record<string, TemperatureStoreEntry>
+
+/** Server status and capabilities returned by server.info. */
+export type ServerInfo = Awaited<ReturnType<ServerRPC['server.info']>>
+
+/** Single message from the server.gcode_store FIFO. */
+export type GcodeStoreEntry = Awaited<ReturnType<ServerRPC['server.gcode_store']>>['gcode_store'][number]
+
+/** Console message from notify_gcode_response. */
+export type GcodeResponseNotification = string
