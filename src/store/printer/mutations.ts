@@ -4,9 +4,7 @@ import { MutationTree } from 'vuex'
 import { PrinterState } from '@/store/printer/types'
 import type { PrinterEndstopsStatus, PrinterInfo, PrinterObjectsStatus } from '@/types/moonraker/PrinterRPC'
 import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value)
+import { isPlainObject } from '@/store/printer/helpers'
 
 export const mutations: MutationTree<PrinterState> = {
     reset(state): void {
