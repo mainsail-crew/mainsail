@@ -64,7 +64,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     navigationWidth = navigationWidth
     topbarHeight = topbarHeight
 
-    get naviDrawer(): boolean {
+    get naviDrawer(): boolean | null {
         return this.$store.state.naviDrawer
     }
 
@@ -104,7 +104,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     get printerName(): string {
         if (this.$store.state.gui.general.printername.length) return this.$store.state.gui.general.printername
 
-        return this.$store.state.printer.hostname
+        return this.$store.state.printer.hostname ?? ''
     }
 
     get logoCssVars() {

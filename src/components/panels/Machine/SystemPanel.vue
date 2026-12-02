@@ -46,7 +46,7 @@ export default class SystemPanel extends Mixins(BaseMixin) {
     get mcus() {
         if (!this.klipperReadyForGui) return []
 
-        const mcus = this.$store.getters['printer/getMcus'] ?? []
+        const mcus = this.$store.getters['printer/mcus'] ?? []
 
         return caseInsensitiveSort(mcus, 'name')
     }

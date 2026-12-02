@@ -226,14 +226,12 @@ export default class TheTopCornerMenu extends Mixins(BaseMixin, ServiceMixins) {
 
     klipperRestart() {
         this.showMenu = false
-        this.$store.dispatch('server/addEvent', { message: 'RESTART', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'RESTART' })
+        this.$store.dispatch('printer/sendGcode', 'RESTART')
     }
 
     klipperFirmwareRestart() {
         this.showMenu = false
-        this.$store.dispatch('server/addEvent', { message: 'FIRMWARE_RESTART', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'FIRMWARE_RESTART' })
+        this.$store.dispatch('printer/sendGcode', 'FIRMWARE_RESTART')
     }
 
     changeSwitch(device: PowerDevice, value: string) {

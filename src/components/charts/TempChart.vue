@@ -224,7 +224,7 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get maxTemp() {
-        return this.$store.getters['printer/getMaxTemp'] ?? 300
+        return this.$store.getters['printer/maxTemp'] ?? 300
     }
 
     get boolDisplayPwmAxis() {

@@ -416,7 +416,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     }
 
     get filePosition() {
-        return this.printerIsPrinting ? this.$store.state.printer.virtual_sdcard.file_position : 0
+        return this.printerIsPrinting ? (this.$store.state.printer.virtual_sdcard?.file_position ?? 0) : 0
     }
 
     get sdCardFilePath() {
@@ -444,8 +444,11 @@ export default class Viewer extends Mixins(BaseMixin) {
         return this.printerIsPrinting && this.sdCardFilePath === this.loadedFile
     }
 
+    /** Objects of exclude_object with a polygon, only they can be shown in the viewer */
     get printing_objects(): PrintableObject[] {
-        return this.$store.state.printer?.exclude_object?.objects ?? []
+        const objects = this.$store.state.printer.exclude_object?.objects ?? []
+
+        return objects.flatMap(({ name, polygon }) => (polygon ? [{ name, polygon }] : []))
     }
 
     @Watch('printing_objects')
@@ -1164,7 +1167,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     }
 
     cancelObject() {
-        this.$socket.emit('printer.gcode.script', { script: 'EXCLUDE_OBJECT NAME=' + this.excludeObject.name })
+        this.$store.dispatch('printer/sendGcode', 'EXCLUDE_OBJECT NAME=' + this.excludeObject.name)
     }
 }
 </script>

@@ -9,7 +9,7 @@ import { ServerAnnouncementsStateEntry } from '@/store/server/announcements/type
 import i18n from '@/plugins/i18n.js'
 import { RootState, RootStateDependency } from '@/store/types'
 import { sha256 } from 'js-sha256'
-import { PrinterStateKlipperConfigWarning } from '@/store/printer/types'
+import type { TmcKey } from '@/types/klipper/status'
 import { detect } from 'detect-browser'
 import semver from 'semver'
 import { minBrowserVersions } from '@/store/variables'
@@ -261,7 +261,7 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
     },
 
     getNotificationsKlipperWarnings: (_state, getters, rootState) => {
-        let warnings = (rootState.printer?.configfile?.warnings ?? []) as PrinterStateKlipperConfigWarning[]
+        let warnings = rootState.printer?.configfile?.warnings ?? []
         if (warnings.length === 0) return []
 
         const date = rootState.server?.system_boot_at ?? new Date()
@@ -394,10 +394,10 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
         Object.keys(rootState.printer ?? {})
             .filter((key) => key.startsWith('tmc'))
             .forEach((key) => {
-                const printerObject = rootState.printer?.[key]
+                const printerObject = rootState.printer?.[key as TmcKey]
                 const name = key.split(' ')[1]
 
-                if ((printerObject.drv_status?.ot ?? null) === 1) {
+                if ((printerObject?.drv_status?.ot ?? null) === 1) {
                     notifications.push({
                         id: `tmcwarning/${key}-ot`,
                         priority: 'critical',
@@ -409,7 +409,7 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
                     })
                 }
 
-                if ((printerObject.drv_status?.otpw ?? null) === 1) {
+                if ((printerObject?.drv_status?.otpw ?? null) === 1) {
                     notifications.push({
                         id: `tmcwarning/${key}-otpw`,
                         priority: 'high',

@@ -32,7 +32,8 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import type { LongpressEvent } from '@/directives/longpress'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { MmuMachineUnit, TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
+import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
+import type { MmuMachineUnit } from '@/types/klipper/happyHare'
 import MmuUnitGateMenu from '@/components/panels/Mmu/MmuUnitGateMenu.vue'
 
 @Component({

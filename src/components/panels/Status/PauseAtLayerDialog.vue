@@ -86,6 +86,18 @@ import StatusPanelExcludeObjectDialogList from '@/components/panels/Status/Exclu
 import Panel from '@/components/ui/Panel.vue'
 import { mdiCloseThick, mdiLayersPlus } from '@mdi/js'
 import { PrinterStateMacro } from '@/store/printer/types'
+interface PauseLayerSettings {
+    enable?: boolean
+    call?: string
+    layer?: number
+}
+
+/** Variables of the SET_PRINT_STATS_INFO macro (e.g. of mainsail.cfg) */
+interface PrintStatsInfoMacroVariables {
+    pause_at_layer?: PauseLayerSettings
+    pause_next_layer?: PauseLayerSettings
+}
+
 @Component({
     components: { Panel, StatusPanelExcludeObjectDialogList, StatusPanelExcludeObjectDialogMap },
 })
@@ -97,7 +109,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
 
     private type: 'nextLayer' | 'atLayer' = 'atLayer'
     private layer: number = 0
-    private call: 'PAUSE' | 'M600' = 'PAUSE'
+    private call: string = 'PAUSE'
 
     hideDialog() {
         this.$emit('update:showDialog', false)
@@ -144,7 +156,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros'] ?? []
+        return this.$store.getters['printer/macros'] ?? []
     }
 
     get existsSetPauseAtLayer() {
@@ -155,11 +167,13 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
         return this.macros.findIndex((macro: PrinterStateMacro) => macro.name === 'SET_PAUSE_NEXT_LAYER') !== -1
     }
 
-    get macroSetPrintStatsInfo() {
-        return this.$store.state.printer['gcode_macro SET_PRINT_STATS_INFO'] ?? {}
+    get macroSetPrintStatsInfo(): PrintStatsInfoMacroVariables {
+        const variables = this.$store.state.printer['gcode_macro SET_PRINT_STATS_INFO']
+
+        return (variables as PrintStatsInfoMacroVariables | undefined) ?? {}
     }
 
-    get macroSettingsPauseAtLayer() {
+    get macroSettingsPauseAtLayer(): PauseLayerSettings {
         return this.macroSetPrintStatsInfo.pause_at_layer ?? {}
     }
 
@@ -175,7 +189,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
         return this.macroSettingsPauseAtLayer.layer ?? 0
     }
 
-    get macroSettingsPauseNextLayer() {
+    get macroSettingsPauseNextLayer(): PauseLayerSettings {
         return this.macroSetPrintStatsInfo.pause_next_layer ?? {}
     }
 
@@ -199,8 +213,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     }
 
     doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     @Watch('showDialog')

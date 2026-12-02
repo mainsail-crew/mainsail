@@ -358,9 +358,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
             if (matches.length === 0) continue
 
             const match = matches[0]
-            if (match['groups']['section']) {
+            if (match.groups?.section) {
                 structure.push({
-                    name: match['groups']['section'],
+                    name: match.groups.section,
                     type: 'section',
                     line: i + 1,
                     children: [],
@@ -369,9 +369,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
                 continue
             }
 
-            if (structure.length && match['groups']['name']) {
+            if (structure.length && match.groups?.name) {
                 structure[structure.length - 1]['children'].push({
-                    name: match['groups']['name'],
+                    name: match.groups.name,
                     type: 'item',
                     line: i + 1,
                 })

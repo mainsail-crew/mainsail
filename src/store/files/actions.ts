@@ -279,8 +279,7 @@ export const actions: ActionTree<FileState, RootState> = {
         commit('setMetadata', [metadata])
 
         if (metadata.filename !== rootState.printer?.print_stats?.filename) return
-        commit('printer/clearCurrentFile', null, { root: true })
-        commit('printer/setData', { current_file: { ...metadata } }, { root: true })
+        commit('printer/setCurrentFile', metadata, { root: true })
     },
 
     /** @param path path of the new directory, starting with the root */
