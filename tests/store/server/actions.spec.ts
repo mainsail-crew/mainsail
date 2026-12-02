@@ -175,16 +175,16 @@ describe('server/actions', () => {
         })
     })
 
-    describe('setKlippyReady', () => {
+    describe('notifyKlippyReady', () => {
         it('marks Klippy connected when the ready notification arrives between polls after a disconnect', async () => {
             responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
             const store = createStore()
-            await store.dispatch('server/setKlippyDisconnected')
+            await store.dispatch('server/notifyKlippyDisconnected')
             await vi.advanceTimersByTimeAsync(0)
             expect(invalidateInit).toHaveBeenCalledOnce()
             expect(serverState(store).klippy_connected).toBe(false)
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(1000)
 
             expect(serverState(store)).toMatchObject({ klippy_connected: true, klippy_state: 'ready' })
@@ -197,7 +197,7 @@ describe('server/actions', () => {
             await store.dispatch('server/startKlippyPolling')
             emitAndWait.mockClear()
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(5000)
 
             expect(emitAndWait).not.toHaveBeenCalled()
@@ -211,7 +211,7 @@ describe('server/actions', () => {
             const store = createStore()
             store.commit('server/setKlippyState', 'startup')
 
-            await expect(store.dispatch('server/setKlippyReady')).resolves.toBeUndefined()
+            await expect(store.dispatch('server/notifyKlippyReady')).resolves.toBeUndefined()
 
             expect(serverState(store).klippy_state).toBe('startup')
             expect(setInitializationError).toHaveBeenCalledWith('Subscription failed')
@@ -230,7 +230,7 @@ describe('server/actions', () => {
             responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
             const store = createStore()
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(1000)
             expect(serverState(store).klippy_state).toBe('disconnected')
             expect(setInitializationError).not.toHaveBeenCalled()
@@ -290,7 +290,7 @@ describe('server/actions', () => {
             const store = createStore()
 
             const polling = store.dispatch('server/startKlippyPolling')
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             resolveServerInfo({ klippy_connected: false, klippy_state: 'disconnected' })
             await polling
             await vi.advanceTimersByTimeAsync(5000)

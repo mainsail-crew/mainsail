@@ -50,7 +50,7 @@ const createStore = () =>
             },
             server: {
                 namespaced: true,
-                actions: { addRootDirectory: vi.fn() },
+                mutations: { addRootDirectory: vi.fn() },
             },
             socket: {
                 namespaced: true,

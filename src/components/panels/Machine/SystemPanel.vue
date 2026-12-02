@@ -52,7 +52,7 @@ export default class SystemPanel extends Mixins(BaseMixin) {
     }
 
     get hostStats() {
-        return this.$store.getters['server/getHostStats'] ?? null
+        return this.$store.getters['server/hostStats'] ?? null
     }
 
     get showPanel() {

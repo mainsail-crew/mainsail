@@ -1,13 +1,33 @@
 import { GetterTree } from 'vuex'
-import { ServerState, ServerStateNetworkInterface } from '@/store/server/types'
+import { ServerState, ServerStateEvent, ServerStateNetworkInterface } from '@/store/server/types'
 import { formatConsoleMessage, formatFilesize } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import type { PrinterStateTempSensorReading } from '@/store/printer/types'
 
+interface HostStats {
+    cpuName: string | null
+    cpuDesc: string | null
+    bits: string | null
+    version: string | null
+    pythonVersion: string | null
+    os: string | null
+    release_info: Record<string, string> | null
+    load: number
+    loadPercent: number
+    loadProgressColor: string
+    memoryFormat: string | null
+    memUsed: string
+    memAvail: string
+    memTotal: string
+    memUsage: null | number
+    memUsageColor: string
+    tempSensor: PrinterStateTempSensorReading | null
+}
+
 export const getters: GetterTree<ServerState, RootState> = {
     getConsoleEvents:
         (state) =>
-        (reverse = true, limit = 500) => {
+        (reverse = true, limit = 500): ServerStateEvent[] => {
             const events = state.events.slice(-limit)
 
             if (events.length < 20 && !state.console_cleared_this_session) {
@@ -49,108 +69,74 @@ export const getters: GetterTree<ServerState, RootState> = {
             return fallback
         },
 
-    getHostStats: (state, getters, rootState, rootGetters) => {
-        interface HostStats {
-            cpuName: string | null
-            cpuDesc: string | null
-            bits: string | null
-            version: string | null
-            pythonVersion: string | null
-            os: string | null
-            release_info?: {
-                name: string
-                version_id: string
-                id: string
-            } | null
-            load: number
-            loadPercent: number
-            loadProgressColor: string
-            memoryFormat: string | null
-            memUsed: string
-            memAvail: string
-            memTotal: string
-            memUsage: null | number
-            memUsageColor: string
-            tempSensor: PrinterStateTempSensorReading | null
+    hostStats: (state, _getters, rootState, rootGetters): HostStats | null => {
+        if (!state.system_info) return null
+
+        let version: null | string = null
+        if (rootState.printer?.software_version) {
+            version = rootState.printer?.software_version.split('-').slice(0, 4).join('-')
         }
 
-        let output: HostStats | null = null
+        if (rootState.printer?.app_name) {
+            version = rootState.printer?.app_name + ' ' + version
+        }
 
-        //state.printer.system_stats
-        if ('system_info' in state) {
-            let version: null | string = null
-            if (rootState.printer?.software_version) {
-                version = rootState.printer?.software_version.split('-').slice(0, 4).join('-')
-            }
+        const pythonVersion = state.system_info.python?.version_string?.split(' ')[0] ?? null
+        const cpuCores = state.system_info.cpu_info?.cpu_count ?? 1
+        const load = Math.round((rootState.printer?.system_stats?.sysload ?? 0) * 100) / 100
+        const loadPercent = Math.round((load / cpuCores) * 100)
 
-            if (rootState.printer?.app_name) {
-                version = rootState.printer?.app_name + ' ' + version
-            }
+        let loadProgressColor = 'primary'
+        if (loadPercent > 95) loadProgressColor = 'error'
+        else if (loadPercent > 80) loadProgressColor = 'warning'
 
-            let pythonVersion: null | string = null
-            if (state.system_info?.python?.version_string) {
-                const firstSpace = state.system_info?.python?.version_string.indexOf(' ')
-                pythonVersion = state.system_info?.python?.version_string.slice(0, firstSpace + 1)
-            }
+        let memoryFormat: null | string = null
+        let memUsage: null | number = null
+        const memAvail = (rootState.printer?.system_stats?.memavail ?? 0) * 1024
+        const memTotal = (state.system_info?.cpu_info?.total_memory ?? 0) * 1024
 
-            const cpuCors = state.system_info?.cpu_info?.cpu_count ?? 1
-            const load = Math.round((rootState.printer?.system_stats?.sysload ?? 0) * 100) / 100
-            const loadPercent = Math.round((load / cpuCors) * 100)
+        if (memAvail > 0 && memTotal > 0) {
+            memoryFormat = formatFilesize(memTotal - memAvail) + ' / ' + formatFilesize(memTotal)
+            memUsage = Math.round(((memTotal - memAvail) / memTotal) * 100)
+        } else if (memTotal) {
+            memoryFormat = formatFilesize(memTotal)
+        }
 
-            let loadProgressColor = 'primary'
-            if (loadPercent > 95) loadProgressColor = 'error'
-            else if (loadPercent > 80) loadProgressColor = 'warning'
+        let memUsageColor = 'primary'
+        if (memUsage && memUsage > 95) memUsageColor = 'error'
+        else if (memUsage && memUsage > 80) memUsageColor = 'warning'
 
-            let memoryFormat: null | string = null
-            let memUsage: null | number = null
-            const memAvail = (rootState.printer?.system_stats?.memavail ?? 0) * 1024
-            const memTotal = (state.system_info?.cpu_info?.total_memory ?? 0) * 1024
-
-            if (memAvail > 0 && memTotal > 0) {
-                memoryFormat = formatFilesize(memTotal - memAvail) + ' / ' + formatFilesize(memTotal)
-                memUsage = Math.round(((memTotal - memAvail) / memTotal) * 100)
-            } else if (memTotal) {
-                memoryFormat = formatFilesize(memTotal)
-            }
-
-            let memUsageColor = 'primary'
-            if (memUsage && memUsage > 95) memUsageColor = 'error'
-            else if (memUsage && memUsage > 80) memUsageColor = 'warning'
-
-            let tempSensor: PrinterStateTempSensorReading | null = rootGetters['printer/hostTempSensor']
-            if (tempSensor === null && typeof state.cpu_temp === 'number') {
-                tempSensor = {
-                    temperature: state.cpu_temp.toFixed(0),
-                    measured_min_temp: null,
-                    measured_max_temp: null,
-                }
-            }
-
-            output = {
-                cpuName: state.system_info?.cpu_info?.processor ?? null,
-                cpuDesc: state.system_info?.cpu_info?.cpu_desc ?? null,
-                bits: state.system_info?.cpu_info?.bits ?? null,
-                version,
-                pythonVersion,
-                os: state.system_info?.distribution?.name ?? null,
-                release_info: state.system_info?.distribution?.release_info ?? null,
-                load,
-                loadPercent: loadPercent < 100 ? loadPercent : 100,
-                loadProgressColor,
-                memoryFormat,
-                memUsed: formatFilesize(memTotal - memAvail),
-                memAvail: formatFilesize(memAvail),
-                memTotal: formatFilesize(memTotal),
-                memUsage,
-                memUsageColor,
-                tempSensor,
+        let tempSensor: PrinterStateTempSensorReading | null = rootGetters['printer/hostTempSensor']
+        if (tempSensor === null && typeof state.cpu_temp === 'number') {
+            tempSensor = {
+                temperature: state.cpu_temp.toFixed(0),
+                measured_min_temp: null,
+                measured_max_temp: null,
             }
         }
 
-        return output
+        return {
+            cpuName: state.system_info?.cpu_info?.processor ?? null,
+            cpuDesc: state.system_info?.cpu_info?.cpu_desc ?? null,
+            bits: state.system_info?.cpu_info?.bits ?? null,
+            version,
+            pythonVersion,
+            os: state.system_info?.distribution?.name ?? null,
+            release_info: state.system_info?.distribution?.release_info ?? null,
+            load,
+            loadPercent: loadPercent < 100 ? loadPercent : 100,
+            loadProgressColor,
+            memoryFormat,
+            memUsed: formatFilesize(memTotal - memAvail),
+            memAvail: formatFilesize(memAvail),
+            memTotal: formatFilesize(memTotal),
+            memUsage,
+            memUsageColor,
+            tempSensor,
+        }
     },
 
-    getCpuUsage: (state) => {
+    cpuUsage: (state): number | null => {
         if ('cpu' in state.system_cpu_usage) {
             return Math.round(state.system_cpu_usage.cpu)
         }
@@ -158,42 +144,23 @@ export const getters: GetterTree<ServerState, RootState> = {
         return null
     },
 
-    getNetworkInterfaces: (state) => {
-        const interfaces: { [key: string]: ServerStateNetworkInterface } = {}
-
-        Object.keys(state.network_stats).forEach((interfaceName: string) => {
-            if (interfaceName !== 'lo') {
-                if (interfaceName in (state.system_info?.network ?? {}) || interfaceName.startsWith('can')) {
-                    interfaces[interfaceName] = { ...state.network_stats[interfaceName] }
-
-                    if (state.system_info?.network && interfaceName in (state.system_info?.network ?? {})) {
-                        interfaces[interfaceName].details = { ...state.system_info.network[interfaceName] }
-                    }
-                }
-            }
-        })
+    networkInterfaces: (state): Record<string, ServerStateNetworkInterface> => {
+        const interfaces: Record<string, ServerStateNetworkInterface> = {}
+        for (const [name, stats] of Object.entries(state.network_stats)) {
+            const details = state.system_info?.network?.[name]
+            if (name === 'lo' || (!details && !name.startsWith('can'))) continue
+            interfaces[name] = { ...stats, details }
+        }
 
         return interfaces
     },
 
-    getThrottledStateFlags: (state) => {
-        let flags = state.throttled_state.flags.filter((flag: string) => flag !== '?')
-        /*let flags = [
-            'Under-Voltage Detected',
-            'Frequency Capped',
-            'Currently Throttled',
-            'Temperature Limit Active',
-            'Previously Under-Volted',
-            'Previously Frequency Capped',
-            'Previously Throttled',
-            'Previously Temperature Limited',
-        ]*/
-
-        flags = flags.map((flag) => {
-            flag = flag.replace(/ /g, '').replace(/-/g, '')
-            return flag.charAt(0).toUpperCase() + flag.slice(1)
-        })
-
-        return flags
+    throttledStateFlags: (state): string[] => {
+        return state.throttled_state.flags
+            .filter((flag) => flag !== '?')
+            .map((flag) => {
+                flag = flag.replace(/ /g, '').replace(/-/g, '')
+                return flag.charAt(0).toUpperCase() + flag.slice(1)
+            })
     },
 }

@@ -214,7 +214,7 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     private hostDetailsDialog = false
 
     get hostStats() {
-        return this.$store.getters['server/getHostStats'] ?? null
+        return this.$store.getters['server/hostStats'] ?? null
     }
 
     get systemInfo() {
@@ -239,7 +239,7 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     }
 
     get cpuUsage() {
-        return this.$store.getters['server/getCpuUsage'] ?? null
+        return this.$store.getters['server/cpuUsage'] ?? null
     }
 
     get cpuUsageColor() {
@@ -251,7 +251,7 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     }
 
     get networkInterfaces() {
-        return this.$store.getters['server/getNetworkInterfaces'] ?? null
+        return this.$store.getters['server/networkInterfaces'] ?? null
     }
 
     getIpAddress(ip_addresses: { family: string; address: string }[]) {
