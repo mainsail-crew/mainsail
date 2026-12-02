@@ -162,7 +162,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
     },
 
     getMacro:
-        (state, getters) =>
+        (_state, getters) =>
         (name: string): PrinterStateMacro | null => {
             const lowerName = name.toLowerCase()
             const macros: PrinterStateMacro[] = getters.macros
@@ -423,7 +423,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
     },
 
     /** Average remaining print time in seconds, of the methods selected in the GUI settings (0 if unknown) */
-    estimatedTimeAvg: (state, getters, rootState): number => {
+    estimatedTimeAvg: (_state, getters, rootState): number => {
         const selected = (rootState.gui?.general?.calcEstimateTime ?? []).filter((type: string) =>
             ['file', 'filament'].includes(type)
         )
@@ -432,7 +432,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
     },
 
     /** Estimated end of the print as a timestamp in ms, of the methods selected in the GUI settings (0 if unknown) */
-    estimatedTimeEta: (state, getters, rootState): number => {
+    estimatedTimeEta: (_state, getters, rootState): number => {
         const times = {
             file: getters.estimatedTimeFile,
             filament: getters.estimatedTimeFilament,
@@ -444,7 +444,7 @@ export const getters: GetterTree<PrinterState, RootState> = {
         return Math.round(Date.now() + remaining * 1000)
     },
 
-    estimatedTimeEtaFormatted: (state, getters, rootState, rootGetters): string => {
+    estimatedTimeEtaFormatted: (_state, getters, _rootState, rootGetters): string => {
         return formatEta(getters.estimatedTimeEta, rootGetters['gui/getHours12Format'] ?? false)
     },
 
