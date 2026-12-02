@@ -2,6 +2,7 @@ import { GetterTree } from 'vuex'
 import { ServerState, ServerStateNetworkInterface } from '@/store/server/types'
 import { formatConsoleMessage, formatFilesize } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
+import type { PrinterStateTempSensorReading } from '@/store/printer/types'
 
 export const getters: GetterTree<ServerState, RootState> = {
     getConsoleEvents:
@@ -70,11 +71,7 @@ export const getters: GetterTree<ServerState, RootState> = {
             memTotal: string
             memUsage: null | number
             memUsageColor: string
-            tempSensor: {
-                temperature: number
-                measured_min_temp: number | null
-                measured_max_temp: number | null
-            }
+            tempSensor: PrinterStateTempSensorReading | null
         }
 
         let output: HostStats | null = null
@@ -120,10 +117,10 @@ export const getters: GetterTree<ServerState, RootState> = {
             if (memUsage && memUsage > 95) memUsageColor = 'error'
             else if (memUsage && memUsage > 80) memUsageColor = 'warning'
 
-            let tempSensor = rootGetters['printer/getHostTempSensor']
-            if (tempSensor === null && state.cpu_temp !== null) {
+            let tempSensor: PrinterStateTempSensorReading | null = rootGetters['printer/hostTempSensor']
+            if (tempSensor === null && typeof state.cpu_temp === 'number') {
                 tempSensor = {
-                    temperature: state.cpu_temp?.toFixed(0),
+                    temperature: state.cpu_temp.toFixed(0),
                     measured_min_temp: null,
                     measured_max_temp: null,
                 }

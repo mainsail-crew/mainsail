@@ -45,6 +45,7 @@ import {
 } from '@mdi/js'
 import { PrinterStateMacro } from '@/store/printer/types'
 import { TranslateResult } from 'vue-i18n'
+import type { AfcSettings } from '@/types/klipper/afc'
 
 @Component
 export default class AfcPanelButtons extends Mixins(BaseMixin, AfcMixin) {
@@ -55,8 +56,8 @@ export default class AfcPanelButtons extends Mixins(BaseMixin, AfcMixin) {
     showAfcSettings = false
 
     get macros() {
-        const macros = this.$store.getters['printer/getMacros']
-        const settings = this.$store.state.printer.configfile?.settings.afc ?? {}
+        const macros = this.$store.getters['printer/macros']
+        const settings: Partial<AfcSettings> = this.$store.state.printer.configfile?.settings?.afc ?? {}
         const ledState = this.afc.led_state ?? false
 
         const afcMacros: {
@@ -130,7 +131,7 @@ export default class AfcPanelButtons extends Mixins(BaseMixin, AfcMixin) {
             settings: {},
             printer: {},
         }
-        const printer = this.$store.state.printer ?? {}
+        const printer = this.$store.state.printer
         const config = printer.configfile?.config ?? {}
         const settings = printer.configfile?.settings ?? {}
 
@@ -149,7 +150,8 @@ export default class AfcPanelButtons extends Mixins(BaseMixin, AfcMixin) {
         Object.keys(printer)
             .filter((key) => key.toLowerCase().startsWith('afc'))
             .forEach((name) => {
-                output.printer[name] = { ...printer[name] }
+                // the output is only serialized, so no copy is needed
+                output.printer[name] = printer[name]
             })
 
         // Convert the output object to a JSON string and create a Blob for download

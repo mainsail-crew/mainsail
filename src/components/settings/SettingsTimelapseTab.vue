@@ -679,7 +679,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_x(newVal: number | string) {
-        if (newVal === '' || newVal < this.stepperXmin || newVal > this.stepperXmax) return
+        if (newVal === '' || Number(newVal) < this.stepperXmin || Number(newVal) > this.stepperXmax) return
 
         this.saveSettings({ park_custom_pos_x: Number(newVal) })
     }
@@ -697,7 +697,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_y(newVal: number | string) {
-        if (newVal === '' || newVal < this.stepperYmin || newVal > this.stepperYmax) return
+        if (newVal === '' || Number(newVal) < this.stepperYmin || Number(newVal) > this.stepperYmax) return
 
         this.saveSettings({ park_custom_pos_y: Number(newVal) })
     }
@@ -715,7 +715,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_dz(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ park_custom_pos_dz: Number(newVal) })
     }
@@ -725,7 +725,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_travel_speed(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ park_travel_speed: Number(newVal) })
     }
@@ -735,7 +735,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_retract_speed(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ park_retract_speed: Number(newVal) })
     }
@@ -745,7 +745,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_extrude_speed(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ park_extrude_speed: Number(newVal) })
     }
@@ -755,7 +755,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_retract_distance(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ park_retract_distance: Number(newVal) })
     }
@@ -765,7 +765,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_extrude_distance(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ park_extrude_distance: Number(newVal) })
     }
@@ -775,7 +775,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_time(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ park_time: Number(newVal) })
     }
@@ -793,7 +793,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set constant_rate_factor(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ constant_rate_factor: Number(newVal) })
     }
@@ -803,7 +803,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set output_framerate(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ output_framerate: Number(newVal) })
     }
@@ -837,7 +837,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set targetlength(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ targetlength: Number(newVal) })
     }
@@ -847,7 +847,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set variable_fps_min(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
         this.saveSettings({ variable_fps_min: Number(newVal) })
     }
@@ -857,7 +857,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set variable_fps_max(newVal: number | string) {
-        if (newVal === '' || newVal <= this.variable_fps_min) return
+        if (newVal === '' || Number(newVal) <= Number(this.variable_fps_min)) return
 
         this.saveSettings({ variable_fps_max: Number(newVal) })
     }
@@ -867,7 +867,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set duplicatelastframe(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
         this.saveSettings({ duplicatelastframe: Number(newVal) })
     }
@@ -888,7 +888,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set camera(newVal) {
-        this.saveSettings({ camera: newVal })
+        this.saveSettings({ camera: newVal ?? undefined })
     }
 
     get time_format_code() {

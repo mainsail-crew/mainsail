@@ -59,7 +59,9 @@
                 <v-divider class="my-2" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Port')">
                     <v-text-field
-                        v-model="form.port"
+                        v-model.number="form.port"
+                        type="number"
+                        hide-spin-buttons
                         :rules="[(v) => !!v || 'Port is required']"
                         hide-details="auto"
                         required

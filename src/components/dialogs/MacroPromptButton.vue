@@ -61,8 +61,7 @@ export default class MacroPromptButton extends Mixins(BaseMixin) {
     }
 
     sendCommand() {
-        this.$store.dispatch('server/addEvent', { message: this.command, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: this.command })
+        this.$store.dispatch('printer/sendGcode', this.command)
     }
 }
 </script>

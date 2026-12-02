@@ -45,8 +45,7 @@ const createStore = () =>
                 namespaced: true,
                 state: { print_stats: { filename: '' }, current_file: {} },
                 mutations: {
-                    clearCurrentFile: (state) => (state.current_file = {}),
-                    setData: (state, payload) => Object.assign(state, payload),
+                    setCurrentFile: (state, file) => (state.current_file = file),
                 },
             },
             server: {

@@ -359,6 +359,12 @@ export interface GcodeMetadata {
     layer_height?: number
     /** Height of the first layer in mm */
     first_layer_height?: number
+    /**
+     * Number of layers.
+     *
+     * Note: Not documented, but parsed by Moonraker for some slicers.
+     */
+    layer_count?: number
     /** Extruder temperature of the first layer in °C */
     first_layer_extr_temp?: number
     /** Bed temperature of the first layer in °C */

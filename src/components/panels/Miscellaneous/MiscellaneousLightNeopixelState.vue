@@ -5,6 +5,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { LedStatus } from '@/types/klipper/status'
 
 @Component
 export default class MiscellaneousLightNeopixelState extends Mixins(BaseMixin) {
@@ -12,10 +13,8 @@ export default class MiscellaneousLightNeopixelState extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly name: string
     @Prop({ type: Number, required: true }) declare readonly index: number
 
-    get printerObject() {
-        const printer = this.$store.state.printer ?? {}
-
-        return printer[`${this.type} ${this.name}`] ?? {}
+    get printerObject(): Partial<LedStatus> {
+        return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}
     }
 
     get colorData() {

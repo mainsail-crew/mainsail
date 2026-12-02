@@ -182,6 +182,7 @@ import type { SpoolmanSpool } from '@/types/spoolman'
 import { mdiSpeedometer, mdiRestart, mdiMinus, mdiPlus, mdiAdjust } from '@mdi/js'
 import { Debounce } from 'vue-debounce-decorator'
 import { VColorPickerColor } from '@/types/vuetify'
+import type { ExtruderSettings } from '@/types/klipper/settings'
 
 @Component
 export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, MmuMixin) {
@@ -204,8 +205,8 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
         this.useSpoolman = this.spoolId === null || this.spoolId > 0
     }
 
-    get extruderSettings() {
-        return this.$store.state.server.printer?.extruder ?? undefined
+    get extruderSettings(): ExtruderSettings | undefined {
+        return this.$store.state.printer.configfile?.settings?.extruder
     }
 
     get minExtruderTemp() {

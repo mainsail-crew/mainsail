@@ -59,11 +59,7 @@ export default class HeightmapRenameProfileDialog extends Mixins(BaseMixin) {
     ]
 
     calibrateMesh(): void {
-        const gcode = `BED_MESH_CALIBRATE PROFILE="${this.name}"`
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshCalibrate' })
-
+        this.$emit('calibrate', this.name)
         this.closeDialog()
     }
 

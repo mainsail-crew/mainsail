@@ -37,10 +37,11 @@ export default class SpoolmanToolsDropdownItem extends Mixins(BaseMixin) {
         }
     }
 
-    get spoolId() {
-        const object = this.$store.state.printer[this.objectName] ?? {}
+    /** The spool_id variable of a tool macro */
+    get spoolId(): number | null {
+        const object = this.$store.state.printer[this.objectName] as { spool_id?: number | null } | undefined
 
-        return object.spool_id ?? null
+        return object?.spool_id ?? null
     }
 
     get spool() {

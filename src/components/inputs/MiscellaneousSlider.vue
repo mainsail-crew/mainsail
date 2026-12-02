@@ -209,8 +209,7 @@ export default class MiscellaneousSlider extends Mixins(BaseMixin) {
             gcode = `SET_LED LED=${this.name} ${this.ledChannelName}=${newVal.toFixed(2)} SYNC=0 TRANSMIT=1`
 
         if (gcode !== '') {
-            this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-            this.$socket.emit('printer.gcode.script', { script: gcode })
+            this.$store.dispatch('printer/sendGcode', gcode)
         }
 
         this.startLockTimer()
@@ -227,8 +226,7 @@ export default class MiscellaneousSlider extends Mixins(BaseMixin) {
     switchOutputPin(): void {
         const newVal = this.value ? 0 : 1
         const gcode = `SET_PIN PIN=${this.name} VALUE=${(newVal * this.multi).toFixed(2)}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     decrement(): void {

@@ -64,6 +64,7 @@ import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { GuiMiscellaneousStateEntry, GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/types'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { SettingsRow },
@@ -101,14 +102,16 @@ export default class SettingsMiscellaneousTabLightGroupsForm extends Mixins(Base
         return this.$t('Settings.MiscellaneousTab.CreateGroup')
     }
 
-    get settings() {
-        if (!this.type || !this.name) return null
+    get settings(): Partial<LedSettings> {
+        if (!this.type || !this.name) return {}
 
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return this.$store.state.printer?.configfile?.settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
-    get chainCount() {
+    get chainCount(): number {
         return this.settings?.chain_count ?? 1
     }
 

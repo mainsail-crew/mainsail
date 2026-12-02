@@ -69,13 +69,13 @@ export const getters: GetterTree<GuiState, RootState> = {
         }
 
         // remove toolhead & machine-settings panel, if kinematics === none
-        const printerKinematics = rootGetters['printer/getKinematics']
+        const printerKinematics = rootGetters['printer/kinematics']
         if (printerKinematics === 'none') {
             allPanels = allPanels.filter((name) => !['toolhead-control', 'machine-settings'].includes(name))
         }
 
         // remove extruder panel, if printerExtruderCount < 1
-        const printerExtruders = rootGetters['printer/getExtruders']
+        const printerExtruders = rootGetters['printer/extruders']
         if (printerExtruders.length < 1) {
             allPanels = allPanels.filter((name) => name !== 'extruder-control')
         }

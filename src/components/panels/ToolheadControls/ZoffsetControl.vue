@@ -17,7 +17,7 @@
                         <div class="d-flex align-center">
                             <v-btn
                                 v-if="z_gcode_offset !== 0"
-                                :loading="loadings.includes('babySteppingClear')"
+                                :loading="loadingClearZOffset"
                                 text
                                 small
                                 plain
@@ -149,6 +149,7 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
     mdiLayersOutline = mdiLayersOutline
 
     saveOffsetDialog = false
+    loadingClearZOffset = false
 
     get offsetsZ() {
         return this.$store.state.gui.control.offsetsZ
@@ -164,36 +165,37 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
 
     sendBabyStepDown(offset: number): void {
         const gcode = `SET_GCODE_OFFSET Z_ADJUST=-${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepDown' })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     sendBabyStepUp(offset: number): void {
         const gcode = `SET_GCODE_OFFSET Z_ADJUST=+${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepUp' })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
-    clearZOffset(): void {
+    async clearZOffset(): Promise<void> {
         const gcode = 'SET_GCODE_OFFSET Z=0' + (this.homed_axis === 'xyz' ? ' MOVE=1' : '')
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babySteppingClear' })
+
+        this.loadingClearZOffset = true
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        this.loadingClearZOffset = false
     }
 
     saveZOffset(): void {
         let gcode = this.offsetZSaveOption
         if (gcode === null) gcode = this.autoSaveZOffsetOption
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
         this.saveOffsetDialog = true
     }
 
-    saveConfig(): void {
-        const gcode = 'SAVE_CONFIG'
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'topbarSaveConfig' })
+    async saveConfig(): Promise<void> {
         this.saveOffsetDialog = false
+
+        // the loading state is global, because it is shown at the save config button in the topbar
+        await this.$store.dispatch('socket/addLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('printer/sendGcode', 'SAVE_CONFIG')
+        await this.$store.dispatch('socket/removeLoading', { name: 'topbarSaveConfig' })
     }
 }
 </script>

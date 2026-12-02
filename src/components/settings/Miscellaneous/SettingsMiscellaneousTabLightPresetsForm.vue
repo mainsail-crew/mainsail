@@ -110,6 +110,7 @@ import { ColorPickerProps } from '@jaames/iro/dist/ColorPicker'
 import iro from '@jaames/iro'
 import { Debounce } from 'vue-debounce-decorator'
 import { IroColor } from '@irojs/iro-core'
+import type { LedSettings } from '@/types/klipper/settings'
 
 interface ColorData {
     red: number | null
@@ -147,11 +148,13 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
         return this.$t('Settings.MiscellaneousTab.CreatePreset')
     }
 
-    get settings() {
-        if (!this.type || !this.name) return null
+    get settings(): Partial<LedSettings> {
+        if (!this.type || !this.name) return {}
 
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return this.$store.state.printer?.configfile?.settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get colorOrder() {

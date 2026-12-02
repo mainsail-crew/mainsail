@@ -125,3 +125,9 @@ export const JSON_RPC_METHOD_NOT_FOUND = -32601
  * This is expected on a fresh installation to seed defaults. All other errors propagate.
  */
 export const NAMESPACE_NOT_FOUND = JSON_RPC_METHOD_NOT_FOUND
+
+/**
+ * Moonraker returns 503 for requests to Klipper, while Klippy isn't connected. Pending requests are also
+ * rejected with it, when Klippy disconnects.
+ */
+export const KLIPPY_UNAVAILABLE = 503

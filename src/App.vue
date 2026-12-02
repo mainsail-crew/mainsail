@@ -77,7 +77,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         return title
     }
 
-    get naviDrawer(): boolean {
+    get naviDrawer(): boolean | null {
         return this.$store.state.naviDrawer
     }
 
@@ -163,7 +163,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get print_percent(): number {
-        return Math.floor(this.$store.getters['printer/getPrintPercent'] * 100)
+        return Math.floor(this.$store.getters['printer/printPercent'] * 100)
     }
 
     get containerClasses() {

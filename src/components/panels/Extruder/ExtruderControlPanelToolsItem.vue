@@ -11,19 +11,27 @@ import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import { SpoolmanSpool } from '@/types/spoolman'
 
+/** Variables of a tool macro (e.g. `T0`), that are used by Mainsail */
+interface ToolMacroVariables {
+    active?: boolean
+    color?: string
+    colour?: string
+    spool_id?: number | null
+}
+
 @Component({
     components: {},
 })
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin) {
     @Prop({ type: String }) name!: string
 
-    get macro() {
+    get macro(): ToolMacroVariables | undefined {
         const objectName = Object.keys(this.$store.state.printer).find(
             (key) => key.toLowerCase() === `gcode_macro ${this.name?.toLowerCase()}`
         )
         if (!objectName) return undefined
 
-        return this.$store.state.printer[objectName] ?? {}
+        return (this.$store.state.printer[objectName] as ToolMacroVariables | undefined) ?? {}
     }
 
     get active() {
@@ -41,7 +49,7 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
         return color
     }
 
-    get spoolId() {
+    get spoolId(): number | null {
         return this.macro?.spool_id ?? null
     }
 

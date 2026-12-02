@@ -102,13 +102,16 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
 
         const entry: PrinterTempHistoryStateSourceEntry = { date: now }
         objects.forEach((name) => {
-            const printerObject: Record<string, unknown> | undefined = rootState.printer?.[name]
-            if (!printerObject) return
+            const printerObject = rootState.printer?.[name]
+            if (typeof printerObject !== 'object' || printerObject === null) return
 
             datasetTypes
                 .filter((type) => type in printerObject)
                 .forEach((type) => {
-                    entry[datasetKey(name, type)] = roundDatasetValue(type, printerObject[type])
+                    entry[datasetKey(name, type)] = roundDatasetValue(
+                        type,
+                        (printerObject as Record<string, unknown>)[type]
+                    )
                 })
         })
 

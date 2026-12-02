@@ -56,7 +56,7 @@ export const actions: ActionTree<GuiState, RootState> = {
 
         if ('remoteprinters' in values) {
             if (rootState.instancesDB === 'moonraker') {
-                dispatch('remoteprinters/init', values.remoteprinters?.printers ?? {})
+                await dispatch('remoteprinters/init', values.remoteprinters?.printers ?? {})
             }
             delete values.remoteprinters
         }

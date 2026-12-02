@@ -38,7 +38,7 @@ export default class MacrosPanel extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        const macros = this.$store.getters['printer/getMacros']
+        const macros = this.$store.getters['printer/macros']
 
         return macros.filter((macro: PrinterStateMacro) => !this.hiddenMacros.includes(macro.name.toLowerCase()))
     }
