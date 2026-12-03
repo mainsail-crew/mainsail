@@ -171,25 +171,21 @@ export const actions: ActionTree<ServerState, RootState> = {
             serverComponents.map(camelize).filter((name) => initableServerComponents.includes(name))
         )
         const total = pending.size
+        if (!total) return
+
         const updateProgress = (): void => {
             dispatch('socket/setInitializationProgress', Math.round(100 * (1 - pending.size / total)), { root: true })
             const [next] = pending
             if (next) dispatch('socket/setInitializationStepComponent', capitalize(next), { root: true })
         }
-        if (!total) return
         updateProgress()
-        let active = true
-        try {
-            await Promise.all(
-                Array.from(pending, async (component) => {
-                    await dispatch(component + '/init')
-                    pending.delete(component)
-                    if (active) updateProgress()
-                })
-            )
-        } finally {
-            active = false
-        }
+        await Promise.all(
+            Array.from(pending, async (component) => {
+                await dispatch(component + '/init')
+                pending.delete(component)
+                updateProgress()
+            })
+        )
     },
 
     async initGcodeStore({ commit, dispatch, rootGetters, rootState }): Promise<void> {
