@@ -166,17 +166,13 @@
         "IdentifyingClient": "Client identifizieren...",
         "InitComponents": {
             "Announcements": "Ankündigungen",
-            "Database": "Datenbanken",
             "GcodeStore": "G-Code Verlauf",
             "History": "Historie",
             "JobQueue": "Job-Warteschlange",
             "Power": "Stromgeräte",
-            "ProcStats": "Prozess-Statistiken",
             "Sensor": "Moonraker sensoren",
-            "ServerConfig": "Server-Konfiguration",
             "ServerInfo": "Server Informationen",
             "Spoolman": "Spoolman",
-            "SystemInfo": "System Informationen",
             "Timelapse": "Zeitraffer",
             "UpdateManager": "Update Manager"
         },
