@@ -149,7 +149,8 @@ export const getters: GetterTree<ServerState, RootState> = {
         for (const [name, stats] of Object.entries(state.network_stats)) {
             const details = state.system_info?.network?.[name]
             if (name === 'lo' || (!details && !name.startsWith('can'))) continue
-            interfaces[name] = { ...stats, details }
+            // the host panel checks the details with the "in" operator, so the key must not exist without a value
+            interfaces[name] = details ? { ...stats, details } : { ...stats }
         }
 
         return interfaces
