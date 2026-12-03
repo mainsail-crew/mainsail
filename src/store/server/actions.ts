@@ -283,13 +283,15 @@ export const actions: ActionTree<ServerState, RootState> = {
     },
 
     notifyProcStatUpdate({ commit }, payload: Partial<ProcStatUpdateNotification>): void {
-        const update: Partial<ServerState> = {}
-        if ('cpu_temp' in payload) update.cpu_temp = payload.cpu_temp
-        if ('moonraker_stats' in payload) update.moonraker_stats = payload.moonraker_stats
-        if ('network' in payload) update.network_stats = payload.network
-        if ('system_cpu_usage' in payload) update.system_cpu_usage = payload.system_cpu_usage
-        if ('websocket_connections' in payload) update.websocket_count = payload.websocket_connections
-        commit('setData', update)
+        const update: Partial<ServerState> = {
+            cpu_temp: payload.cpu_temp,
+            moonraker_stats: payload.moonraker_stats,
+            network_stats: payload.network,
+            system_cpu_usage: payload.system_cpu_usage,
+            websocket_count: payload.websocket_connections,
+        }
+        // a notification may omit values, these must not overwrite the previous ones
+        commit('setData', Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined)))
     },
 
     async notifyKlippyReady({ commit, dispatch }): Promise<void> {
