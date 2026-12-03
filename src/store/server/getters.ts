@@ -72,17 +72,14 @@ export const getters: GetterTree<ServerState, RootState> = {
     hostStats: (state, _getters, rootState, rootGetters): HostStats | null => {
         if (!state.system_info) return null
 
-        let version: null | string = null
-        if (rootState.printer?.software_version) {
-            version = rootState.printer?.software_version.split('-').slice(0, 4).join('-')
-        }
+        const { cpu_info, distribution, python } = state.system_info
+        const softwareVersion = rootState.printer?.software_version
+        const appName = rootState.printer?.app_name
+        let version = softwareVersion ? softwareVersion.split('-').slice(0, 4).join('-') : null
+        if (appName) version = appName + ' ' + version
 
-        if (rootState.printer?.app_name) {
-            version = rootState.printer?.app_name + ' ' + version
-        }
-
-        const pythonVersion = state.system_info.python?.version_string?.split(' ')[0] ?? null
-        const cpuCores = state.system_info.cpu_info?.cpu_count ?? 1
+        const pythonVersion = python?.version_string?.split(' ')[0] ?? null
+        const cpuCores = cpu_info?.cpu_count ?? 1
         const load = Math.round((rootState.printer?.system_stats?.sysload ?? 0) * 100) / 100
         const loadPercent = Math.round((load / cpuCores) * 100)
 
@@ -93,7 +90,7 @@ export const getters: GetterTree<ServerState, RootState> = {
         let memoryFormat: null | string = null
         let memUsage: null | number = null
         const memAvail = (rootState.printer?.system_stats?.memavail ?? 0) * 1024
-        const memTotal = (state.system_info?.cpu_info?.total_memory ?? 0) * 1024
+        const memTotal = (cpu_info?.total_memory ?? 0) * 1024
 
         if (memAvail > 0 && memTotal > 0) {
             memoryFormat = formatFilesize(memTotal - memAvail) + ' / ' + formatFilesize(memTotal)
@@ -116,15 +113,15 @@ export const getters: GetterTree<ServerState, RootState> = {
         }
 
         return {
-            cpuName: state.system_info?.cpu_info?.processor ?? null,
-            cpuDesc: state.system_info?.cpu_info?.cpu_desc ?? null,
-            bits: state.system_info?.cpu_info?.bits ?? null,
+            cpuName: cpu_info?.processor ?? null,
+            cpuDesc: cpu_info?.cpu_desc ?? null,
+            bits: cpu_info?.bits ?? null,
             version,
             pythonVersion,
-            os: state.system_info?.distribution?.name ?? null,
-            release_info: state.system_info?.distribution?.release_info ?? null,
+            os: distribution?.name ?? null,
+            release_info: distribution?.release_info ?? null,
             load,
-            loadPercent: loadPercent < 100 ? loadPercent : 100,
+            loadPercent: Math.min(loadPercent, 100),
             loadProgressColor,
             memoryFormat,
             memUsed: formatFilesize(memTotal - memAvail),
@@ -137,11 +134,8 @@ export const getters: GetterTree<ServerState, RootState> = {
     },
 
     cpuUsage: (state): number | null => {
-        if ('cpu' in state.system_cpu_usage) {
-            return Math.round(state.system_cpu_usage.cpu)
-        }
-
-        return null
+        const cpu = state.system_cpu_usage.cpu
+        return cpu === undefined ? null : Math.round(cpu)
     },
 
     networkInterfaces: (state): Record<string, ServerStateNetworkInterface> => {
@@ -156,12 +150,11 @@ export const getters: GetterTree<ServerState, RootState> = {
         return interfaces
     },
 
-    throttledStateFlags: (state): string[] => {
-        return state.throttled_state.flags
+    throttledStateFlags: (state): string[] =>
+        state.throttled_state.flags
             .filter((flag) => flag !== '?')
             .map((flag) => {
-                flag = flag.replace(/ /g, '').replace(/-/g, '')
+                flag = flag.replace(/[ -]/g, '')
                 return flag.charAt(0).toUpperCase() + flag.slice(1)
-            })
-    },
+            }),
 }
