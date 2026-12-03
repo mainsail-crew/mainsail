@@ -8,7 +8,7 @@ import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
 import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
-import type { GcodeResponseNotification, GcodeStoreEntry } from '@/types/moonraker/ServerRPC'
+import type { GcodeResponseNotification } from '@/types/moonraker/ServerRPC'
 import type {
     CpuThrottledNotification,
     ProcStatUpdateNotification,
@@ -30,9 +30,12 @@ interface KlippyPolling {
 /** The running Klippy polling. A check that finishes after its polling was stopped or replaced is ignored */
 let klippyPolling: KlippyPolling | null = null
 
-type RawGcodeEvent = Pick<GcodeStoreEntry, 'message'> & { type: string; time?: number }
-type ConsoleEventPayload =
-    string | ({ type?: string } & ({ message: string } | { result: string } | { error: { message: string } }))
+interface RawGcodeEvent {
+    message: string
+    type: string
+    time?: number
+}
+type ConsoleEventPayload = string | { message: string; type?: string }
 
 function formatGcodeEvent(event: RawGcodeEvent): ServerStateEvent {
     let type = event.type
@@ -382,17 +385,7 @@ export const actions: ActionTree<ServerState, RootState> = {
     },
 
     addEvent({ commit, rootGetters }, payload: ConsoleEventPayload): void {
-        const type = typeof payload === 'string' ? 'response' : (payload.type ?? 'response')
-        let message: string
-        if (typeof payload === 'string') {
-            message = payload
-        } else if ('message' in payload) {
-            message = payload.message
-        } else if ('result' in payload) {
-            message = payload.result
-        } else if ('error' in payload) {
-            message = payload.error.message
-        } else return
+        const { message, type = 'response' } = typeof payload === 'string' ? { message: payload } : payload
 
         const filters = rootGetters['gui/console/getConsolefilterRules'] as string[]
         const isFiltered = filters.some((filter) => {
