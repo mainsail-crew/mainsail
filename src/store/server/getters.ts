@@ -1,28 +1,8 @@
 import { GetterTree } from 'vuex'
-import { ServerState, ServerStateEvent, ServerStateNetworkInterface } from '@/store/server/types'
+import { ServerState, ServerStateEvent, ServerStateHostStats, ServerStateNetworkInterface } from '@/store/server/types'
 import { formatConsoleMessage, formatFilesize } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import type { PrinterStateTempSensorReading } from '@/store/printer/types'
-
-interface HostStats {
-    cpuName: string | null
-    cpuDesc: string | null
-    bits: string | null
-    version: string | null
-    pythonVersion: string | null
-    os: string | null
-    release_info: Record<string, string> | null
-    load: number
-    loadPercent: number
-    loadProgressColor: string
-    memoryFormat: string | null
-    memUsed: string
-    memAvail: string
-    memTotal: string
-    memUsage: null | number
-    memUsageColor: string
-    tempSensor: PrinterStateTempSensorReading | null
-}
 
 export const getters: GetterTree<ServerState, RootState> = {
     getConsoleEvents:
@@ -69,7 +49,7 @@ export const getters: GetterTree<ServerState, RootState> = {
             return fallback
         },
 
-    hostStats: (state, _getters, rootState, rootGetters): HostStats | null => {
+    hostStats: (state, _getters, rootState, rootGetters): ServerStateHostStats | null => {
         if (!state.system_info) return null
 
         const { cpu_info, distribution, python } = state.system_info
