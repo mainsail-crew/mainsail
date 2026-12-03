@@ -35,7 +35,7 @@ export const getDefaultState = (): ServerState => {
         },
         system_info: null,
         system_boot_at: null,
-        cpu_temp: 0,
+        cpu_temp: null,
         moonraker_stats: null,
         throttled_state: {
             bits: 0,
@@ -44,6 +44,8 @@ export const getDefaultState = (): ServerState => {
         network_stats: {},
         system_cpu_usage: {},
         dbNamespaces: [],
+        api_version: [0, 0, 0],
+        api_version_string: '',
         websocket_count: 0,
         moonraker_version: '',
         console_cleared_this_session: false,

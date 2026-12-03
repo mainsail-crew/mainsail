@@ -79,7 +79,7 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
 
     getNotificationsFlags: (_state, getters, rootState, rootGetters) => {
         // get all current flags
-        let flags = rootGetters['server/getThrottledStateFlags'] as string[]
+        let flags = rootGetters['server/throttledStateFlags'] as string[]
         if (flags.length === 0) return []
 
         const date = rootState.server?.system_boot_at ?? new Date()

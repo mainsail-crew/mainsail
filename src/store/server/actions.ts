@@ -3,12 +3,12 @@ import { v4 as uuidv4 } from 'uuid'
 import router from '@/plugins/router'
 import { ActionTree } from 'vuex'
 import { ServerState, ServerStateEvent } from '@/store/server/types'
-import { camelize, capitalize, convertName, formatConsoleMessage } from '@/plugins/helpers'
+import { camelize, capitalize, formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
 import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
-import type { JsonRpcError } from '@/types/moonraker'
+import type { ProcStatUpdateNotification } from '@/types/moonraker/MachineRPC'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
 const LOG_PREFIX = '[Server]'
@@ -30,6 +30,7 @@ interface RawGcodeEvent {
     type: string
     time?: number
 }
+type ConsoleEventPayload = string | { message: string; type?: string }
 
 function formatGcodeEvent(event: RawGcodeEvent): ServerStateEvent {
     let type = event.type
@@ -51,7 +52,7 @@ function formatGcodeEvent(event: RawGcodeEvent): ServerStateEvent {
 }
 
 export const actions: ActionTree<ServerState, RootState> = {
-    reset({ commit, dispatch }) {
+    reset({ commit, dispatch }): void {
         dispatch('stopKlippyPolling')
 
         commit('reset')
@@ -65,7 +66,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('updateManager/reset')
     },
 
-    async init({ dispatch }) {
+    async init({ state, dispatch }): Promise<void> {
         logDebug('init')
 
         // The new Moonraker connection has no printer subscription from the previous one.
@@ -74,21 +75,13 @@ export const actions: ActionTree<ServerState, RootState> = {
 
         try {
             await dispatch('initIdentifyClient')
-            const { components, registeredDirectories } = (await dispatch('initServerInfo')) as {
-                components: string[]
-                registeredDirectories: string[]
-            }
-            await dispatch('initServerConfig')
-            await dispatch('initSystemInfo')
-            await dispatch('initProcStats')
-            await dispatch('initDatabases')
-
-            await dispatch('files/init', registeredDirectories, { root: true })
-
+            await dispatch('initServerData')
+            // GUI defaults may come from the theme directory loaded by files/init.
+            await dispatch('files/init', state.registered_directories, { root: true })
             await dispatch('gui/init', null, { root: true })
 
-            await dispatch('initServerComponents', components)
             await dispatch('initGcodeStore')
+            await dispatch('initServerComponents', state.components)
             await dispatch('initKlippyConnection')
 
             dispatch('socket/setInitializationStep', null, { root: true })
@@ -101,8 +94,8 @@ export const actions: ActionTree<ServerState, RootState> = {
      * Shows a failed init in the connection dialog, where the user can restart it. This is the end of all
      * init errors, that can't propagate any further (server init, notifications, timers).
      */
-    initFailed({ dispatch, rootState }, error: unknown) {
-        const message = (error as JsonRpcError).message || 'Unknown error'
+    initFailed({ dispatch, rootState }, error: unknown): void {
+        const message = (error instanceof Error || isJsonRpcError(error) ? error.message : '') || 'Unknown error'
         if (message === 'Unauthorized') {
             dispatch('socket/setConnectionFailed', message, { root: true })
             return
@@ -115,7 +108,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('socket/setInitializationError', message, { root: true })
     },
 
-    async initIdentifyClient({ commit, dispatch, rootState }) {
+    async initIdentifyClient({ commit, dispatch, rootState }): Promise<void> {
         dispatch('socket/setInitializationStep', i18n.t('ConnectionDialog.IdentifyingClient').toString(), {
             root: true,
         })
@@ -126,74 +119,76 @@ export const actions: ActionTree<ServerState, RootState> = {
             type: 'web',
             url: 'https://github.com/mainsail-crew/mainsail',
         })
-        commit('setConnectionId', connection.connection_id)
+        commit('setData', connection)
     },
 
-    async initServerInfo({ commit, dispatch }) {
+    async initServerData({ dispatch }): Promise<void> {
         dispatch('socket/setInitializationStepComponent', 'ServerInfo', { root: true })
-
-        const serverInfo = await Vue.$socket.emitAndWait('server.info')
-        commit('setData', serverInfo)
-
-        return {
-            components: serverInfo.components ?? [],
-            registeredDirectories: serverInfo.registered_directories ?? [],
-        }
+        // Apply each snapshot as it arrives: a slow sibling must not overwrite newer live notifications.
+        await Promise.all([
+            dispatch('initServerInfo'),
+            dispatch('initServerConfig'),
+            dispatch('initSystemInfo'),
+            dispatch('initProcStats'),
+            dispatch('initDatabases'),
+        ])
     },
 
-    async initServerConfig({ commit, dispatch }) {
-        dispatch('socket/setInitializationStepComponent', 'ServerConfig', { root: true })
-
-        const serverConfig = await Vue.$socket.emitAndWait('server.config')
-        commit('setData', { config: serverConfig })
+    async initServerInfo({ commit }): Promise<void> {
+        const info = await Vue.$socket.emitAndWait('server.info')
+        commit('setData', { ...info, failed_init_components: [] } satisfies Partial<ServerState>)
     },
 
-    async initSystemInfo({ commit, dispatch }) {
-        dispatch('socket/setInitializationStepComponent', 'SystemInfo', { root: true })
-
-        const systemInfo = await Vue.$socket.emitAndWait('machine.system_info')
-        commit('setData', { system_info: systemInfo.system_info })
+    async initServerConfig({ commit }): Promise<void> {
+        const config = await Vue.$socket.emitAndWait('server.config')
+        commit('setData', { config })
     },
 
-    async initProcStats({ commit, dispatch }) {
-        dispatch('socket/setInitializationStepComponent', 'ProcStats', { root: true })
-
-        const procStats = await Vue.$socket.emitAndWait('machine.proc_stats')
-
-        commit('setThrottledState', procStats.throttled_state)
-        if (procStats.system_uptime) {
-            const system_boot_at = new Date(Date.now() - procStats.system_uptime * 1000)
-            commit('setData', { system_boot_at })
-        }
+    async initSystemInfo({ commit }): Promise<void> {
+        const { system_info } = await Vue.$socket.emitAndWait('machine.system_info')
+        commit('setData', { system_info })
     },
 
-    async initDatabases({ commit, dispatch }) {
-        dispatch('socket/setInitializationStepComponent', 'Database', { root: true })
-
-        const dbList = await Vue.$socket.emitAndWait('server.database.list')
-        commit('setData', { dbNamespaces: dbList.namespaces })
+    async initProcStats({ commit }): Promise<void> {
+        const stats = await Vue.$socket.emitAndWait('machine.proc_stats')
+        commit('setThrottledState', stats.throttled_state)
+        commit('setData', {
+            cpu_temp: stats.cpu_temp,
+            system_boot_at: new Date(Date.now() - stats.system_uptime * 1000),
+            system_cpu_usage: stats.system_cpu_usage,
+            network_stats: stats.network,
+            moonraker_stats: stats.moonraker_stats.at(-1) ?? null,
+        } satisfies Partial<ServerState>)
     },
 
-    async initServerComponents({ dispatch }, serverComponents: string[]) {
-        const componentsToInit = serverComponents.filter((component: string) =>
-            initableServerComponents.includes(camelize(component))
+    async initDatabases({ commit }): Promise<void> {
+        const { namespaces } = await Vue.$socket.emitAndWait('server.database.list')
+        commit('setData', { dbNamespaces: namespaces })
+    },
+
+    async initServerComponents({ dispatch }, serverComponents: string[]): Promise<void> {
+        const pending = new Set(
+            serverComponents.map(camelize).filter((name) => initableServerComponents.includes(name))
         )
-        const totalComponents = componentsToInit.length
-        if (totalComponents === 0) return
+        const total = pending.size
+        if (!total) return
 
-        for (let i = 0; i < totalComponents; i++) {
-            const component = componentsToInit[i]
-            logDebug('init component:', convertName(component))
-
-            const progress = Math.round((i / totalComponents) * 100)
-            dispatch('socket/setInitializationProgress', progress, { root: true })
-            dispatch('socket/setInitializationStepComponent', capitalize(camelize(component)), { root: true })
-
-            await dispatch('server/' + camelize(component) + '/init', {}, { root: true })
+        const updateProgress = (): void => {
+            dispatch('socket/setInitializationProgress', Math.round(100 * (1 - pending.size / total)), { root: true })
+            const [next] = pending
+            if (next) dispatch('socket/setInitializationStepComponent', capitalize(next), { root: true })
         }
+        updateProgress()
+        await Promise.all(
+            Array.from(pending, async (component) => {
+                await dispatch(component + '/init')
+                pending.delete(component)
+                updateProgress()
+            })
+        )
     },
 
-    async initGcodeStore({ commit, dispatch, rootGetters, rootState }) {
+    async initGcodeStore({ commit, dispatch, rootGetters, rootState }): Promise<void> {
         dispatch('socket/setInitializationStepComponent', 'GcodeStore', { root: true })
 
         commit('clearGcodeStore')
@@ -212,7 +207,7 @@ export const actions: ActionTree<ServerState, RootState> = {
             })
             .filter((r): r is RegExp => r !== null)
 
-        let events = gcode_store.filter((event: RawGcodeEvent) => {
+        let events = gcode_store.filter((event) => {
             if (cleared_since && event.time && event.time * 1000 < cleared_since) return false
             return !regexFilters.some((regex) => regex.test(event.message))
         })
@@ -224,7 +219,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         commit('setGcodeStore', events.map(formatGcodeEvent))
     },
 
-    async initKlippyConnection({ dispatch }) {
+    async initKlippyConnection({ dispatch }): Promise<void> {
         dispatch('socket/setInitializationStep', i18n.t('ConnectionDialog.CheckingKlipper').toString(), {
             root: true,
         })
@@ -287,14 +282,19 @@ export const actions: ActionTree<ServerState, RootState> = {
         }
     },
 
-    updateProcStats({ commit }, payload) {
-        if ('cpu_temp' in payload) commit('setCpuTemp', payload.cpu_temp)
-        if ('moonraker_stats' in payload) commit('setMoonrakerStats', payload.moonraker_stats)
-        if ('network' in payload) commit('setNetworkStats', payload.network)
-        if ('system_cpu_usage' in payload) commit('setCpuStats', payload.system_cpu_usage)
+    notifyProcStatUpdate({ commit }, payload: Partial<ProcStatUpdateNotification>): void {
+        const update: Partial<ServerState> = {
+            cpu_temp: payload.cpu_temp,
+            moonraker_stats: payload.moonraker_stats,
+            network_stats: payload.network,
+            system_cpu_usage: payload.system_cpu_usage,
+            websocket_count: payload.websocket_connections,
+        }
+        // a notification may omit values, these must not overwrite the previous ones
+        commit('setData', Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined)))
     },
 
-    async setKlippyReady({ commit, dispatch }) {
+    async notifyKlippyReady({ commit, dispatch }): Promise<void> {
         dispatch('stopKlippyPolling')
         commit('setKlippyConnected')
 
@@ -312,14 +312,14 @@ export const actions: ActionTree<ServerState, RootState> = {
         }
     },
 
-    setKlippyDisconnected({ commit, dispatch }) {
+    notifyKlippyDisconnected({ commit, dispatch }): void {
         commit('setKlippyDisconnected')
         dispatch('printer/invalidateInit', null, { root: true })
         dispatch('stopKlippyPolling')
         dispatch('startKlippyPolling')
     },
 
-    setKlippyShutdown({ commit, dispatch }) {
+    notifyKlippyShutdown({ commit, dispatch }): void {
         commit('setKlippyShutdown')
         dispatch('startKlippyPolling')
     },
@@ -328,7 +328,7 @@ export const actions: ActionTree<ServerState, RootState> = {
      * Checks the Klippy state every second and inits the printer as soon as Klippy is ready. The polling ends
      * when Klippy is ready, when it is stopped or when a check fails. Resolves after the first check.
      */
-    async startKlippyPolling({ dispatch }) {
+    async startKlippyPolling({ dispatch }): Promise<void> {
         if (klippyPolling) return
 
         const polling: KlippyPolling = { timer: null }
@@ -364,29 +364,13 @@ export const actions: ActionTree<ServerState, RootState> = {
         await poll()
     },
 
-    stopKlippyPolling() {
+    stopKlippyPolling(): void {
         if (klippyPolling && klippyPolling.timer !== null) clearTimeout(klippyPolling.timer)
         klippyPolling = null
     },
 
-    addRootDirectory({ commit, state }, data) {
-        if (state.registered_directories.includes(data.item.root)) return
-
-        commit('addRootDirectory', { name: data.item.root })
-    },
-
-    addEvent({ commit, rootGetters }, payload) {
-        const type = typeof payload === 'object' && 'type' in payload ? payload.type : 'response'
-        let message: string
-        if (typeof payload === 'string') {
-            message = payload
-        } else if ('message' in payload) {
-            message = payload.message
-        } else if ('result' in payload) {
-            message = payload.result
-        } else if ('error' in payload) {
-            message = payload.error.message
-        } else return
+    addEvent({ commit, rootGetters }, payload: ConsoleEventPayload): void {
+        const { message, type = 'response' } = typeof payload === 'string' ? { message: payload } : payload
 
         const filters = rootGetters['gui/console/getConsolefilterRules'] as string[]
         const isFiltered = filters.some((filter) => {
@@ -407,17 +391,12 @@ export const actions: ActionTree<ServerState, RootState> = {
         if (isErrorMessage && !isOnConsolePage) Vue.$toast.error(event.formatMessage)
     },
 
-    clearGcodeStore({ commit }) {
-        commit('setConsoleClearedThisSession')
+    clearGcodeStore({ commit }): void {
+        commit('setData', { console_cleared_this_session: true })
         commit('clearGcodeStore')
     },
 
-    serviceStateChanged({ commit }, payload) {
-        commit('updateServiceState', payload)
-    },
-
-    addFailedInitComponent({ commit }, payload) {
-        commit('removeComponent', payload)
+    addFailedInitComponent({ commit }, payload: string): void {
         commit('addFailedInitComponent', payload)
     },
 }
