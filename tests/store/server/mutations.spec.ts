@@ -7,18 +7,18 @@ vi.mock('@/plugins/i18n', () => ({ default: {} }))
 vi.mock('@/plugins/router', () => ({ default: {} }))
 
 describe('server/mutations', () => {
-    it('replaces autocomplete with the submitted command without mutating old events', () => {
+    it('replaces autocomplete with the submitted command and limits the history', () => {
         const state = getDefaultState()
-        const previous = [{ id: '1', date: new Date(), message: 'G2', formatMessage: 'G2', type: 'autocomplete' }]
-        state.events = previous
-        const command = { ...previous[0], id: '2', type: 'command' }
+        const autocomplete = { id: '1', date: new Date(), message: 'G2', formatMessage: 'G2', type: 'autocomplete' }
+        const command = { ...autocomplete, id: '2', type: 'command' }
+        state.events = [autocomplete]
         mutations.addEvent(state, command)
         expect(state.events).toEqual([command])
-        expect(previous[0].type).toBe('autocomplete')
+
         state.events = Array(maxEventHistory).fill(command)
-        mutations.addEvent(state, previous[0])
+        mutations.addEvent(state, autocomplete)
         expect(state.events).toHaveLength(maxEventHistory)
-        expect(state.events.at(-1)).toEqual(previous[0])
+        expect(state.events.at(-1)).toEqual(autocomplete)
     })
 
     it('moves an unavailable component to the failure list only once', () => {

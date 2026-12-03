@@ -45,10 +45,13 @@ export const mutations: MutationTree<ServerState> = {
     },
 
     addEvent(state, event: ServerStateEvent): void {
-        const replacesAutocomplete =
-            ['command', 'autocomplete'].includes(event.type) && state.events.at(-1)?.type === 'autocomplete'
-        const events = replacesAutocomplete ? state.events.slice(0, -1) : state.events
-        state.events = [...events, event].slice(-maxEventHistory)
+        // a new autocomplete list or the chosen command replaces the shown autocomplete list
+        if (['command', 'autocomplete'].includes(event.type) && state.events.at(-1)?.type === 'autocomplete') {
+            state.events.pop()
+        }
+
+        state.events.push(event)
+        if (state.events.length > maxEventHistory) state.events.splice(0, state.events.length - maxEventHistory)
     },
 
     setThrottledState(state, payload: CpuThrottledNotification | null): void {
