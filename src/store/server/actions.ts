@@ -8,12 +8,7 @@ import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
 import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
-import type { GcodeResponseNotification } from '@/types/moonraker/ServerRPC'
-import type {
-    CpuThrottledNotification,
-    ProcStatUpdateNotification,
-    ServiceStateChangedNotification,
-} from '@/types/moonraker/MachineRPC'
+import type { ProcStatUpdateNotification } from '@/types/moonraker/MachineRPC'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
 const LOG_PREFIX = '[Server]'
@@ -301,14 +296,6 @@ export const actions: ActionTree<ServerState, RootState> = {
         commit('setData', update)
     },
 
-    notifyCpuThrottled({ commit }, payload: CpuThrottledNotification): void {
-        commit('setThrottledState', payload)
-    },
-
-    async notifyGcodeResponse({ dispatch }, message: GcodeResponseNotification): Promise<void> {
-        await dispatch('addEvent', message)
-    },
-
     async notifyKlippyReady({ commit, dispatch }): Promise<void> {
         dispatch('stopKlippyPolling')
         commit('setKlippyConnected')
@@ -409,10 +396,6 @@ export const actions: ActionTree<ServerState, RootState> = {
     clearGcodeStore({ commit }): void {
         commit('setData', { console_cleared_this_session: true })
         commit('clearGcodeStore')
-    },
-
-    notifyServiceStateChanged({ commit }, payload: ServiceStateChangedNotification): void {
-        commit('updateServiceState', payload)
     },
 
     addFailedInitComponent({ commit }, payload: string): void {

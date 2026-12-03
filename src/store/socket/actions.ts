@@ -36,14 +36,14 @@ export const actions: ActionTree<SocketState, RootState> = {
         commit('setDisconnected')
     },
 
-    onMessage({ dispatch }, payload) {
+    onMessage({ commit, dispatch }, payload) {
         switch (payload.method) {
             case 'notify_status_update':
                 dispatch('printer/notifyStatusUpdate', payload.params[0], { root: true })
                 break
 
             case 'notify_gcode_response':
-                dispatch('server/notifyGcodeResponse', payload.params[0], { root: true })
+                dispatch('server/addEvent', payload.params[0], { root: true })
                 break
 
             case 'notify_klippy_ready':
@@ -63,7 +63,7 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_cpu_throttled':
-                dispatch('server/notifyCpuThrottled', payload.params[0], { root: true })
+                commit('server/setThrottledState', payload.params[0], { root: true })
                 break
 
             case 'notify_filelist_changed':
@@ -87,7 +87,7 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_service_state_changed':
-                dispatch('server/notifyServiceStateChanged', payload.params[0], { root: true })
+                commit('server/updateServiceState', payload.params[0], { root: true })
                 break
 
             case 'notify_timelapse_event':

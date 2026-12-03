@@ -156,6 +156,3 @@ export type TemperatureStore = Record<string, TemperatureStoreEntry>
 
 /** Server status and capabilities returned by server.info. */
 export type ServerInfo = Awaited<ReturnType<ServerRPC['server.info']>>
-
-/** Console message from notify_gcode_response. */
-export type GcodeResponseNotification = string
