@@ -11,11 +11,6 @@ Vue.use(Vuex)
 const createStore = () => new Store({ modules: { server: { namespaced: true, state: getDefaultState, getters } } })
 
 describe('server/getters', () => {
-    it('returns null before host information arrives', () => {
-        const store = createStore()
-        expect(store.getters['server/hostStats']).toBeNull()
-    })
-
     it('returns a fallback for missing config sections and values', () => {
         const store = createStore()
         expect(store.getters['server/getConfigSection']('missing')).toBeNull()

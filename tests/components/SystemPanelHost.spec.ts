@@ -12,13 +12,20 @@ Vue.use(Vuex)
 
 // the build type check resolves .vue files with a generic shim, so the used members are typed here
 interface SystemPanelHostInstance {
+    hostStats: Record<string, unknown> | null
+    cpuName: string | null
     cpuUsage: number | null
     networkInterfaces: Record<string, { details?: unknown }>
     $destroy(): void
 }
 
-const createPanel = (server: ServerState) => {
-    const store = new Store({ modules: { server: { namespaced: true, state: server } } })
+const createPanel = (server: ServerState, printer: Record<string, unknown> = {}) => {
+    const store = new Store({
+        modules: {
+            server: { namespaced: true, state: server },
+            printer: { namespaced: true, state: printer, getters: { hostTempSensor: () => null } },
+        },
+    })
     return new SystemPanelHost({ store }) as unknown as SystemPanelHostInstance
 }
 
@@ -35,6 +42,36 @@ const stats = {
 }
 
 describe('SystemPanelHost', () => {
+    it('builds the host stats from the system info, the Klipper stats and the CPU temperature', () => {
+        const server = getDefaultState()
+        const panel = createPanel(server, {
+            app_name: 'Klipper',
+            software_version: 'v0.12.0-123-gabcdef-dirty-extra',
+            system_stats: { sysload: 3.456, memavail: 256 },
+        })
+        expect(panel.hostStats).toBeNull()
+
+        server.cpu_temp = 51.4
+        server.system_info = {
+            cpu_info: { processor: 'aarch64', bits: '64bit', cpu_count: 4, total_memory: 1024 },
+            distribution: { name: 'Debian' },
+        } as unknown as ServerState['system_info']
+
+        expect(panel.hostStats).toMatchObject({
+            version: 'Klipper v0.12.0-123-gabcdef-dirty',
+            os: 'Debian',
+            load: 3.46,
+            loadPercent: 87,
+            loadProgressColor: 'warning',
+            memoryFormat: '768.0 kB / 1024.0 kB',
+            memUsage: 75,
+            memUsageColor: 'primary',
+            tempSensor: { temperature: '51', measured_min_temp: null, measured_max_temp: null },
+        })
+        expect(panel.cpuName).toBe('aarch64, 64bit')
+        panel.$destroy()
+    })
+
     it('rounds the CPU usage and returns null before the first reading', () => {
         const server = getDefaultState()
         const panel = createPanel(server)

@@ -1,8 +1,7 @@
 import { GetterTree } from 'vuex'
-import { ServerState, ServerStateEvent, ServerStateHostStats } from '@/store/server/types'
-import { formatConsoleMessage, formatFilesize } from '@/plugins/helpers'
+import { ServerState, ServerStateEvent } from '@/store/server/types'
+import { formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
-import type { PrinterStateTempSensorReading } from '@/store/printer/types'
 
 export const getters: GetterTree<ServerState, RootState> = {
     getConsoleEvents:
@@ -48,70 +47,6 @@ export const getters: GetterTree<ServerState, RootState> = {
             if (sectionData !== null && attribute in sectionData) return sectionData[attribute] as T
             return fallback
         },
-
-    hostStats: (state, _getters, rootState, rootGetters): ServerStateHostStats | null => {
-        if (!state.system_info) return null
-
-        const { cpu_info, distribution, python } = state.system_info
-        const softwareVersion = rootState.printer?.software_version
-        const appName = rootState.printer?.app_name
-        let version = softwareVersion ? softwareVersion.split('-').slice(0, 4).join('-') : null
-        if (appName) version = appName + ' ' + version
-
-        const pythonVersion = python?.version_string?.split(' ')[0] ?? null
-        const cpuCores = cpu_info?.cpu_count ?? 1
-        const load = Math.round((rootState.printer?.system_stats?.sysload ?? 0) * 100) / 100
-        const loadPercent = Math.round((load / cpuCores) * 100)
-
-        let loadProgressColor = 'primary'
-        if (loadPercent > 95) loadProgressColor = 'error'
-        else if (loadPercent > 80) loadProgressColor = 'warning'
-
-        let memoryFormat: null | string = null
-        let memUsage: null | number = null
-        const memAvail = (rootState.printer?.system_stats?.memavail ?? 0) * 1024
-        const memTotal = (cpu_info?.total_memory ?? 0) * 1024
-
-        if (memAvail > 0 && memTotal > 0) {
-            memoryFormat = formatFilesize(memTotal - memAvail) + ' / ' + formatFilesize(memTotal)
-            memUsage = Math.round(((memTotal - memAvail) / memTotal) * 100)
-        } else if (memTotal) {
-            memoryFormat = formatFilesize(memTotal)
-        }
-
-        let memUsageColor = 'primary'
-        if (memUsage && memUsage > 95) memUsageColor = 'error'
-        else if (memUsage && memUsage > 80) memUsageColor = 'warning'
-
-        let tempSensor: PrinterStateTempSensorReading | null = rootGetters['printer/hostTempSensor']
-        if (tempSensor === null && typeof state.cpu_temp === 'number') {
-            tempSensor = {
-                temperature: state.cpu_temp.toFixed(0),
-                measured_min_temp: null,
-                measured_max_temp: null,
-            }
-        }
-
-        return {
-            cpuName: cpu_info?.processor ?? null,
-            cpuDesc: cpu_info?.cpu_desc ?? null,
-            bits: cpu_info?.bits ?? null,
-            version,
-            pythonVersion,
-            os: distribution?.name ?? null,
-            release_info: distribution?.release_info ?? null,
-            load,
-            loadPercent: Math.min(loadPercent, 100),
-            loadProgressColor,
-            memoryFormat,
-            memUsed: formatFilesize(memTotal - memAvail),
-            memAvail: formatFilesize(memAvail),
-            memTotal: formatFilesize(memTotal),
-            memUsage,
-            memUsageColor,
-            tempSensor,
-        }
-    },
 
     throttledStateFlags: (state): string[] =>
         state.throttled_state.flags
