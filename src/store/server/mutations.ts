@@ -1,125 +1,76 @@
-import Vue from 'vue'
-import { getDefaultState } from './index'
 import { MutationTree } from 'vuex'
-import { ServerState, ServerStateEvent } from '@/store/server/types'
+import { getDefaultState } from './index'
+import type { ServerState, ServerStateEvent } from './types'
+import type { CpuThrottledNotification, ServiceStateChangedNotification } from '@/types/moonraker/MachineRPC'
 import { maxEventHistory } from '@/store/variables'
-import { setDataDeep } from '@/plugins/helpers'
 
 export const mutations: MutationTree<ServerState> = {
-    reset(state) {
+    reset(state): void {
         Object.assign(state, getDefaultState())
     },
 
-    setKlippyConnected(state) {
-        Vue.set(state, 'klippy_connected', true)
+    setData(state, payload: Partial<ServerState>): void {
+        Object.assign(state, payload)
     },
 
-    setKlippyState(state, payload) {
-        Vue.set(state, 'klippy_state', payload)
+    setKlippyConnected(state): void {
+        state.klippy_connected = true
     },
 
-    setKlippyMessage(state, payload) {
-        Vue.set(state, 'klippy_message', payload)
+    setKlippyState(state, payload: ServerState['klippy_state']): void {
+        state.klippy_state = payload
     },
 
-    setKlippyDisconnected(state) {
-        Vue.set(state, 'klippy_connected', false)
-        Vue.set(state, 'klippy_state', 'disconnected')
-        Vue.set(state, 'klippy_message', 'Disconnected...')
+    setKlippyMessage(state, payload: string): void {
+        state.klippy_message = payload
     },
 
-    setKlippyShutdown(state) {
-        Vue.set(state, 'klippy_state', 'shutdown')
-        Vue.set(state, 'klippy_message', 'Shutdown...')
+    setKlippyDisconnected(state): void {
+        state.klippy_connected = false
+        state.klippy_state = 'disconnected'
+        state.klippy_message = 'Disconnected...'
     },
 
-    setCpuTemp(state, payload) {
-        Vue.set(state, 'cpu_temp', payload)
+    setKlippyShutdown(state): void {
+        state.klippy_state = 'shutdown'
+        state.klippy_message = 'Shutdown...'
     },
 
-    setMoonrakerStats(state, payload) {
-        Vue.set(state, 'moonraker_stats', payload)
+    clearGcodeStore(state): void {
+        state.events = []
     },
 
-    setNetworkStats(state, payload) {
-        Vue.set(state, 'network_stats', payload)
+    setGcodeStore(state, events: ServerStateEvent[]): void {
+        state.events = events
     },
 
-    setCpuStats(state, payload) {
-        Vue.set(state, 'system_cpu_usage', payload)
-    },
-
-    setProcStats(state, payload) {
-        Vue.set(state, 'cpu_temp', payload.cpu_temp)
-        Vue.set(state, 'moonraker_stats', payload.moonraker_stats)
-    },
-
-    setConnectionId(state, payload) {
-        Vue.set(state, 'connection_id', payload)
-    },
-
-    setData(state, payload) {
-        setDataDeep(state, payload)
-    },
-
-    setConsoleClearedThisSession(state) {
-        Vue.set(state, 'console_cleared_this_session', true)
-    },
-
-    clearGcodeStore(state) {
-        Vue.set(state, 'events', [])
-    },
-
-    setGcodeStore(state, payload: ServerStateEvent[]) {
-        Vue.set(state, 'events', payload)
-    },
-
-    addEvent(state, payload: ServerStateEvent) {
-        if (
-            ['command', 'autocomplete'].includes(payload.type) &&
-            state.events[state.events.length - 1]?.type === 'autocomplete'
-        ) {
+    addEvent(state, event: ServerStateEvent): void {
+        // a new autocomplete list or the chosen command replaces the shown autocomplete list
+        if (['command', 'autocomplete'].includes(event.type) && state.events.at(-1)?.type === 'autocomplete') {
             state.events.pop()
         }
 
-        state.events.push(payload)
-
-        if (state.events.length > maxEventHistory) {
-            state.events.splice(0, state.events.length - maxEventHistory)
-        }
+        state.events.push(event)
+        if (state.events.length > maxEventHistory) state.events.splice(0, state.events.length - maxEventHistory)
     },
 
-    setThrottledState(state, payload: ServerState['throttled_state'] | null) {
-        if (payload === null) return
-
-        if ('bits' in payload) Vue.set(state.throttled_state, 'bits', payload.bits)
-        if ('flags' in payload) Vue.set(state.throttled_state, 'flags', payload.flags)
+    setThrottledState(state, payload: CpuThrottledNotification | null): void {
+        if (payload) state.throttled_state = payload
     },
 
-    addRootDirectory(state, payload) {
-        state.registered_directories.push(payload.name)
+    addRootDirectory(state, name: string): void {
+        if (!state.registered_directories.includes(name))
+            state.registered_directories = [...state.registered_directories, name]
     },
 
-    updateServiceState(state, payload) {
-        const name = Object.keys(payload)[0]
-
-        if (state.system_info?.service_state) Vue.set(state.system_info.service_state, name, payload[name])
+    updateServiceState(state, payload: ServiceStateChangedNotification): void {
+        if (!state.system_info) return
+        state.system_info.service_state = { ...state.system_info.service_state, ...payload }
     },
 
-    addFailedInitComponent(state, payload) {
-        const failed_init_components = [...state.failed_init_components]
-        if (!failed_init_components.includes(payload)) failed_init_components.push(payload)
-
-        Vue.set(state, 'failed_init_components', failed_init_components)
-    },
-
-    removeComponent(state, payload) {
-        const components = state.components
-        const index = components.indexOf(payload)
-
-        if (index === -1) return
-
-        components.splice(index, 1)
-        Vue.set(state, 'components', components)
+    addFailedInitComponent(state, component: string): void {
+        state.components = state.components.filter((name) => name !== component)
+        if (!state.failed_init_components.includes(component))
+            state.failed_init_components = [...state.failed_init_components, component]
     },
 }

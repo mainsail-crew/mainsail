@@ -30,7 +30,7 @@ const setConnectionFailed = vi.fn()
 /** Fake of printer/init, it gets the store to set the Klippy state like the real action */
 let printerInit: (store: Store<unknown>) => void
 
-const createStore = () => {
+const createStore = (progress = vi.fn()) => {
     const store: Store<unknown> = new Store({
         modules: {
             server: {
@@ -49,6 +49,9 @@ const createStore = () => {
                 state: () => ({ isConnected: true }),
                 mutations: { setDisconnected: (state) => (state.isConnected = false) },
                 actions: {
+                    setInitializationStep: () => undefined,
+                    setInitializationStepComponent: () => undefined,
+                    setInitializationProgress: (_, value) => progress(value),
                     setInitializationError: (_, message: string) => setInitializationError(message),
                     setConnectionFailed: (_, message: string) => setConnectionFailed(message),
                 },
@@ -88,6 +91,81 @@ describe('server/actions', () => {
         await createStore().dispatch('server/stopKlippyPolling')
         vi.useRealTimers()
         vi.unstubAllGlobals()
+    })
+
+    describe('init', () => {
+        it('loads independent RPCs together but waits for dependencies before starting Klippy', async () => {
+            const progress = vi.fn()
+            const store = createStore(progress)
+            const filesInit = vi.fn()
+            const guiInit = vi.fn()
+            const klippyInit = vi.fn()
+            let finishConfig!: (config: unknown) => void
+            let finishPower!: () => void
+            const powerInit = vi.fn(() => new Promise<void>((resolve) => (finishPower = resolve)))
+            const queueInit = vi.fn()
+
+            store.registerModule('files', { namespaced: true, actions: { init: filesInit } })
+            store.registerModule('gui', {
+                namespaced: true,
+                actions: { init: guiInit },
+                getters: { 'console/getConsolefilterRules': () => [] },
+            })
+            store.registerModule(['server', 'power'], { namespaced: true, actions: { init: powerInit } })
+            store.registerModule(['server', 'jobQueue'], { namespaced: true, actions: { init: queueInit } })
+            printerInit = klippyInit
+            Object.assign(responders, {
+                'server.connection.identify': () => ({ connection_id: 17 }),
+                'server.info': () => ({
+                    klippy_connected: true,
+                    components: ['power', 'unknown', 'job_queue'],
+                    registered_directories: ['config'],
+                }),
+                'server.config': () => new Promise((resolve) => (finishConfig = resolve)),
+                'machine.system_info': () => ({ system_info: {} }),
+                'machine.proc_stats': () => ({ moonraker_stats: [], throttled_state: null, system_uptime: 0 }),
+                'server.database.list': () => ({ namespaces: ['mainsail'] }),
+                'server.gcode_store': () => ({ gcode_store: [] }),
+            })
+
+            const init = store.dispatch('server/init')
+            await vi.advanceTimersByTimeAsync(0)
+            expect(emitAndWait.mock.calls[0][0]).toBe('server.connection.identify')
+            expect(emitAndWait).toHaveBeenCalledTimes(6)
+            expect(filesInit).not.toHaveBeenCalled()
+
+            finishConfig({ config: {}, orig: {}, files: [] })
+            await vi.advanceTimersByTimeAsync(0)
+            expect(filesInit).toHaveBeenCalledWith(expect.anything(), ['config'])
+            expect(filesInit).toHaveBeenCalledBefore(guiInit)
+            expect(guiInit).toHaveBeenCalledBefore(powerInit)
+            expect(queueInit).toHaveBeenCalledOnce()
+            expect(progress).toHaveBeenLastCalledWith(50)
+            expect(klippyInit).not.toHaveBeenCalled()
+
+            finishPower()
+            await init
+            expect(progress).toHaveBeenCalledWith(100)
+            expect(klippyInit).toHaveBeenCalledOnce()
+            expect(serverState(store)).toMatchObject({ connection_id: 17, dbNamespaces: ['mainsail'] })
+        })
+
+        it('stops at identification and reports unauthorized connections', async () => {
+            responders['server.connection.identify'] = () => {
+                throw { code: 401, message: 'Unauthorized' }
+            }
+            const store = createStore()
+            await store.dispatch('server/init')
+            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(setConnectionFailed).toHaveBeenCalledWith('Unauthorized')
+        })
+    })
+
+    it('applies partial proc stats notifications without dropping the previous CPU sample', async () => {
+        const store = createStore()
+        await store.dispatch('server/notifyProcStatUpdate', { cpu_temp: 42, system_cpu_usage: { cpu: 15 } })
+        await store.dispatch('server/notifyProcStatUpdate', { cpu_temp: null })
+        expect(serverState(store)).toMatchObject({ cpu_temp: null, system_cpu_usage: { cpu: 15 } })
     })
 
     describe('checkAndUpdateKlippyState', () => {
@@ -175,16 +253,16 @@ describe('server/actions', () => {
         })
     })
 
-    describe('setKlippyReady', () => {
+    describe('notifyKlippyReady', () => {
         it('marks Klippy connected when the ready notification arrives between polls after a disconnect', async () => {
             responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
             const store = createStore()
-            await store.dispatch('server/setKlippyDisconnected')
+            await store.dispatch('server/notifyKlippyDisconnected')
             await vi.advanceTimersByTimeAsync(0)
             expect(invalidateInit).toHaveBeenCalledOnce()
             expect(serverState(store).klippy_connected).toBe(false)
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(1000)
 
             expect(serverState(store)).toMatchObject({ klippy_connected: true, klippy_state: 'ready' })
@@ -197,7 +275,7 @@ describe('server/actions', () => {
             await store.dispatch('server/startKlippyPolling')
             emitAndWait.mockClear()
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(5000)
 
             expect(emitAndWait).not.toHaveBeenCalled()
@@ -211,7 +289,7 @@ describe('server/actions', () => {
             const store = createStore()
             store.commit('server/setKlippyState', 'startup')
 
-            await expect(store.dispatch('server/setKlippyReady')).resolves.toBeUndefined()
+            await expect(store.dispatch('server/notifyKlippyReady')).resolves.toBeUndefined()
 
             expect(serverState(store).klippy_state).toBe('startup')
             expect(setInitializationError).toHaveBeenCalledWith('Subscription failed')
@@ -230,7 +308,7 @@ describe('server/actions', () => {
             responders['server.info'] = () => ({ klippy_connected: false, klippy_state: 'disconnected' })
             const store = createStore()
 
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(1000)
             expect(serverState(store).klippy_state).toBe('disconnected')
             expect(setInitializationError).not.toHaveBeenCalled()
@@ -290,7 +368,7 @@ describe('server/actions', () => {
             const store = createStore()
 
             const polling = store.dispatch('server/startKlippyPolling')
-            await store.dispatch('server/setKlippyReady')
+            await store.dispatch('server/notifyKlippyReady')
             resolveServerInfo({ klippy_connected: false, klippy_state: 'disconnected' })
             await polling
             await vi.advanceTimersByTimeAsync(5000)
