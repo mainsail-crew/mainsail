@@ -65,7 +65,7 @@ export const mutations: MutationTree<ServerState> = {
 
     updateServiceState(state, payload: ServiceStateChangedNotification): void {
         if (!state.system_info) return
-        state.system_info = { ...state.system_info, service_state: { ...state.system_info.service_state, ...payload } }
+        state.system_info.service_state = { ...state.system_info.service_state, ...payload }
     },
 
     addFailedInitComponent(state, component: string): void {
