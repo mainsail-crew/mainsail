@@ -198,7 +198,7 @@ export const actions: ActionTree<FileState, RootState> = {
                 break
 
             case 'root_update':
-                await dispatch('server/addRootDirectory', payload, { root: true })
+                commit('server/addRootDirectory', payload.item.root, { root: true })
                 await dispatch('onRootUpdated', item.root)
                 break
 

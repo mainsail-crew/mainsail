@@ -43,25 +43,23 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_gcode_response':
-                dispatch('server/addEvent', Object.assign({ result: payload.params[0] }, { send: false }), {
-                    root: true,
-                })
+                dispatch('server/addEvent', payload.params[0], { root: true })
                 break
 
             case 'notify_klippy_ready':
-                dispatch('server/setKlippyReady', null, { root: true })
+                dispatch('server/notifyKlippyReady', null, { root: true })
                 break
 
             case 'notify_klippy_disconnected':
-                dispatch('server/setKlippyDisconnected', null, { root: true })
+                dispatch('server/notifyKlippyDisconnected', null, { root: true })
                 break
 
             case 'notify_klippy_shutdown':
-                dispatch('server/setKlippyShutdown', null, { root: true })
+                dispatch('server/notifyKlippyShutdown', null, { root: true })
                 break
 
             case 'notify_proc_stat_update':
-                dispatch('server/updateProcStats', payload.params[0], { root: true })
+                dispatch('server/notifyProcStatUpdate', payload.params[0], { root: true })
                 break
 
             case 'notify_cpu_throttled':
@@ -89,7 +87,7 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_service_state_changed':
-                dispatch('server/serviceStateChanged', payload.params[0], { root: true })
+                commit('server/updateServiceState', payload.params[0], { root: true })
                 break
 
             case 'notify_timelapse_event':
