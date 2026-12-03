@@ -89,7 +89,7 @@
                         <div v-for="(interfaceStats, interfaceName) in networkInterfaces" :key="interfaceName">
                             <span class="text-no-wrap">
                                 {{ interfaceName }}
-                                <template v-if="'details' in interfaceStats">
+                                <template v-if="interfaceStats.details">
                                     {{ getIpAddress(interfaceStats.details.ip_addresses) }}
                                 </template>
                                 :
@@ -203,6 +203,7 @@ import BaseMixin from '../../mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { formatFilesize } from '@/plugins/helpers'
 import { mdiTextBoxSearchOutline, mdiCloseThick } from '@mdi/js'
+import type { ServerState, ServerStateNetworkInterface } from '@/store/server/types'
 @Component({
     components: { Panel },
 })
@@ -238,20 +239,31 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
         return this.directory?.disk_usage ?? { used: 0, free: 0, total: 0 }
     }
 
-    get cpuUsage() {
-        return this.$store.getters['server/cpuUsage'] ?? null
+    get cpuUsage(): number | null {
+        const cpu = this.$store.state.server?.system_cpu_usage?.cpu
+        return cpu === undefined ? null : Math.round(cpu)
     }
 
     get cpuUsageColor() {
         let color = 'primary'
-        if (this.cpuUsage > 95) color = 'error'
-        else if (this.cpuUsage > 80) color = 'warning'
+        if (this.cpuUsage !== null && this.cpuUsage > 95) color = 'error'
+        else if (this.cpuUsage !== null && this.cpuUsage > 80) color = 'warning'
 
         return color
     }
 
-    get networkInterfaces() {
-        return this.$store.getters['server/networkInterfaces'] ?? null
+    /** Network interfaces known to the system info and CAN interfaces, without the loopback interface */
+    get networkInterfaces(): Record<string, ServerStateNetworkInterface> {
+        const networkStats: ServerState['network_stats'] = this.$store.state.server?.network_stats ?? {}
+        const systemNetwork = this.$store.state.server?.system_info?.network ?? {}
+        const interfaces: Record<string, ServerStateNetworkInterface> = {}
+        for (const [name, stats] of Object.entries(networkStats)) {
+            const details = systemNetwork[name]
+            if (name === 'lo' || (!details && !name.startsWith('can'))) continue
+            interfaces[name] = { ...stats, details }
+        }
+
+        return interfaces
     }
 
     getIpAddress(ip_addresses: { family: string; address: string }[]) {

@@ -1,5 +1,5 @@
 import { GetterTree } from 'vuex'
-import { ServerState, ServerStateEvent, ServerStateHostStats, ServerStateNetworkInterface } from '@/store/server/types'
+import { ServerState, ServerStateEvent, ServerStateHostStats } from '@/store/server/types'
 import { formatConsoleMessage, formatFilesize } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import type { PrinterStateTempSensorReading } from '@/store/printer/types'
@@ -111,23 +111,6 @@ export const getters: GetterTree<ServerState, RootState> = {
             memUsageColor,
             tempSensor,
         }
-    },
-
-    cpuUsage: (state): number | null => {
-        const cpu = state.system_cpu_usage.cpu
-        return cpu === undefined ? null : Math.round(cpu)
-    },
-
-    networkInterfaces: (state): Record<string, ServerStateNetworkInterface> => {
-        const interfaces: Record<string, ServerStateNetworkInterface> = {}
-        for (const [name, stats] of Object.entries(state.network_stats)) {
-            const details = state.system_info?.network?.[name]
-            if (name === 'lo' || (!details && !name.startsWith('can'))) continue
-            // the host panel checks the details with the "in" operator, so the key must not exist without a value
-            interfaces[name] = details ? { ...stats, details } : { ...stats }
-        }
-
-        return interfaces
     },
 
     throttledStateFlags: (state): string[] =>
