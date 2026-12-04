@@ -223,6 +223,9 @@
         "Uploading": "Uploading",
         "ViewModuleDocumentation": "View {module} documentation"
     },
+    "Embed": {
+        "NotFound": "No sidebar link with \"target\": \"embed\" belongs to {path}. Check .theme/navi.json."
+    },
     "EmergencyStopDialog": {
         "AreYouSure": "Are you sure?",
         "EmergencyStop": "Emergency Stop"

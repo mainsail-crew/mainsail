@@ -128,6 +128,16 @@ const routes: AppRoute[] = [
         position: 90,
     },
     {
+        name: 'embed',
+        title: null,
+        path: '/embed/:slug',
+        component: () => import('../pages/Embed.vue'),
+        alwaysShow: true,
+        showInNavi: false,
+        fullscreen: true,
+        noPadding: true,
+    },
+    {
         title: null,
         component: null,
         alwaysShow: false,
@@ -155,4 +165,5 @@ export interface AppRoute {
     children?: AppRoute[]
     position?: number
     fullscreen?: boolean
+    noPadding?: boolean
 }
