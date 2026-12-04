@@ -127,6 +127,12 @@ export const JSON_RPC_METHOD_NOT_FOUND = -32601
 export const NAMESPACE_NOT_FOUND = JSON_RPC_METHOD_NOT_FOUND
 
 /**
+ * Moonraker returns 404 from server.files.metadata when it has no metadata for the requested file
+ * (e.g. the file was not scanned yet or was deleted meanwhile).
+ */
+export const METADATA_NOT_AVAILABLE = 404
+
+/**
  * Moonraker returns 503 for requests to Klipper, while Klippy isn't connected. Pending requests are also
  * rejected with it, when Klippy disconnects.
  */

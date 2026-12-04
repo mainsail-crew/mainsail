@@ -19,6 +19,9 @@ export const actions: ActionTree<GuiState, RootState> = {
         dispatch('gcodehistory/reset')
         dispatch('heightmap/reset')
         dispatch('macros/reset')
+        dispatch('maintenance/reset')
+        dispatch('miscellaneous/reset')
+        dispatch('navigation/reset')
         dispatch('notifications/reset')
         dispatch('presets/reset')
         dispatch('webcams/reset')
@@ -77,11 +80,18 @@ export const actions: ActionTree<GuiState, RootState> = {
             deletePath(values, key)
         }
 
+        // Older versions stored camelCase color schemes (e.g. 'grayScale'); COLOR_SCHEMES uses lowercase names.
+        const heightmapValues = (values as Record<string, unknown>).heightmap
+        if (isRecord(heightmapValues) && typeof heightmapValues.activecolorscheme === 'string') {
+            heightmapValues.activecolorscheme = heightmapValues.activecolorscheme.toLowerCase()
+        }
+
         commit('setData', values)
 
-        await dispatch('gui/maintenance/init', null, { root: true }).catch((e) =>
-            logError('maintenance init failed', e)
-        )
+        await dispatch('gui/maintenance/init', null, { root: true }).catch((error) => {
+            if (!isJsonRpcError(error)) throw error
+            logError('maintenance init failed', error.message)
+        })
 
         await dispatch('gui/webcams/init', null, { root: true })
     },
