@@ -17,7 +17,7 @@
         "types": ["cypress", "vite/client"],
         "paths": {
             "@/*": ["./src/*"],
-            "vuex": ["./node_modules/vuex/types/index.d.ts"],
+            "vuex": ["./src/types/vuex/index.d.ts"],
             "unplugin-vue-components/vite": ["./node_modules/unplugin-vue-components/dist/vite.d.ts"],
             "unplugin-vue-components/resolvers": ["./node_modules/unplugin-vue-components/dist/resolvers.d.ts"]
         },

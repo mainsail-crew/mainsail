@@ -480,37 +480,27 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
     existsWebcamName(name: string) {
         name = name.toLowerCase().trim()
 
-        const count =
-            this.webcams.find((webcam: GuiWebcamStateWebcam) => webcam.name.toLowerCase().trim() === name)?.length ?? 0
-
-        // If we are creating a new webcam, we only want to check if the name already exists
-        if (this.type === 'create') return count !== 0
-
-        // If we are editing a webcam, we want to check if the name only exists once (the one we are editing)
-        return count >= 1
+        // a new webcam has no uid yet, an edited webcam may keep its own name
+        return this.webcams.some(
+            (webcam: GuiWebcamStateWebcam) =>
+                webcam.name.toLowerCase().trim() === name && (this.type === 'create' || webcam.uid !== this.webcam.uid)
+        )
     }
 
     visibilityChanged(newVal: boolean) {
         this.showPreviewWebcam = newVal
     }
 
-    submit() {
-        if (this.type === 'create') {
-            this.save()
-            return
+    async submit() {
+        try {
+            await this.$store.dispatch('gui/webcams/store', {
+                webcam: this.webcam,
+                oldWebcamName: this.type === 'edit' ? this.oldWebcamName : undefined,
+            })
+            this.$emit('close')
+        } catch (error) {
+            window.console.error('[WebcamForm] failed to save webcam', error)
         }
-
-        this.update()
-    }
-
-    async save() {
-        await this.$store.dispatch('gui/webcams/store', this.webcam)
-        this.$emit('close')
-    }
-
-    async update() {
-        await this.$store.dispatch('gui/webcams/update', { webcam: this.webcam, oldWebcamName: this.oldWebcamName })
-        this.$emit('close')
     }
 
     closeForm() {

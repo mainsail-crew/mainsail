@@ -19,8 +19,10 @@ import MmuMixin from '@/components/mixins/mmu'
 
 @Component
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
-    get configTMacroColor() {
-        return this.mmuSettings?.t_macro_color ?? 'slicer'
+    get configTMacroColor(): string {
+        const color = this.mmuSettings?.t_macro_color
+
+        return typeof color === 'string' ? color : 'slicer'
     }
 
     set configTMacroColor(newVal: string) {

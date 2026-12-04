@@ -40,8 +40,7 @@ export default class AfcPanelMessage extends Mixins(BaseMixin, AfcMixin) {
     clearMessage() {
         const gcode = `AFC_CLEAR_MESSAGE`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

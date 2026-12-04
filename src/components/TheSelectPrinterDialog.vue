@@ -72,7 +72,9 @@
                             </v-col>
                             <v-col class="col-4">
                                 <v-text-field
-                                    v-model="dialogAddPrinter.port"
+                                    v-model.number="dialogAddPrinter.port"
+                                    type="number"
+                                    hide-spin-buttons
                                     :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
                                     :label="$t('SelectPrinterDialog.Port')"
                                     hide-details="auto"
@@ -136,7 +138,9 @@
                             </v-col>
                             <v-col class="col-4">
                                 <v-text-field
-                                    v-model="dialogEditPrinter.port"
+                                    v-model.number="dialogEditPrinter.port"
+                                    type="number"
+                                    hide-spin-buttons
                                     :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
                                     :label="$t('SelectPrinterDialog.Port')"
                                     required
@@ -266,7 +270,6 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from './mixins/base'
-import { FarmPrinterState } from '@/store/farm/printer/types'
 import Panel from '@/components/ui/Panel.vue'
 import { GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
 import {
@@ -350,7 +353,7 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     }
 
     get formatHostname() {
-        return this.hostname + (this.port !== '' ? ':' + this.port : '') + (this.path !== '' ? this.path : '')
+        return this.hostname + (this.port ? ':' + this.port : '') + this.path
     }
 
     get isConnected() {
@@ -398,8 +401,8 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
         else return this.$t('SelectPrinterDialog.SelectPrinter')
     }
 
-    getPrinterName(namespace: string) {
-        return this.$store.getters['farm/getPrinterName'](namespace)
+    getPrinterName(id: string): string {
+        return this.$store.getters['farm/printerName'](id)
     }
 
     createPrinter() {
@@ -409,13 +412,13 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     }
 
     addPrinter() {
-        const values = {
+        const value = {
             hostname: this.dialogAddPrinter.hostname,
             port: this.dialogAddPrinter.port,
             path: this.dialogAddPrinter.path,
             name: this.dialogAddPrinter.name,
         }
-        this.$store.dispatch('gui/remoteprinters/store', { values })
+        this.$store.dispatch('gui/remoteprinters/store', value)
 
         this.dialogAddPrinter.hostname = ''
         this.dialogAddPrinter.bool = false
@@ -435,17 +438,14 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     }
 
     updatePrinter() {
-        const values = {
+        const id = this.dialogEditPrinter.id
+        const value = {
             hostname: this.dialogEditPrinter.hostname,
             port: this.dialogEditPrinter.port,
             path: this.dialogEditPrinter.path,
-            id: this.dialogEditPrinter.id,
             name: this.dialogEditPrinter.name,
         }
-        this.$store.dispatch('gui/remoteprinters/update', {
-            id: this.dialogEditPrinter.id,
-            values,
-        })
+        this.$store.dispatch('gui/remoteprinters/update', { id, value })
 
         this.dialogEditPrinter.bool = false
     }
@@ -455,19 +455,20 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
         this.dialogEditPrinter.bool = false
     }
 
-    connect(printer: FarmPrinterState) {
+    connect(printer: GuiRemoteprintersStatePrinter) {
+        const path = printer.path ?? ''
         this.$store.dispatch('socket/setData', {
-            hostname: printer.socket.hostname,
-            port: printer.socket.port,
-            path: printer.socket.path,
+            hostname: printer.hostname,
+            port: printer.port,
+            path,
         })
-        const normPath = printer.socket.path.replaceAll(/(^\/*)|(\/*$)/g, '')
+        const normPath = path.replaceAll(/(^\/*)|(\/*$)/g, '')
         const url =
             this.protocol +
             '://' +
-            printer.socket.hostname +
+            printer.hostname +
             ':' +
-            printer.socket.port +
+            printer.port +
             (normPath.length > 0 ? `/${normPath}` : '') +
             '/websocket'
         this.$socket.setUrl(url)
@@ -485,35 +486,35 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
 
     checkPrinters() {
         this.printers.forEach((printer: GuiRemoteprintersStatePrinter) => {
-            if (printer && !printer.socket?.isConnected && !printer.socket?.isConnecting) {
-                this.$store.dispatch('farm/' + printer.id + '/connect')
-            }
+            if (!printer || printer?.socket?.isConnected || printer?.socket?.isConnecting) return
+
+            this.$store.dispatch(`farm/${printer.id}/connect`)
         })
     }
 
-    mounted() {
-        this.$store.dispatch('gui/remoteprinters/initFromLocalstorage').then(() => {
-            if (!('printer' in this.$route.query)) return
+    async mounted() {
+        await this.$store.dispatch('gui/remoteprinters/initFromLocalstorage')
 
-            const name = this.$route.query.printer.toString().toLowerCase()
-            const matching = this.printers.filter(
-                (printer: GuiRemoteprintersStatePrinter) => printer.name?.toLowerCase() === name
-            )
+        if (!('printer' in this.$route.query)) return
 
-            // no printers found with this name
-            if (matching.length == 0) {
-                window.console.error(`No printer with given name '${name}' found. Showing selection dialog instead.`)
-                return
-            }
+        const name = this.$route.query.printer.toString().toLowerCase()
+        const matching = this.printers.filter(
+            (printer: GuiRemoteprintersStatePrinter) => printer.name?.toLowerCase() === name
+        )
 
-            // multiple printers found with this name
-            if (matching.length > 1) {
-                window.console.error(`Multiple printers with name '${name}' found. Showing selection dialog instead.`)
-                return
-            }
+        // no printers found with this name
+        if (matching.length == 0) {
+            window.console.error(`No printer with given name '${name}' found. Showing selection dialog instead.`)
+            return
+        }
 
-            this.connect(matching[0])
-        })
+        // multiple printers found with this name
+        if (matching.length > 1) {
+            window.console.error(`Multiple printers with name '${name}' found. Showing selection dialog instead.`)
+            return
+        }
+
+        this.connect(matching[0])
     }
 }
 </script>

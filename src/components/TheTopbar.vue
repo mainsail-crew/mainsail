@@ -176,11 +176,11 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     get printerName(): string {
         if (this.$store.state.gui.general.printername.length) return this.$store.state.gui.general.printername
 
-        return this.$store.state.printer.hostname
+        return this.$store.state.printer.hostname ?? ''
     }
 
     get countPrinters() {
-        return this.$store.getters['farm/countPrinters']
+        return this.$store.getters['farm/printerCount']
     }
 
     get boolHideUploadAndPrintButton() {
@@ -243,9 +243,11 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         this.$socket.emit('printer.emergency_stop', {}, { loading: 'topbarEmergencyStop' })
     }
 
-    saveConfig() {
-        this.$store.dispatch('server/addEvent', { message: 'SAVE_CONFIG', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'SAVE_CONFIG' }, { loading: 'topbarSaveConfig' })
+    async saveConfig() {
+        // the loading state is global, because SAVE_CONFIG can also be sent from the z-offset panel
+        await this.$store.dispatch('socket/addLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('printer/sendGcode', 'SAVE_CONFIG')
+        await this.$store.dispatch('socket/removeLoading', { name: 'topbarSaveConfig' })
     }
 
     btnUploadAndStart() {

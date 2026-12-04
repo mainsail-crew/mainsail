@@ -3,7 +3,7 @@ import routes, { AppRoute } from '@/routes'
 import { Mixins, Watch } from 'vue-property-decorator'
 import { mdiLinkVariant, mdiViewDashboardOutline } from '@mdi/js'
 import BaseMixin from '@/components/mixins/base'
-import { PrinterStateKlipperConfig } from '@/store/printer/types'
+import type { KlipperConfigSettings } from '@/types/klipper/settings'
 import { GuiNavigationStateEntry } from '@/store/gui/navigation/types'
 
 export interface NaviPoint {
@@ -23,7 +23,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     private customNaviLinks: NaviPoint[] = []
 
     get countPrinters() {
-        return this.$store.getters['farm/countPrinters']
+        return this.$store.getters['farm/printerCount']
     }
 
     get routesNaviPoints(): NaviPoint[] {
@@ -102,10 +102,6 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.klippy_state
     }
 
-    get boolNaviWebcam(): boolean {
-        return this.$store.state.gui.uiSettings.boolWebcamNavi
-    }
-
     get moonrakerComponents(): string[] {
         return this.$store.state.server.components
     }
@@ -114,12 +110,12 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.registered_directories
     }
 
-    get klipperConfigfileSettings(): PrinterStateKlipperConfig[] {
+    get klipperConfigfileSettings(): KlipperConfigSettings {
         return this.$store.state.printer.configfile?.settings ?? {}
     }
 
-    get sidebarNaviFile(): string {
-        return this.$store.getters['files/getCustomNaviPoints']
+    get sidebarNaviFile(): string | null {
+        return this.$store.getters['files/customNaviPointsUrl']
     }
 
     get webcamCount(): number {
@@ -127,7 +123,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     }
 
     @Watch('sidebarNaviFile', { immediate: true })
-    async sidebarNaviFileChanged(newVal: string) {
+    async sidebarNaviFileChanged(newVal: string | null) {
         this.customNaviLinks = []
 
         // stop if no file is set

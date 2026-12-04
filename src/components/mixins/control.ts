@@ -20,31 +20,31 @@ export default class ControlMixin extends Vue {
     }
 
     get existsQGL() {
-        return this.$store.getters['printer/existsQGL']
+        return this.$store.getters['printer/hasQuadGantryLevel']
     }
 
     get existsZtilt() {
-        return this.$store.getters['printer/existsZtilt']
+        return this.$store.getters['printer/hasZTilt']
     }
 
     get existsBedTilt() {
-        return this.$store.getters['printer/existsBedTilt']
+        return this.$store.getters['printer/hasBedTilt']
     }
 
     get existsBedScrews() {
-        return this.$store.getters['printer/existsBedScrews']
+        return this.$store.getters['printer/hasBedScrews']
     }
 
     get existsDeltaCalibrate() {
-        return this.$store.getters['printer/existsDeltaCalibrate']
+        return this.$store.getters['printer/hasDeltaCalibrate']
     }
 
     get existsScrewsTilt() {
-        return this.$store.getters['printer/existsScrewsTilt']
+        return this.$store.getters['printer/hasScrewsTiltAdjust']
     }
 
     get existsFirmwareRetraction(): boolean {
-        return this.$store.getters['printer/existsFirmwareRetraction']
+        return this.$store.getters['printer/hasFirmwareRetraction']
     }
 
     get colorQuadGantryLevel() {
@@ -58,26 +58,29 @@ export default class ControlMixin extends Vue {
 
         // normal Klipper z_tilt
         if ('z_tilt' in this.$store.state.printer) {
-            status = this.$store.state.printer.z_tilt?.applied
+            status = this.$store.state.printer.z_tilt?.applied ?? false
         }
         // check Kalico next gen z_tilt
         else if ('z_tilt_ng' in this.$store.state.printer) {
-            status = this.$store.state.printer.z_tilt_ng?.applied
+            status = this.$store.state.printer.z_tilt_ng?.applied ?? false
         }
 
         return status ? 'primary' : 'warning'
     }
 
     get defaultActionButton() {
-        return this.$store.getters['gui/getDefaultControlActionButton']
+        if (this.$store.getters['printer/hasQuadGantryLevel']) return 'qgl'
+        else if (this.$store.getters['printer/hasZTilt']) return 'ztilt'
+
+        return 'm84'
     }
 
     get actionButton(): string {
         const button = this.$store.state.gui.control.actionButton ?? this.defaultActionButton
 
         if (
-            (button === 'qgl' && !this.$store.getters['printer/existsQGL']) ||
-            (button === 'ztilt' && !this.$store.getters['printer/existsZTilt'])
+            (button === 'qgl' && !this.$store.getters['printer/hasQuadGantryLevel']) ||
+            (button === 'ztilt' && !this.$store.getters['printer/hasZTilt'])
         ) {
             return this.defaultActionButton
         }
@@ -106,7 +109,7 @@ export default class ControlMixin extends Vue {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros']
+        return this.$store.getters['printer/macros']
     }
 
     get toolchangeMacros(): string[] {
@@ -137,38 +140,41 @@ export default class ControlMixin extends Vue {
     }
 
     doHome() {
-        this.$store.dispatch('server/addEvent', { message: 'G28', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'G28' }, { loading: 'homeAll' })
+        this.sendWithSharedLoading('G28', 'homeAll')
     }
 
     doHomeX() {
-        this.$store.dispatch('server/addEvent', { message: 'G28 X', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'G28 X' }, { loading: 'homeX' })
+        this.sendWithSharedLoading('G28 X', 'homeX')
     }
 
     doHomeY() {
-        this.$store.dispatch('server/addEvent', { message: 'G28 Y', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'G28 Y' }, { loading: 'homeY' })
+        this.sendWithSharedLoading('G28 Y', 'homeY')
     }
 
     doHomeXY() {
-        this.$store.dispatch('server/addEvent', { message: 'G28 X Y', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'G28 X Y' }, { loading: 'homeXY' })
+        this.sendWithSharedLoading('G28 X Y', 'homeXY')
     }
 
     doHomeZ() {
-        this.$store.dispatch('server/addEvent', { message: 'G28 Z', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'G28 Z' }, { loading: 'homeZ' })
+        this.sendWithSharedLoading('G28 Z', 'homeZ')
     }
 
     doQGL() {
-        this.$store.dispatch('server/addEvent', { message: 'QUAD_GANTRY_LEVEL', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'QUAD_GANTRY_LEVEL' }, { loading: 'qgl' })
+        this.sendWithSharedLoading('QUAD_GANTRY_LEVEL', 'qgl')
     }
 
     doZtilt() {
-        this.$store.dispatch('server/addEvent', { message: 'Z_TILT_ADJUST', type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: 'Z_TILT_ADJUST' }, { loading: 'zTilt' })
+        this.sendWithSharedLoading('Z_TILT_ADJUST', 'zTilt')
+    }
+
+    /**
+     * The homing and leveling buttons exist in several components (toolhead panel, its menu, heightmap panel),
+     * so their loading state is stored globally instead of in the component, which sends the G-Code.
+     */
+    async sendWithSharedLoading(gcode: string, loading: string) {
+        await this.$store.dispatch('socket/addLoading', { name: loading })
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        await this.$store.dispatch('socket/removeLoading', { name: loading })
     }
 
     doSendMove(gcode: string, feedrate: number) {
@@ -196,7 +202,6 @@ export default class ControlMixin extends Vue {
     }
 
     doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }

@@ -9,7 +9,15 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
+
+/** Variables of a tool macro (e.g. `T0`), that are used by Mainsail */
+interface ToolMacroVariables {
+    active?: boolean
+    color?: string
+    colour?: string
+    spool_id?: number | null
+}
 
 @Component({
     components: {},
@@ -17,13 +25,13 @@ import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin) {
     @Prop({ type: String }) name!: string
 
-    get macro() {
+    get macro(): ToolMacroVariables | undefined {
         const objectName = Object.keys(this.$store.state.printer).find(
             (key) => key.toLowerCase() === `gcode_macro ${this.name?.toLowerCase()}`
         )
         if (!objectName) return undefined
 
-        return this.$store.state.printer[objectName] ?? {}
+        return (this.$store.state.printer[objectName] as ToolMacroVariables | undefined) ?? {}
     }
 
     get active() {
@@ -41,14 +49,12 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
         return color
     }
 
-    get spoolId() {
+    get spoolId(): number | null {
         return this.macro?.spool_id ?? null
     }
 
-    get spool() {
-        const spools = this.$store.state.server.spoolman.spools ?? []
-
-        return spools.find((spool: ServerSpoolmanStateSpool) => spool.id === this.spoolId) ?? null
+    get spool(): SpoolmanSpool | null {
+        return this.$store.getters['server/spoolman/getSpool'](this.spoolId)
     }
 
     get primaryColor(): string {
