@@ -33,5 +33,6 @@ rescosta
 rt530
 samuel-0-0 Long-time Chinese (zh) localization contributor
 sindarius
+tetsu97
 weblate
 xtrack33
