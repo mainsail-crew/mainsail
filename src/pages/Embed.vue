@@ -8,6 +8,16 @@
             :style="frameStyle"
             class="embed-frame"
             allowfullscreen />
+        <v-alert v-else-if="customNaviLinksError" type="error" text class="ma-6">
+            <div class="d-flex align-center">
+                <span>{{ $t('Embed.LoadError') }}</span>
+                <v-spacer />
+                <v-btn small outlined color="error" class="ml-4" @click="retry">{{ $t('Embed.Retry') }}</v-btn>
+            </div>
+        </v-alert>
+        <v-alert v-else-if="entry" type="warning" text class="ma-6">
+            {{ $t('Embed.NoHref', { title }) }}
+        </v-alert>
         <v-alert v-else-if="customNaviLinksLoaded" type="warning" text class="ma-6">
             {{ $t('Embed.NotFound', { path: $route.path }) }}
         </v-alert>
@@ -20,6 +30,9 @@ import BaseMixin from '@/components/mixins/base'
 import NavigationMixin, { NAVI_TARGET_EMBED, NaviPoint, naviEmbedPath } from '@/components/mixins/navigation'
 import { topbarHeight } from '@/store/variables'
 
+// the navi.json loader's value for a missing href; framing it would load Mainsail itself
+const MISSING_HREF = '#'
+
 @Component
 export default class PageEmbed extends Mixins(BaseMixin, NavigationMixin) {
     get entry(): NaviPoint | undefined {
@@ -29,7 +42,10 @@ export default class PageEmbed extends Mixins(BaseMixin, NavigationMixin) {
     }
 
     get src(): string | null {
-        return this.entry?.href ?? null
+        const href = this.entry?.href?.trim()
+        if (!href || href === MISSING_HREF) return null
+
+        return href
     }
 
     get title(): string {
@@ -38,6 +54,10 @@ export default class PageEmbed extends Mixins(BaseMixin, NavigationMixin) {
 
     get frameStyle(): Record<string, string> {
         return { height: `calc(var(--app-height) - ${topbarHeight}px)` }
+    }
+
+    retry(): void {
+        this.sidebarNaviFileChanged(this.sidebarNaviFile)
     }
 }
 </script>

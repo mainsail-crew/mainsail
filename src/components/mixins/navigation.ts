@@ -36,6 +36,7 @@ export interface NaviPoint {
 export default class NavigationMixin extends Mixins(BaseMixin) {
     customNaviLinks: NaviPoint[] = []
     customNaviLinksLoaded = false
+    customNaviLinksError = false
 
     get countPrinters() {
         return this.$store.getters['farm/countPrinters']
@@ -148,6 +149,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     async sidebarNaviFileChanged(newVal: string) {
         this.customNaviLinks = []
         this.customNaviLinksLoaded = false
+        this.customNaviLinksError = false
 
         // stop if no file is set
         if (!newVal) {
@@ -158,9 +160,15 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         const content = await fetch(newVal)
             .then((res) => res.json())
             .catch((err) => {
-                window.console.error('Unable to parse .theme/navi.json.')
-                throw err
+                window.console.error('Unable to parse .theme/navi.json.', err)
+                return null
             })
+
+        if (!Array.isArray(content)) {
+            this.customNaviLinksError = true
+            this.customNaviLinksLoaded = true
+            return
+        }
 
         content.forEach((item: NaviPoint) => {
             this.customNaviLinks.push({
