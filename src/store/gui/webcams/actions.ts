@@ -4,6 +4,7 @@ import { GuiWebcamState } from '@/store/gui/webcams/types'
 import Vue from 'vue'
 import i18n from '@/plugins/i18n'
 import { Webcam, WebcamIdentifier, WebcamPostParams } from '@/types/moonraker/WebcamRPC'
+import { isJsonRpcError } from '@/types/moonraker'
 
 const LOG_PREFIX = '[GUI][Webcams]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -26,7 +27,8 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
             const response = await Vue.$socket.emitAndWait('server.webcams.list')
             dispatch('notifyWebcamsChanged', response)
         } catch (error) {
-            logError('Failed to initialize webcams:', error)
+            if (!isJsonRpcError(error)) throw error
+            logError('Failed to initialize webcams:', error.message)
         }
     },
 

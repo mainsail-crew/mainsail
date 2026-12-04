@@ -282,6 +282,26 @@ describe('files/actions', () => {
         })
     })
 
+    it('returns null if Moonraker has no metadata for a file', async () => {
+        const store = createStore()
+        responders['server.files.metadata'] = () => {
+            throw { code: 404, message: 'Metadata not available for <a.gcode>' }
+        }
+
+        await expect(store.dispatch('files/fetchMetadata', 'a.gcode')).resolves.toBeNull()
+        expect(filesState(store).metadata).toEqual({})
+    })
+
+    it('propagates other errors while loading metadata', async () => {
+        const store = createStore()
+        const error = { code: 503, message: 'Klippy Disconnected' }
+        responders['server.files.metadata'] = () => {
+            throw error
+        }
+
+        await expect(store.dispatch('files/fetchMetadata', 'a.gcode')).rejects.toBe(error)
+    })
+
     it('shows a rename toast when moving inside the same directory', async () => {
         const store = createStore()
         responders['server.files.move'] = () => ({})
