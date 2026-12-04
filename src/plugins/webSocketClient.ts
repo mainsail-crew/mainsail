@@ -43,7 +43,8 @@ export class WebSocketClient {
     }
 
     connect(): void {
-        this.store.dispatch('socket/setData', { isConnecting: true, connectingFailed: false })
+        // JsonRpcSocket.connect() drops an open connection without onClose, so mark it as disconnected here
+        this.store.dispatch('socket/setData', { isConnected: false, isConnecting: true, connectingFailed: false })
         this.socket.connect()
     }
 
