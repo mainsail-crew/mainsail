@@ -6,6 +6,20 @@ import BaseMixin from '@/components/mixins/base'
 import { PrinterStateKlipperConfig } from '@/store/printer/types'
 import { GuiNavigationStateEntry } from '@/store/gui/navigation/types'
 
+export const NAVI_TARGET_EMBED = 'embed'
+
+// route of a navi.json link with "target": "embed", derived from its title so it survives a reload
+export function naviEmbedPath(title: string): string {
+    const slug = title
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+
+    return `/embed/${slug || 'page'}`
+}
+
 export interface NaviPoint {
     type: 'link' | 'route'
     title: string
@@ -20,7 +34,9 @@ export interface NaviPoint {
 
 @Component
 export default class NavigationMixin extends Mixins(BaseMixin) {
-    private customNaviLinks: NaviPoint[] = []
+    customNaviLinks: NaviPoint[] = []
+    customNaviLinksLoaded = false
+    customNaviLinksError = false
 
     get countPrinters() {
         return this.$store.getters['farm/countPrinters']
@@ -71,12 +87,15 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                     position: element.position ?? 999,
                 })
 
+                const embedded = element.target === NAVI_TARGET_EMBED
+
                 points.push({
                     type: 'link',
                     title: element.title,
                     icon: element.icon,
+                    to: embedded ? naviEmbedPath(element.title) : undefined,
                     href: element.href,
-                    target: element.target,
+                    target: embedded ? undefined : element.target,
                     position,
                     visible,
                 })
@@ -129,16 +148,27 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     @Watch('sidebarNaviFile', { immediate: true })
     async sidebarNaviFileChanged(newVal: string) {
         this.customNaviLinks = []
+        this.customNaviLinksLoaded = false
+        this.customNaviLinksError = false
 
         // stop if no file is set
-        if (!newVal) return
+        if (!newVal) {
+            this.customNaviLinksLoaded = true
+            return
+        }
 
         const content = await fetch(newVal)
             .then((res) => res.json())
             .catch((err) => {
-                window.console.error('Unable to parse .theme/navi.json.')
-                throw err
+                window.console.error('Unable to parse .theme/navi.json.', err)
+                return null
             })
+
+        if (!Array.isArray(content)) {
+            this.customNaviLinksError = true
+            this.customNaviLinksLoaded = true
+            return
+        }
 
         content.forEach((item: NaviPoint) => {
             this.customNaviLinks.push({
@@ -149,6 +179,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                 position: item.position ?? 999,
             } as NaviPoint)
         })
+        this.customNaviLinksLoaded = true
     }
 
     showInNavi(route: AppRoute): boolean {

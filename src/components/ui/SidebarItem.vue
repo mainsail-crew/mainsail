@@ -53,10 +53,15 @@ export default class SidebarItem extends Mixins(BaseMixin) {
     }
 
     get href() {
+        // embedded links open their route, the href is shown inside the page
+        if (this.to) return undefined
+
         return this.item.href ?? undefined
     }
 
     get target() {
+        if (this.to) return undefined
+
         return this.item.target ?? undefined
     }
 

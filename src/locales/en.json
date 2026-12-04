@@ -223,6 +223,12 @@
         "Uploading": "Uploading",
         "ViewModuleDocumentation": "View {module} documentation"
     },
+    "Embed": {
+        "LoadError": "Could not load .theme/navi.json.",
+        "NoHref": "The navi.json entry \"{title}\" has no href.",
+        "NotFound": "No sidebar link with \"target\": \"embed\" belongs to {path}. Check .theme/navi.json.",
+        "Retry": "retry"
+    },
     "EmergencyStopDialog": {
         "AreYouSure": "Are you sure?",
         "EmergencyStop": "Emergency Stop"
