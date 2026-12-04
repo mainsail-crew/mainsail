@@ -1,11 +1,15 @@
 import { getDefaultState } from './index'
 import { MutationTree } from 'vuex'
 import Vue from 'vue'
-import { GuiPresetsState } from '@/store/gui/presets/types'
+import { GuiPresetsState, GuiPresetsStatePreset } from '@/store/gui/presets/types'
 
 export const mutations: MutationTree<GuiPresetsState> = {
     reset(state): void {
         Object.assign(state, getDefaultState())
+    },
+
+    store(state, payload: { id: string; value: GuiPresetsStatePreset }): void {
+        Vue.set(state.presets, payload.id, payload.value)
     },
 
     delete(state, presetId: string): void {

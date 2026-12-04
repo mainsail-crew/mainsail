@@ -31,7 +31,7 @@ import {
     runUploadQueue,
     uploadQueue,
 } from '@/store/files/helpers'
-import { isJsonRpcError } from '@/types/moonraker'
+import { isJsonRpcError, METADATA_NOT_AVAILABLE } from '@/types/moonraker'
 import type {
     FileDirectoryResponse,
     FileListChangedNotification,
@@ -248,15 +248,19 @@ export const actions: ActionTree<FileState, RootState> = {
      * @param filename path relative to the gcodes root
      */
     async fetchMetadata({ dispatch }, filename: string): Promise<GcodeMetadata | null> {
+        let metadata: GcodeMetadata
         try {
-            const metadata = await Vue.$socket.emitAndWait('server.files.metadata', { filename })
-            await dispatch('storeMetadata', metadata)
-
-            return metadata
+            metadata = await Vue.$socket.emitAndWait('server.files.metadata', { filename })
         } catch (error) {
-            logDebug(`no metadata for ${filename}:`, getErrorMessage(error))
+            // only "no metadata for this file" is an expected result, everything else propagates
+            if (!isJsonRpcError(error) || error.code !== METADATA_NOT_AVAILABLE) throw error
+
+            logDebug(`no metadata for ${filename}:`, error.message)
             return null
         }
+
+        await dispatch('storeMetadata', metadata)
+        return metadata
     },
 
     /**
