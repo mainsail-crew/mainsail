@@ -1214,7 +1214,7 @@
                 "Top": "Od zgoraj"
             },
             "Schemes": {
-                "GrayScale": "Sivinska lestvica",
+                "Grayscale": "Sivinska lestvica",
                 "Hot": "Termalno (Hot)",
                 "Hsv": "HSV barvni krog",
                 "Portland": "Portland lestvica",

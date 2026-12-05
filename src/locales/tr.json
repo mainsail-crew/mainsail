@@ -1253,7 +1253,7 @@
                 "Top": "Üst"
             },
             "Schemes": {
-                "GrayScale": "Gri tonlamalı",
+                "Grayscale": "Gri tonlamalı",
                 "Hot": "Sıcak",
                 "Hsv": "Hsv",
                 "Portland": "Portland",

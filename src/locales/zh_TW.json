@@ -1130,7 +1130,7 @@
         "HeightmapTab": {
             "Heightmap": "高度圖",
             "Schemes": {
-                "GrayScale": "灰階"
+                "Grayscale": "灰階"
             }
         },
         "InterfaceSettings": "介面設定",
