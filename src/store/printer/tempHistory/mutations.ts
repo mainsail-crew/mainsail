@@ -23,7 +23,9 @@ export const mutations: MutationTree<PrinterTempHistoryState> = {
 
     /** Appends an entry and drops the oldest entries, so the source never exceeds maxHistory */
     addToSource(state, payload: { entry: PrinterTempHistoryStateSourceEntry; maxHistory: number }): void {
-        Vue.set(state, 'source', [...state.source, payload.entry].slice(-payload.maxHistory))
+        // slice(-0) would keep everything, so a temperature_store_size of 0 needs its own case
+        const source = payload.maxHistory > 0 ? [...state.source, payload.entry].slice(-payload.maxHistory) : []
+        Vue.set(state, 'source', source)
     },
 
     setUpdateSourceInterval(state, interval: ReturnType<typeof setInterval> | null): void {

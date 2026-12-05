@@ -13,6 +13,14 @@ describe('printer/tempHistory/mutations', () => {
         expect(state.source).toEqual([entries[1], entries[2]])
     })
 
+    it('keeps the source empty when maxHistory is 0', () => {
+        const state = getDefaultState()
+
+        mutations.addToSource(state, { entry: sourceEntry(1), maxHistory: 0 })
+
+        expect(state.source).toEqual([])
+    })
+
     it('recolors all series of an object without mutating the old series', () => {
         const state = getDefaultState()
         const temperature = serie('extruder-temperature')
