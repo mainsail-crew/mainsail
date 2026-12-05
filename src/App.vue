@@ -171,10 +171,13 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
             (route) => route.name === this.$route.name
         ) as AppRoute
 
+        const noPadding = currentRouteOptions?.noPadding ?? false
+
         return {
-            'px-3': true,
-            'px-sm-6': true,
-            'py-sm-6': true,
+            'px-3': !noPadding,
+            'px-sm-6': !noPadding,
+            'py-sm-6': !noPadding,
+            'pa-0': noPadding,
             'mx-auto': true,
             fullscreen: currentRouteOptions?.fullscreen ?? false,
         }
