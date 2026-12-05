@@ -285,7 +285,7 @@ describe('files/actions', () => {
     it('returns null if Moonraker has no metadata for a file', async () => {
         const store = createStore()
         responders['server.files.metadata'] = () => {
-            throw { code: 404, message: 'Metadata not available for <a.gcode>' }
+            throw { code: -32601, message: 'Metadata not available for <a.gcode>' }
         }
 
         await expect(store.dispatch('files/fetchMetadata', 'a.gcode')).resolves.toBeNull()
