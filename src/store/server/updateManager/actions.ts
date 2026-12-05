@@ -46,7 +46,7 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
     },
 
     async fetchStatus({ dispatch }): Promise<void> {
-        const status = await Vue.$socket.emitAndWait('machine.update.status')
+        const status = await Vue.$socket.request('machine.update.status')
 
         await dispatch('applyStatus', status)
     },
@@ -56,12 +56,12 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         let status: UpdateManagerStatus
 
         try {
-            status = await Vue.$socket.emitAndWait('machine.update.refresh')
+            status = await Vue.$socket.request('machine.update.refresh')
         } catch (error) {
             // machine.update.refresh was added in Moonraker v0.7.1-838, older versions refresh via the status request
             if (!isJsonRpcError(error) || error.code !== JSON_RPC_METHOD_NOT_FOUND) throw error
 
-            status = await Vue.$socket.emitAndWait('machine.update.status', { refresh: true })
+            status = await Vue.$socket.request('machine.update.status', { refresh: true })
         }
 
         await dispatch('applyStatus', status)
@@ -84,30 +84,30 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
         // machine.update.upgrade is newer than the minimum supported Moonraker version, so use the deprecated endpoints
         switch (name) {
             case 'klipper':
-                await Vue.$socket.emitAndWait('machine.update.klipper')
+                await Vue.$socket.request('machine.update.klipper')
                 return
 
             case 'moonraker':
-                await Vue.$socket.emitAndWait('machine.update.moonraker')
+                await Vue.$socket.request('machine.update.moonraker')
                 return
 
             case 'system':
-                await Vue.$socket.emitAndWait('machine.update.system')
+                await Vue.$socket.request('machine.update.system')
                 return
 
             default:
-                await Vue.$socket.emitAndWait('machine.update.client', { name })
+                await Vue.$socket.request('machine.update.client', { name })
         }
     },
 
     /** Upgrades all software, the progress is reported via notify_update_response */
     async upgradeAll(): Promise<void> {
-        await Vue.$socket.emitAndWait('machine.update.full')
+        await Vue.$socket.request('machine.update.full')
     },
 
     /** Recovers a dirty or corrupt git repo, `hard` clones the repo again */
     async recover(_, payload: { name: string; hard: boolean }): Promise<void> {
-        await Vue.$socket.emitAndWait('machine.update.recover', payload)
+        await Vue.$socket.request('machine.update.recover', payload)
     },
 
     resetUpdateResponse({ commit }): void {

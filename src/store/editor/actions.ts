@@ -99,9 +99,10 @@ export const actions: ActionTree<EditorState, RootState> = {
                 const klipperRestartMethod = rootState.gui?.editor?.klipperRestartMethod ?? 'FIRMWARE_RESTART'
                 dispatch('printer/sendGcode', klipperRestartMethod, { root: true })
             } else if (payload.restartServiceName === 'moonraker') {
-                Vue.$socket.emit('server.restart', {})
+                // not awaited: a failed restart is not a failed save
+                Vue.$socket.request('server.restart').catch(logError)
             } else if (payload.restartServiceName !== null) {
-                Vue.$socket.emit('machine.services.restart', { service: payload.restartServiceName })
+                Vue.$socket.request('machine.services.restart', { service: payload.restartServiceName }).catch(logError)
             }
 
             // The editor may have been closed or switched to another file while uploading

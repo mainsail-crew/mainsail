@@ -27,8 +27,8 @@ export const actions: ActionTree<ServerTimelapseState, RootState> = {
 
         try {
             const [settings, lastFrameInfo] = await Promise.all([
-                Vue.$socket.emitAndWait('machine.timelapse.get_settings'),
-                Vue.$socket.emitAndWait('machine.timelapse.lastframeinfo'),
+                Vue.$socket.request('machine.timelapse.get_settings'),
+                Vue.$socket.request('machine.timelapse.lastframeinfo'),
             ])
 
             commit('setSettings', settings)
@@ -72,7 +72,7 @@ export const actions: ActionTree<ServerTimelapseState, RootState> = {
     },
 
     async saveSettings({ commit }, settings: Partial<TimelapseWritableSettings>): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('machine.timelapse.post_settings', settings)
+        const response = await Vue.$socket.request('machine.timelapse.post_settings', settings)
 
         commit('setSettings', response)
     },
@@ -89,11 +89,11 @@ export const actions: ActionTree<ServerTimelapseState, RootState> = {
      * the progress is reported via the notify_timelapse_event notification.
      */
     async render(): Promise<TimelapseRenderResult> {
-        return await Vue.$socket.emitAndWait('machine.timelapse.render')
+        return await Vue.$socket.request('machine.timelapse.render')
     },
 
     async saveFrames(): Promise<TimelapseSaveFramesResult> {
-        return await Vue.$socket.emitAndWait('machine.timelapse.saveframes')
+        return await Vue.$socket.request('machine.timelapse.saveframes')
     },
 
     resetRendering({ commit }): void {

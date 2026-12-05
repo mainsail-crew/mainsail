@@ -24,7 +24,7 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
 
         const entries = await (async (): Promise<Record<string, GuiMaintenanceStateEntry>> => {
             try {
-                const payload = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: 'maintenance' })
+                const payload = await Vue.$socket.request('server.database.get_item', { namespace: 'maintenance' })
                 return (payload?.value ?? {}) as Record<string, GuiMaintenanceStateEntry>
             } catch (e) {
                 if (!isJsonRpcError(e) || e.code !== NAMESPACE_NOT_FOUND) {
@@ -68,7 +68,7 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
         { dispatch },
         defaults: Record<string, GuiMaintenanceStateEntry>
     ): Promise<Record<string, GuiMaintenanceStateEntry>> {
-        const totals = await Vue.$socket.emitAndWait('server.history.totals').catch((e) => {
+        const totals = await Vue.$socket.request('server.history.totals').catch((e) => {
             logError('Error while fetching history totals', e)
             return null
         })
@@ -118,7 +118,7 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
     },
 
     async upload(_, payload: { id: string; entry: GuiMaintenanceStateEntry }): Promise<void> {
-        await Vue.$socket.emitAndWait('server.database.post_item', {
+        await Vue.$socket.request('server.database.post_item', {
             namespace: 'maintenance',
             key: payload.id,
             value: payload.entry,
@@ -143,7 +143,7 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
 
     async delete({ commit }, id: string): Promise<void> {
         commit('delete', id)
-        await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: 'maintenance', key: id })
+        await Vue.$socket.request('server.database.delete_item', { namespace: 'maintenance', key: id })
     },
 
     async perform({ dispatch, state, rootState }, payload: { id: string; note: string }): Promise<void> {

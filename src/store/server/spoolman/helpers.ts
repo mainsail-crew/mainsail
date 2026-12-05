@@ -46,7 +46,7 @@ export const normalizeSpoolId = (spoolId: number | null): number | null => (spoo
  * Rejects with a SpoolmanProxyError if Spoolman answers with an error.
  */
 export const fetchSpoolman = async <P extends SpoolmanGetPath>(path: P): Promise<SpoolmanGetResult<P>> => {
-    const result = await Vue.$socket.emitAndWait('server.spoolman.proxy', {
+    const result = await Vue.$socket.request('server.spoolman.proxy', {
         use_v2_response: true,
         request_method: 'GET',
         path,

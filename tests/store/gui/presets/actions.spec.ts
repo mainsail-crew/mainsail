@@ -6,7 +6,7 @@ import type { GuiPresetsState, GuiPresetsStatePreset } from '@/store/gui/presets
 
 Vue.use(Vuex)
 
-const emitAndWait = vi.fn(async () => ({}))
+const request = vi.fn(async () => ({}))
 
 const createStore = () =>
     new Store({
@@ -21,8 +21,8 @@ const heater = (value: number) => ({ bool: true, type: 'heater' as const, value 
 
 describe('gui/presets/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        request.mockClear()
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
     })
 
     it('replaces an existing preset, so removed heaters disappear', async () => {
@@ -39,7 +39,7 @@ describe('gui/presets/actions', () => {
 
         const expected = { name: 'PLA', gcode: '', values: { extruder: heater(210) } }
         expect(presetsState(store).presets).toEqual({ abc: expected })
-        expect(emitAndWait).toHaveBeenLastCalledWith('server.database.post_item', {
+        expect(request).toHaveBeenLastCalledWith('server.database.post_item', {
             namespace: 'mainsail',
             key: 'presets.presets.abc',
             value: expected,
@@ -53,7 +53,7 @@ describe('gui/presets/actions', () => {
 
         const ids = Object.keys(presetsState(store).presets)
         expect(ids).toHaveLength(1)
-        expect(emitAndWait).toHaveBeenCalledWith('server.database.post_item', {
+        expect(request).toHaveBeenCalledWith('server.database.post_item', {
             namespace: 'mainsail',
             key: `presets.presets.${ids[0]}`,
             value: { name: 'PETG', gcode: '', values: {} },

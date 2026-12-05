@@ -1,9 +1,8 @@
 import { Store } from 'vuex'
 import _Vue from 'vue'
 import { RootState } from '@/store/types'
-import { isJsonRpcError } from '@/types/moonraker'
 import type { RPCMethods, RPCParams, RPCResult } from '@/types/moonraker'
-import { JsonRpcSocket, WebSocketClosedError } from '@/plugins/jsonRpcSocket'
+import { JsonRpcSocket } from '@/plugins/jsonRpcSocket'
 
 export class WebSocketClient {
     private readonly socket: JsonRpcSocket
@@ -63,21 +62,15 @@ export class WebSocketClient {
         this.store.dispatch('socket/setData', { isConnecting: true, connectingFailed: false })
     }
 
-    emitAndWait<M extends RPCMethods>(
+    request<M extends RPCMethods>(
         method: M,
         params?: RPCParams<M>,
-        options: EmitAndWaitOptions = {}
+        options: RequestOptions = {}
     ): Promise<RPCResult<M>> {
-        const request = this.socket.request(method, params, { timeout: options.timeout })
-        if (options.loading) this.trackLoading(request, options.loading)
+        const promise = this.socket.request(method, params, { timeout: options.timeout })
+        if (options.loading) this.trackLoading(promise, options.loading)
 
-        return request
-    }
-
-    emit(method: string, params: Params = {}, options: EmitOptions = {}): void {
-        if (!this.socket.isOpen) return
-
-        this.handleRequest(this.socket.call(method, params), params, options)
+        return promise
     }
 
     private trackLoading(request: Promise<unknown>, name: string): void {
@@ -86,40 +79,6 @@ export class WebSocketClient {
         const remove = () => this.store.dispatch('socket/removeLoading', { name })
         request.then(remove, remove)
     }
-
-    private handleRequest(request: Promise<unknown>, params: Params, options: EmitOptions = {}): void {
-        const { action = null, actionPayload = {}, loading = null } = options
-        if (loading) this.trackLoading(request, loading)
-
-        request.then(
-            (result) => {
-                if (action) this.store.dispatch(action, buildActionPayload(result, params, actionPayload))
-            },
-            (error) => this.handleError(error, action)
-        )
-    }
-
-    private handleError(error: unknown, action: string | null): void {
-        // connection loss is shown by the connecting dialog, no need to log every request
-        if (error instanceof WebSocketClosedError) return
-
-        if (!isJsonRpcError(error)) {
-            window.console.error(error)
-            return
-        }
-
-        if (error.message === 'Klippy Disconnected') return
-
-        window.console.error(`Response Error: ${error.message} (${action ?? 'no action'})`)
-    }
-}
-
-/** Builds the payload for callback actions: actionPayload + requestParams + result. */
-const buildActionPayload = (result: unknown, params: Params, actionPayload: Params): Record<string, unknown> => {
-    // string results (e.g. 'ok') are wrapped, so actions can always read `payload.result`
-    const normalized = typeof result === 'string' ? { result } : result
-
-    return { ...actionPayload, requestParams: params, ...(normalized as Record<string, unknown>) }
 }
 
 export function WebSocketPlugin(Vue: typeof _Vue, options: WebSocketPluginOptions): void {
@@ -135,15 +94,7 @@ export interface WebSocketPluginOptions {
     store: Store<RootState>
 }
 
-type Params = object
-
-interface EmitOptions {
-    action?: string | null
-    actionPayload?: Params
-    loading?: string | null
-}
-
-interface EmitAndWaitOptions {
+interface RequestOptions {
     loading?: string | null
     timeout?: number
 }

@@ -26,7 +26,7 @@ const rawEntry = (entry_id: string, overrides: Partial<AnnouncementEntry> = {}):
 })
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
+const request = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
     const responder = responders[method]
     if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
 
@@ -50,10 +50,10 @@ const announcementsState = (store: Store<unknown>) =>
 
 describe('server/announcements/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -139,7 +139,7 @@ describe('server/announcements/actions', () => {
 
         await store.dispatch('announcements/dismiss', { entry_id: 'a' })
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a' })
+        expect(request).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a' })
     })
 
     it('omits a null wake time, because Moonraker rejects an explicit null', async () => {
@@ -147,7 +147,7 @@ describe('server/announcements/actions', () => {
 
         await store.dispatch('announcements/dismiss', { entry_id: 'a', wake_time: null })
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a' })
+        expect(request).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a' })
     })
 
     it('dismisses an announcement with a wake time', async () => {
@@ -155,7 +155,7 @@ describe('server/announcements/actions', () => {
 
         await store.dispatch('announcements/dismiss', { entry_id: 'a', wake_time: 3600 })
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a', wake_time: 3600 })
+        expect(request).toHaveBeenCalledWith('server.announcements.dismiss', { entry_id: 'a', wake_time: 3600 })
     })
 
     it('propagates dismiss errors to the caller', async () => {

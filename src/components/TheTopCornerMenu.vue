@@ -105,6 +105,7 @@ import { mdiCloseThick, mdiPowerStandby, mdiRestart, mdiPower, mdiToggleSwitch, 
 import TopCornerMenuService from '@/components/ui/TopCornerMenuService.vue'
 import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
 import ServiceMixins from '@/components/mixins/services'
+import { WebSocketClosedError } from '@/plugins/jsonRpcSocket'
 
 interface dialogPowerDeviceChange {
     show: boolean
@@ -259,14 +260,30 @@ export default class TheTopCornerMenu extends Mixins(BaseMixin, ServiceMixins) {
         }
     }
 
-    hostReboot() {
+    async hostReboot() {
         this.showMenu = false
-        this.$socket.emit('machine.reboot', {})
+
+        try {
+            await this.$socket.request('machine.reboot')
+        } catch (e) {
+            // the host closes the connection while rebooting
+            if (e instanceof WebSocketClosedError) return
+
+            window.console.error('[TheTopCornerMenu] Failed to reboot the host', e)
+        }
     }
 
-    hostShutdown() {
+    async hostShutdown() {
         this.showMenu = false
-        this.$socket.emit('machine.shutdown', {})
+
+        try {
+            await this.$socket.request('machine.shutdown')
+        } catch (e) {
+            // the host closes the connection while shutting down
+            if (e instanceof WebSocketClosedError) return
+
+            window.console.error('[TheTopCornerMenu] Failed to shut down the host', e)
+        }
     }
 }
 </script>

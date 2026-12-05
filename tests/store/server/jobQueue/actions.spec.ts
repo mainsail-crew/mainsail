@@ -21,7 +21,7 @@ const enqueue = (filenames: string[]) =>
     filenames.forEach((filename) => queue.push(queuedJob(String(nextId++), filename)))
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -48,14 +48,14 @@ const jobQueueState = (store: Store<unknown>) => (store.state as { jobQueue: Ser
 const filenames = (store: Store<unknown>) => jobQueueState(store).queued_jobs.map((job) => job.filename)
 
 /** Calls of a method, excluding the init request */
-const callsOf = (method: string) => emitAndWait.mock.calls.filter((call) => call[0] === method)
+const callsOf = (method: string) => request.mock.calls.filter((call) => call[0] === method)
 
 describe('server/jobQueue/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         queue = []
@@ -197,7 +197,7 @@ describe('server/jobQueue/actions', () => {
             await store.dispatch('jobQueue/setJobCount', { job_id: 'unknown', count: 2 })
             await store.dispatch('jobQueue/startJob', 'unknown')
 
-            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(request).toHaveBeenCalledTimes(1)
         })
 
         it('moves a combined job', async () => {
@@ -223,7 +223,7 @@ describe('server/jobQueue/actions', () => {
             await store.dispatch('jobQueue/startJob', '4')
 
             expect(filenames(store)).toEqual(['c.gcode', 'a.gcode', 'a.gcode', 'b.gcode'])
-            expect(emitAndWait.mock.calls.map((call) => call[0])).toEqual([
+            expect(request.mock.calls.map((call) => call[0])).toEqual([
                 'server.job_queue.status',
                 'server.job_queue.post_job',
                 'server.job_queue.start',

@@ -32,7 +32,7 @@ export const actions: ActionTree<ServerAnnouncementsState, RootState> = {
         logDebug('init')
 
         try {
-            const response = await Vue.$socket.emitAndWait('server.announcements.list')
+            const response = await Vue.$socket.request('server.announcements.list')
 
             commit('setEntries', response.entries.map(convertEntry))
             commit('setFeeds', response.feeds)
@@ -68,6 +68,6 @@ export const actions: ActionTree<ServerAnnouncementsState, RootState> = {
         // Moonraker rejects an explicit null, so wake_time has to be omitted to dismiss indefinitely
         const params = wake_time == null ? { entry_id } : { entry_id, wake_time }
 
-        await Vue.$socket.emitAndWait('server.announcements.dismiss', params)
+        await Vue.$socket.request('server.announcements.dismiss', params)
     },
 }

@@ -61,7 +61,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
         if (session !== printerSession) return
 
         // load info after subscribing, so a stale state can't overwrite a shutdown reported meanwhile
-        const info = await Vue.$socket.emitAndWait('printer.info')
+        const info = await Vue.$socket.request('printer.info')
         if (session !== printerSession) return
 
         commit('setInfo', info)
@@ -70,7 +70,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     },
 
     async initSubscriptions({ dispatch }, session: number): Promise<void> {
-        const { objects } = await Vue.$socket.emitAndWait('printer.objects.list')
+        const { objects } = await Vue.$socket.request('printer.objects.list')
         if (session !== printerSession) return
 
         const subscriptions = Object.fromEntries(
@@ -78,7 +78,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
         )
 
         if (Object.keys(subscriptions).length > 0) {
-            const { status } = await Vue.$socket.emitAndWait('printer.objects.subscribe', { objects: subscriptions })
+            const { status } = await Vue.$socket.request('printer.objects.subscribe', { objects: subscriptions })
 
             if (session !== printerSession) return
 
@@ -102,7 +102,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     /** For console autocomplete while Klippy isn't ready */
     async initGcodes({ commit }): Promise<void> {
         try {
-            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', {
+            const { status } = await Vue.$socket.request('printer.objects.query', {
                 objects: { gcode: ['commands'] },
             })
             commit('setStatus', status)
@@ -121,7 +121,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
         extruders.forEach((name) => (objects[name] = ['can_extrude']))
 
         try {
-            const { status } = await Vue.$socket.emitAndWait('printer.objects.query', { objects })
+            const { status } = await Vue.$socket.request('printer.objects.query', { objects })
             if (session === printerSession) await dispatch('updateStatus', status)
         } catch (error) {
             logError('Failed to refresh can_extrude:', error)
@@ -140,7 +140,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     },
 
     async queryEndstops({ commit }): Promise<void> {
-        const endstops = await Vue.$socket.emitAndWait('printer.query_endstops.status', undefined, {
+        const endstops = await Vue.$socket.request('printer.query_endstops.status', undefined, {
             loading: 'queryEndstops',
         })
 
@@ -152,11 +152,11 @@ export const actions: ActionTree<PrinterState, RootState> = {
 
         try {
             if (script.toLowerCase().trim() === EMERGENCY_STOP_COMMAND) {
-                await Vue.$socket.emitAndWait('printer.emergency_stop')
+                await Vue.$socket.request('printer.emergency_stop')
                 return
             }
 
-            await Vue.$socket.emitAndWait('printer.gcode.script', { script })
+            await Vue.$socket.request('printer.gcode.script', { script })
         } catch (e) {
             logError('Failed to send the G-Code', script, e)
         }

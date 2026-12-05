@@ -15,7 +15,7 @@ type Responder = (params: Record<string, unknown>) => unknown
 let devices: PowerDevice[]
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -40,10 +40,10 @@ const powerState = (store: Store<unknown>) => (store.state as { power: ServerPow
 
 describe('server/power/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         devices = [powerDevice('printer'), powerDevice('light', 'on')]
@@ -121,7 +121,7 @@ describe('server/power/actions', () => {
 
             await store.dispatch('power/setDeviceState', { device: 'printer', action: 'on' })
 
-            expect(emitAndWait).toHaveBeenLastCalledWith('machine.device_power.post_device', {
+            expect(request).toHaveBeenLastCalledWith('machine.device_power.post_device', {
                 device: 'printer',
                 action: 'on',
             })

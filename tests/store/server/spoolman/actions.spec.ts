@@ -35,7 +35,7 @@ const spoolmanApi = (path: string): SpoolmanProxyResponse => {
 }
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -71,11 +71,11 @@ const flushPromises = () => new Promise((resolve) => setTimeout(resolve))
 
 describe('server/spoolman/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         toastError.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         Vue.$toast = { error: toastError } as unknown as typeof Vue.$toast
         vi.stubGlobal('window', windowStub)
 
@@ -114,7 +114,7 @@ describe('server/spoolman/actions', () => {
                 active_spool: spools[1],
                 spools,
             })
-            expect(emitAndWait).toHaveBeenCalledWith('server.spoolman.proxy', {
+            expect(request).toHaveBeenCalledWith('server.spoolman.proxy', {
                 use_v2_response: true,
                 request_method: 'GET',
                 path: '/v1/spool',
@@ -129,7 +129,7 @@ describe('server/spoolman/actions', () => {
 
             expect(spoolmanState(store).active_spool_id).toBeNull()
             expect(spoolmanState(store).active_spool).toBeNull()
-            const paths = emitAndWait.mock.calls.map(([, params]) => params?.path)
+            const paths = request.mock.calls.map(([, params]) => params?.path)
             expect(paths).not.toContain('/v1/spool/0')
         })
 
@@ -151,7 +151,7 @@ describe('server/spoolman/actions', () => {
             await flushPromises()
 
             expect(spoolmanState(store)).toEqual({ ...getDefaultState(), active_spool_id: 2 })
-            expect(emitAndWait.mock.calls.map(([method]) => method)).toEqual(['server.spoolman.status'])
+            expect(request.mock.calls.map(([method]) => method)).toEqual(['server.spoolman.status'])
             expect(toastError).not.toHaveBeenCalled()
             expect(addFailedInitComponent).not.toHaveBeenCalled()
         })
@@ -241,13 +241,13 @@ describe('server/spoolman/actions', () => {
             const store = createConnectedStore()
             await store.dispatch('spoolman/notifyActiveSpoolSet', { spool_id: 1 })
             store.commit('spoolman/setConnected', false)
-            emitAndWait.mockClear()
+            request.mockClear()
 
             await store.dispatch('spoolman/notifyActiveSpoolSet', { spool_id: 2 })
 
             expect(spoolmanState(store).active_spool_id).toBe(2)
             expect(spoolmanState(store).active_spool).toBeNull()
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
     })
 
@@ -258,7 +258,7 @@ describe('server/spoolman/actions', () => {
             await store.dispatch('spoolman/notifySpoolmanStatusChanged', { spoolman_connected: false })
 
             expect(spoolmanState(store).connected).toBe(false)
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
 
         it('loads the active spool and the spools on a reconnect', async () => {
@@ -354,7 +354,7 @@ describe('server/spoolman/actions', () => {
 
             await store.dispatch('spoolman/setActiveSpool', 1)
 
-            expect(emitAndWait).toHaveBeenLastCalledWith('server.spoolman.post_spool_id', { spool_id: 1 })
+            expect(request).toHaveBeenLastCalledWith('server.spoolman.post_spool_id', { spool_id: 1 })
             expect(activeSpoolId).toBe(1)
         })
 
@@ -363,7 +363,7 @@ describe('server/spoolman/actions', () => {
 
             await store.dispatch('spoolman/setActiveSpool', null)
 
-            expect(emitAndWait).toHaveBeenLastCalledWith('server.spoolman.post_spool_id', {})
+            expect(request).toHaveBeenLastCalledWith('server.spoolman.post_spool_id', {})
             expect(activeSpoolId).toBeNull()
         })
 

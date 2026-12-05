@@ -40,6 +40,7 @@ import BaseMixin from '@/components/mixins/base'
 import { mdiPlay, mdiRestart, mdiStop } from '@mdi/js'
 import { capitalize } from '@/plugins/helpers'
 import ServiceMixins from '@/components/mixins/services'
+import { WebSocketClosedError } from '@/plugins/jsonRpcSocket'
 
 @Component({})
 export default class TopCornerMenuService extends Mixins(BaseMixin, ServiceMixins) {
@@ -109,8 +110,7 @@ export default class TopCornerMenuService extends Mixins(BaseMixin, ServiceMixin
     }
 
     clickStart() {
-        this.$socket.emit('machine.services.start', { service: this.service })
-        this.closeMenu()
+        this.sendServiceAction('machine.services.start')
     }
 
     clickRestart() {
@@ -132,13 +132,25 @@ export default class TopCornerMenuService extends Mixins(BaseMixin, ServiceMixin
     }
 
     serviceRestart() {
-        this.$socket.emit('machine.services.restart', { service: this.service })
-        this.closeMenu()
+        this.sendServiceAction('machine.services.restart')
     }
 
     serviceStop() {
-        this.$socket.emit('machine.services.stop', { service: this.service })
+        this.sendServiceAction('machine.services.stop')
+    }
+
+    async sendServiceAction(method: 'machine.services.start' | 'machine.services.restart' | 'machine.services.stop') {
+        const service = this.service
         this.closeMenu()
+
+        try {
+            await this.$socket.request(method, { service })
+        } catch (e) {
+            // restarting/stopping Moonraker closes the connection
+            if (e instanceof WebSocketClosedError) return
+
+            window.console.error(`[TopCornerMenuService] ${method} failed for "${service}"`, e)
+        }
     }
 
     closeMenu() {

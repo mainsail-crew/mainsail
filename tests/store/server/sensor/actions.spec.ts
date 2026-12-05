@@ -11,7 +11,7 @@ Vue.use(Vuex)
 type Responder = (params: Record<string, unknown>) => unknown
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -36,10 +36,10 @@ const sensorState = (store: Store<unknown>) => (store.state as { sensor: ServerS
 
 describe('server/sensor/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -58,7 +58,7 @@ describe('server/sensor/actions', () => {
 
             await store.dispatch('sensor/init')
 
-            expect(emitAndWait).toHaveBeenCalledWith('server.sensors.list')
+            expect(request).toHaveBeenCalledWith('server.sensors.list')
             expect(sensorState(store).sensors).toEqual({
                 power: sensor('power', { voltage: 230 }),
                 climate: sensor('climate', { temperature: 22.4, humidity: 28.9 }),

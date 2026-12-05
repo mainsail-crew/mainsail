@@ -24,7 +24,7 @@ export const actions: ActionTree<ServerSpoolmanState, RootState> = {
         logDebug('init')
 
         try {
-            const status = await Vue.$socket.emitAndWait('server.spoolman.status')
+            const status = await Vue.$socket.request('server.spoolman.status')
 
             commit('setActiveSpoolId', normalizeSpoolId(status.spool_id))
             commit('setConnected', status.spoolman_connected)
@@ -119,6 +119,6 @@ export const actions: ActionTree<ServerSpoolmanState, RootState> = {
         // Moonraker rejects an explicit null, so spool_id has to be omitted to unset the active spool
         const params = spoolId === null ? {} : { spool_id: spoolId }
 
-        await Vue.$socket.emitAndWait('server.spoolman.post_spool_id', params)
+        await Vue.$socket.request('server.spoolman.post_spool_id', params)
     },
 }

@@ -238,9 +238,14 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         this.emergencyStop()
     }
 
-    emergencyStop() {
+    async emergencyStop() {
         this.showEmergencyStopDialog = false
-        this.$socket.emit('printer.emergency_stop', {}, { loading: 'topbarEmergencyStop' })
+
+        try {
+            await this.$socket.request('printer.emergency_stop', undefined, { loading: 'topbarEmergencyStop' })
+        } catch (e) {
+            window.console.error('[TheTopbar] Failed to send the emergency stop', e)
+        }
     }
 
     async saveConfig() {

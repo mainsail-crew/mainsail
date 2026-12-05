@@ -18,7 +18,7 @@ export const actions: ActionTree<ServerPowerState, RootState> = {
         logDebug('init')
 
         try {
-            const response = await Vue.$socket.emitAndWait('machine.device_power.devices')
+            const response = await Vue.$socket.request('machine.device_power.devices')
 
             commit('setDevices', response.devices)
         } catch (error) {
@@ -37,7 +37,7 @@ export const actions: ActionTree<ServerPowerState, RootState> = {
 
     /** Turns a device on or off, or toggles it. Rejects if the device is locked while printing. */
     async setDeviceState({ commit }, payload: { device: string; action: PowerDeviceAction }): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('machine.device_power.post_device', payload)
+        const response = await Vue.$socket.request('machine.device_power.post_device', payload)
 
         const status = response[payload.device]
         if (status) commit('setDeviceStatus', { device: payload.device, status })

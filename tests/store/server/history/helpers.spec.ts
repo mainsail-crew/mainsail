@@ -11,12 +11,12 @@ import {
 import type { ServerHistoryStateJob } from '@/store/server/history/types'
 import { rawJob } from './fixtures'
 
-const emitAndWait = vi.fn()
+const request = vi.fn()
 
 describe('server/history/helpers', () => {
     beforeEach(() => {
-        emitAndWait.mockReset()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        request.mockReset()
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
     })
 
     it('parses notes and skips invalid entries', () => {
@@ -38,26 +38,26 @@ describe('server/history/helpers', () => {
     })
 
     it('loads the notes from the database', async () => {
-        emitAndWait.mockResolvedValue({ namespace: 'history_notes', key: null, value: { '1': { text: 'note' } } })
+        request.mockResolvedValue({ namespace: 'history_notes', key: null, value: { '1': { text: 'note' } } })
 
         await expect(fetchNotes()).resolves.toEqual({ '1': 'note' })
-        expect(emitAndWait).toHaveBeenCalledWith('server.database.get_item', { namespace: 'history_notes' })
+        expect(request).toHaveBeenCalledWith('server.database.get_item', { namespace: 'history_notes' })
     })
 
     it('returns no notes when the namespace does not exist', async () => {
-        emitAndWait.mockRejectedValue({ code: -32601, message: "Namespace 'history_notes' not found" })
+        request.mockRejectedValue({ code: -32601, message: "Namespace 'history_notes' not found" })
 
         await expect(fetchNotes()).resolves.toEqual({})
     })
 
     it('propagates other errors while loading the notes', async () => {
-        emitAndWait.mockRejectedValue({ code: 500, message: 'Internal error' })
+        request.mockRejectedValue({ code: 500, message: 'Internal error' })
 
         await expect(fetchNotes()).rejects.toMatchObject({ code: 500 })
     })
 
     it('stops loading pages at max', async () => {
-        emitAndWait.mockImplementation(async (_method: string, params: { start: number; limit: number }) => ({
+        request.mockImplementation(async (_method: string, params: { start: number; limit: number }) => ({
             count: params.limit,
             jobs: Array.from({ length: params.limit }, (_, index) => rawJob(String(params.start + index))),
         }))
@@ -66,11 +66,11 @@ describe('server/history/helpers', () => {
 
         expect(result.jobs).toHaveLength(100)
         expect(result.allLoaded).toBe(false)
-        expect(emitAndWait).toHaveBeenCalledTimes(2)
+        expect(request).toHaveBeenCalledTimes(2)
     })
 
     it('marks all jobs as loaded after a page that is not full', async () => {
-        emitAndWait.mockResolvedValue({ count: 2, jobs: [rawJob('2'), rawJob('1')] })
+        request.mockResolvedValue({ count: 2, jobs: [rawJob('2'), rawJob('1')] })
 
         const result = await fetchJobPages(null)
 

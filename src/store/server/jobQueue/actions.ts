@@ -26,7 +26,7 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
         logDebug('init')
 
         try {
-            const response = await Vue.$socket.emitAndWait('server.job_queue.status')
+            const response = await Vue.$socket.request('server.job_queue.status')
 
             commit('setStatus', response)
         } catch (error) {
@@ -51,20 +51,20 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
 
     /** Adds files to the end of the queue. The same filename can be added multiple times. */
     async addJobs({ commit }, filenames: string[]): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.job_queue.post_job', { filenames })
+        const response = await Vue.$socket.request('server.job_queue.post_job', { filenames })
 
         commit('setStatus', response)
     },
 
     async deleteJobs({ commit }, jobIds: string[]): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.job_queue.delete_job', { job_ids: jobIds })
+        const response = await Vue.$socket.request('server.job_queue.delete_job', { job_ids: jobIds })
 
         commit('setStatus', response)
     },
 
     /** Replaces the queue. Moonraker cannot reorder jobs, so the whole queue is posted again. */
     async replaceQueue({ commit }, entries: ServerJobQueueEntry[]): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.job_queue.post_job', {
+        const response = await Vue.$socket.request('server.job_queue.post_job', {
             filenames: toFilenames(entries),
             reset: true,
         })
@@ -111,7 +111,7 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
     },
 
     async start({ commit }): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.job_queue.start', undefined, {
+        const response = await Vue.$socket.request('server.job_queue.start', undefined, {
             loading: 'startJobqueue',
         })
 
@@ -119,7 +119,7 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
     },
 
     async pause({ commit }): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.job_queue.pause', undefined, {
+        const response = await Vue.$socket.request('server.job_queue.pause', undefined, {
             loading: 'pauseJobqueue',
         })
 

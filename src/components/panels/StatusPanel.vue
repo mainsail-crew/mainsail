@@ -422,12 +422,20 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         this.boolShowObjects = newVal
     }
 
-    btnPauseJob() {
-        this.$socket.emit('printer.print.pause', {}, { loading: 'statusPrintPause' })
+    async btnPauseJob() {
+        try {
+            await this.$socket.request('printer.print.pause', undefined, { loading: 'statusPrintPause' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to pause the print', e)
+        }
     }
 
-    btnResumeJob() {
-        this.$socket.emit('printer.print.resume', {}, { loading: 'statusPrintResume' })
+    async btnResumeJob() {
+        try {
+            await this.$socket.request('printer.print.resume', undefined, { loading: 'statusPrintResume' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to resume the print', e)
+        }
     }
 
     btnExcludeObject() {
@@ -448,8 +456,12 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         this.cancelJob()
     }
 
-    cancelJob() {
-        this.$socket.emit('printer.print.cancel', {}, { loading: 'statusPrintCancel' })
+    async cancelJob() {
+        try {
+            await this.$socket.request('printer.print.cancel', undefined, { loading: 'statusPrintCancel' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to cancel the print', e)
+        }
     }
 
     async btnClearJob() {
@@ -458,8 +470,16 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         this.loadingClearJob = false
     }
 
-    btnReprintJob() {
-        this.$socket.emit('printer.print.start', { filename: this.current_filename }, { loading: 'statusPrintReprint' })
+    async btnReprintJob() {
+        try {
+            await this.$socket.request(
+                'printer.print.start',
+                { filename: this.current_filename },
+                { loading: 'statusPrintReprint' }
+            )
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to reprint the job', e)
+        }
     }
 }
 </script>
