@@ -12,7 +12,7 @@ Vue.use(Vuex)
 type Responder = (params: Record<string, unknown>) => unknown
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -45,10 +45,10 @@ const response = (message: string, complete = false): UpdateManagerResponseNotif
 
 describe('server/updateManager/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -77,7 +77,7 @@ describe('server/updateManager/actions', () => {
         await store.dispatch('updateManager/init')
 
         const state = updateManagerState(store)
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.status')
+        expect(request).toHaveBeenCalledWith('machine.update.status')
         expect(state).toMatchObject({ busy: false, github_rate_limit: 60, github_requests_remaining: 57 })
         expect(state.software.map((entry) => entry.name)).toEqual(['klipper', 'mainsail'])
         expect((state.software[0] as ServerUpdateManagerStateGitRepo).commits_behind[0].date).toBe(1644534721)
@@ -123,14 +123,14 @@ describe('server/updateManager/actions', () => {
         const store = createStore()
 
         await store.dispatch('updateManager/notifyUpdateResponse', response('Updating...'))
-        expect(emitAndWait).not.toHaveBeenCalled()
+        expect(request).not.toHaveBeenCalled()
 
         await store.dispatch('updateManager/notifyUpdateResponse', response('Done', true))
 
         const state = updateManagerState(store)
         expect(state.updateResponse.complete).toBe(true)
         expect(state.updateResponse.messages.map((entry) => entry.message)).toEqual(['Updating...', 'Done'])
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.status')
+        expect(request).toHaveBeenCalledWith('machine.update.status')
         expect(state.software).toHaveLength(2)
     })
 
@@ -167,7 +167,7 @@ describe('server/updateManager/actions', () => {
 
         await store.dispatch('updateManager/refresh')
 
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.refresh')
+        expect(request).toHaveBeenCalledWith('machine.update.refresh')
         expect(updateManagerState(store).github_requests_remaining).toBe(50)
     })
 
@@ -178,8 +178,8 @@ describe('server/updateManager/actions', () => {
 
         await store.dispatch('updateManager/refresh')
 
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.refresh')
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.status', { refresh: true })
+        expect(request).toHaveBeenCalledWith('machine.update.refresh')
+        expect(request).toHaveBeenCalledWith('machine.update.status', { refresh: true })
         expect(updateManagerState(store).github_requests_remaining).toBe(40)
     })
 
@@ -190,7 +190,7 @@ describe('server/updateManager/actions', () => {
         const store = createStore()
 
         await expect(store.dispatch('updateManager/refresh')).rejects.toMatchObject({ code: 503 })
-        expect(emitAndWait).not.toHaveBeenCalledWith('machine.update.status', { refresh: true })
+        expect(request).not.toHaveBeenCalledWith('machine.update.status', { refresh: true })
     })
 
     it.each([
@@ -203,9 +203,9 @@ describe('server/updateManager/actions', () => {
 
         await store.dispatch('updateManager/upgrade', name)
 
-        expect(emitAndWait).toHaveBeenCalledTimes(1)
-        expect(emitAndWait.mock.calls[0][0]).toBe(method)
-        expect(emitAndWait.mock.calls[0][1]).toEqual(params)
+        expect(request).toHaveBeenCalledTimes(1)
+        expect(request.mock.calls[0][0]).toBe(method)
+        expect(request.mock.calls[0][1]).toEqual(params)
     })
 
     it('propagates upgrade errors to the caller', async () => {
@@ -222,7 +222,7 @@ describe('server/updateManager/actions', () => {
 
         await store.dispatch('updateManager/upgradeAll')
 
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.full')
+        expect(request).toHaveBeenCalledWith('machine.update.full')
     })
 
     it('recovers a repo', async () => {
@@ -230,7 +230,7 @@ describe('server/updateManager/actions', () => {
 
         await store.dispatch('updateManager/recover', { name: 'klipper', hard: true })
 
-        expect(emitAndWait).toHaveBeenCalledWith('machine.update.recover', { name: 'klipper', hard: true })
+        expect(request).toHaveBeenCalledWith('machine.update.recover', { name: 'klipper', hard: true })
     })
 
     it('resets the update response', async () => {

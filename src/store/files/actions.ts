@@ -77,7 +77,7 @@ export const actions: ActionTree<FileState, RootState> = {
 
         let response: FileDirectoryResponse
         try {
-            response = await Vue.$socket.emitAndWait('server.files.get_directory', {
+            response = await Vue.$socket.request('server.files.get_directory', {
                 path: normalized,
                 extended: getRoot(normalized) === GCODES_ROOT,
             })
@@ -250,7 +250,7 @@ export const actions: ActionTree<FileState, RootState> = {
     async fetchMetadata({ dispatch }, filename: string): Promise<GcodeMetadata | null> {
         let metadata: GcodeMetadata
         try {
-            metadata = await Vue.$socket.emitAndWait('server.files.metadata', { filename })
+            metadata = await Vue.$socket.request('server.files.metadata', { filename })
         } catch (error) {
             // only "no metadata for this file" is an expected result, everything else propagates
             if (!isJsonRpcError(error) || error.code !== METADATA_NOT_AVAILABLE) throw error
@@ -269,7 +269,7 @@ export const actions: ActionTree<FileState, RootState> = {
      */
     async scanMetadata({ dispatch }, filename: string): Promise<void> {
         try {
-            const metadata = await Vue.$socket.emitAndWait('server.files.metascan', { filename })
+            const metadata = await Vue.$socket.request('server.files.metascan', { filename })
             await dispatch('storeMetadata', metadata)
 
             Vue.$toast.success(i18n.t('Files.ScanMetaSuccess', { filename }).toString())
@@ -291,7 +291,7 @@ export const actions: ActionTree<FileState, RootState> = {
         const normalized = normalizePath(path)
 
         try {
-            await Vue.$socket.emitAndWait('server.files.post_directory', { path: normalized })
+            await Vue.$socket.request('server.files.post_directory', { path: normalized })
             Vue.$toast.success(i18n.t('Files.SuccessfullyCreated', { filename: splitPath(normalized).name }).toString())
 
             return true
@@ -322,7 +322,7 @@ export const actions: ActionTree<FileState, RootState> = {
         const normalized = normalizePath(path)
 
         try {
-            await Vue.$socket.emitAndWait('server.files.delete_directory', { path: normalized, force: true })
+            await Vue.$socket.request('server.files.delete_directory', { path: normalized, force: true })
             Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
 
             return true
@@ -337,7 +337,7 @@ export const actions: ActionTree<FileState, RootState> = {
         const normalized = normalizePath(payload.path)
 
         try {
-            await Vue.$socket.emitAndWait('server.files.delete_file', { path: normalized })
+            await Vue.$socket.request('server.files.delete_file', { path: normalized })
             if (payload.silent) return true
 
             Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
@@ -355,7 +355,7 @@ export const actions: ActionTree<FileState, RootState> = {
         const dest = normalizePath(payload.dest)
 
         try {
-            await Vue.$socket.emitAndWait('server.files.move', { source, dest })
+            await Vue.$socket.request('server.files.move', { source, dest })
             if (payload.silent) return true
 
             const filename = splitPath(dest).name
@@ -374,7 +374,7 @@ export const actions: ActionTree<FileState, RootState> = {
 
     async copy(_, payload: { source: string; dest: string }): Promise<boolean> {
         try {
-            await Vue.$socket.emitAndWait('server.files.copy', {
+            await Vue.$socket.request('server.files.copy', {
                 source: normalizePath(payload.source),
                 dest: normalizePath(payload.dest),
             })
@@ -392,7 +392,7 @@ export const actions: ActionTree<FileState, RootState> = {
      */
     async listDirectoryTree({ dispatch }, path: string): Promise<string[]> {
         const normalized = normalizePath(path)
-        const response = await Vue.$socket.emitAndWait('server.files.get_directory', { path: normalized })
+        const response = await Vue.$socket.request('server.files.get_directory', { path: normalized })
 
         const subdirectories: string[][] = await Promise.all(
             response.dirs
@@ -419,7 +419,7 @@ export const actions: ActionTree<FileState, RootState> = {
                 payload.directories.map((path) => dispatch('listDirectoryTree', path))
             )
 
-            const { destination } = await Vue.$socket.emitAndWait('server.files.zip', {
+            const { destination } = await Vue.$socket.request('server.files.zip', {
                 items: [...payload.files.map(normalizePath), ...directoryTrees.flat()],
                 dest: normalizePath(payload.dest),
             })
@@ -476,7 +476,7 @@ export const actions: ActionTree<FileState, RootState> = {
         await Promise.all(
             applications.map(async (application) => {
                 try {
-                    const result = await Vue.$socket.emitAndWait('server.logs.rollover', { application })
+                    const result = await Vue.$socket.request('server.logs.rollover', { application })
 
                     result.rolled_over.forEach((name) => {
                         Vue.$toast.success(i18n.t('Machine.LogfilesPanel.RolloverToastSuccessful', { name }).toString())

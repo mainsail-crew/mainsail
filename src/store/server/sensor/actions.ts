@@ -18,7 +18,7 @@ export const actions: ActionTree<ServerSensorState, RootState> = {
         logDebug('init')
 
         try {
-            const response = await Vue.$socket.emitAndWait('server.sensors.list')
+            const response = await Vue.$socket.request('server.sensors.list')
 
             commit('setSensors', response.sensors)
         } catch (error) {

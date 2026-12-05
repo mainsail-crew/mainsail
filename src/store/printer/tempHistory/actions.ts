@@ -44,7 +44,7 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
 
         let store: TemperatureStore
         try {
-            store = await Vue.$socket.emitAndWait('server.temperature_store', { include_monitors: true })
+            store = await Vue.$socket.request('server.temperature_store', { include_monitors: true })
         } catch (error) {
             if (state.pendingRequestId !== requestId) return
 

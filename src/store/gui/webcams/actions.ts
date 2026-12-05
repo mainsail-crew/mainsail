@@ -24,7 +24,7 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
         })
 
         try {
-            const response = await Vue.$socket.emitAndWait('server.webcams.list')
+            const response = await Vue.$socket.request('server.webcams.list')
             dispatch('notifyWebcamsChanged', response)
         } catch (error) {
             if (!isJsonRpcError(error)) throw error
@@ -38,7 +38,7 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
 
     async store({ dispatch, rootState }, payload: { webcam: WebcamPostParams; oldWebcamName?: string }): Promise<void> {
         const { webcam, oldWebcamName } = payload
-        const response = await Vue.$socket.emitAndWait('server.webcams.post_item', webcam)
+        const response = await Vue.$socket.request('server.webcams.post_item', webcam)
 
         // stop here, when the name didn't change and/or it's a new webcam
         if (!oldWebcamName || oldWebcamName === response.webcam.name) return
@@ -58,6 +58,6 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
     },
 
     async delete(_, identifier: WebcamIdentifier): Promise<void> {
-        await Vue.$socket.emitAndWait('server.webcams.delete_item', identifier)
+        await Vue.$socket.request('server.webcams.delete_item', identifier)
     },
 }

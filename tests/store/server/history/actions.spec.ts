@@ -35,7 +35,7 @@ const listResponder =
     }
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
+const request = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
     const responder = responders[method]
     if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
 
@@ -58,10 +58,10 @@ const historyState = (store: Store<unknown>) => (store.state as { history: Serve
 
 describe('server/history/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -99,9 +99,9 @@ describe('server/history/actions', () => {
         const state = historyState(store)
         expect(state.jobs).toHaveLength(100)
         expect(state.all_loaded).toBe(false)
-        expect(emitAndWait).toHaveBeenCalledWith('server.history.list', { start: 0, limit: 50 })
-        expect(emitAndWait).toHaveBeenCalledWith('server.history.list', { start: 50, limit: 50 })
-        expect(emitAndWait).not.toHaveBeenCalledWith('server.history.list', { start: 100, limit: 50 })
+        expect(request).toHaveBeenCalledWith('server.history.list', { start: 0, limit: 50 })
+        expect(request).toHaveBeenCalledWith('server.history.list', { start: 50, limit: 50 })
+        expect(request).not.toHaveBeenCalledWith('server.history.list', { start: 100, limit: 50 })
     })
 
     it('loads jobs without notes when the notes namespace does not exist', async () => {
@@ -175,7 +175,7 @@ describe('server/history/actions', () => {
     it('prepends a new job on notify_history_changed without reloading the totals', async () => {
         const store = createStore()
         await store.dispatch('history/init')
-        emitAndWait.mockClear()
+        request.mockClear()
 
         await store.dispatch('history/notifyHistoryChanged', {
             action: 'added',
@@ -183,7 +183,7 @@ describe('server/history/actions', () => {
         })
 
         expect(historyState(store).jobs.map((job) => job.job_id)).toEqual(['000004', '000003', '000002', '000001'])
-        expect(emitAndWait).not.toHaveBeenCalled()
+        expect(request).not.toHaveBeenCalled()
     })
 
     it('updates a finished job on notify_history_changed and reloads the totals', async () => {
@@ -221,7 +221,7 @@ describe('server/history/actions', () => {
 
         await store.dispatch('history/deleteJob', '000002')
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.history.delete_job', { uid: '000002' })
+        expect(request).toHaveBeenCalledWith('server.history.delete_job', { uid: '000002' })
         expect(historyState(store).jobs.map((job) => job.job_id)).toEqual(['000003', '000001'])
     })
 
@@ -242,7 +242,7 @@ describe('server/history/actions', () => {
 
         await store.dispatch('history/saveNote', { job_id: '000001', note: 'new note' })
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.database.post_item', {
+        expect(request).toHaveBeenCalledWith('server.database.post_item', {
             namespace: 'history_notes',
             key: '000001',
             value: { text: 'new note' },

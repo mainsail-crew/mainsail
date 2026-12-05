@@ -19,7 +19,7 @@ export const actions: ActionTree<GuiPresetsState, RootState> = {
 
         // replace the whole preset (gui/saveSetting deep-merges and would keep removed heaters)
         commit('store', { id: presetId, value })
-        await Vue.$socket.emitAndWait('server.database.post_item', {
+        await Vue.$socket.request('server.database.post_item', {
             namespace: 'mainsail',
             key: `presets.presets.${presetId}`,
             value,

@@ -28,7 +28,7 @@ const directoryResponse = (
     }) as FileDirectoryResponse
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
+const request = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
     const responder = responders[method]
     if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
 
@@ -69,10 +69,10 @@ const item = (root: string, path: string) => ({ root, path, modified: 5, size: 2
 
 describe('files/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         toast.success.mockClear()
         toast.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         Vue.$toast = toast as unknown as typeof Vue.$toast
         vi.stubGlobal('window', windowStub)
 
@@ -110,8 +110,8 @@ describe('files/actions', () => {
         expect(Object.keys(state.metadata).sort()).toEqual(['a.gcode', 'sub/c.gcode'])
         expect(state.metadata['sub/c.gcode'].estimated_time).toBe(200)
         expect(state.roots).toEqual({ gcodes: 'rw', config: 'rw' })
-        expect(emitAndWait).toHaveBeenCalledWith('server.files.get_directory', { path: 'gcodes', extended: true })
-        expect(emitAndWait).toHaveBeenCalledWith('server.files.get_directory', { path: 'config', extended: false })
+        expect(request).toHaveBeenCalledWith('server.files.get_directory', { path: 'gcodes', extended: true })
+        expect(request).toHaveBeenCalledWith('server.files.get_directory', { path: 'config', extended: false })
     })
 
     it('removes directories and metadata that do not exist anymore on reload', async () => {
@@ -175,7 +175,7 @@ describe('files/actions', () => {
             await notify(store, { action: 'create_file', item: item('config', 'printer.cfg') })
 
             expect(filesState(store).directories).toEqual({})
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
 
         it('deletes a file with its metadata', async () => {
@@ -221,7 +221,7 @@ describe('files/actions', () => {
         it('moves a directory with its subdirectories and metadata', async () => {
             const store = createStore()
             await store.dispatch('files/loadDirectoryTree', 'gcodes')
-            emitAndWait.mockClear()
+            request.mockClear()
 
             await notify(store, {
                 action: 'move_dir',
@@ -233,7 +233,7 @@ describe('files/actions', () => {
             expect(Object.keys(state.directories).sort()).toEqual(['gcodes', 'gcodes/renamed'])
             expect(Object.keys(state.directories.gcodes.dirs)).toEqual(['renamed'])
             expect(state.metadata['renamed/c.gcode'].filename).toBe('renamed/c.gcode')
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
 
         it('loads a created directory in the gcodes root', async () => {
@@ -310,7 +310,7 @@ describe('files/actions', () => {
             true
         )
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.files.move', {
+        expect(request).toHaveBeenCalledWith('server.files.move', {
             source: 'gcodes/a.gcode',
             dest: 'gcodes/b.gcode',
         })
@@ -334,7 +334,7 @@ describe('files/actions', () => {
 
         await store.dispatch('files/rolloverLogs', ['klipper', 'moonraker'])
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.logs.rollover', { application: 'klipper' })
+        expect(request).toHaveBeenCalledWith('server.logs.rollover', { application: 'klipper' })
         expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('RolloverToastSuccessful'))
         expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('RolloverToastFailed'))
     })
@@ -352,7 +352,7 @@ describe('files/actions', () => {
             dest: 'config/my files.zip',
         })
 
-        expect(emitAndWait).toHaveBeenCalledWith('server.files.zip', {
+        expect(request).toHaveBeenCalledWith('server.files.zip', {
             items: ['gcodes/a.gcode'],
             dest: 'config/my files.zip',
         })
@@ -394,7 +394,7 @@ describe('files/actions', () => {
                 dest: 'config/backup.zip',
             })
 
-            const [, params] = emitAndWait.mock.calls.find(([method]) => method === 'server.files.zip') ?? []
+            const [, params] = request.mock.calls.find(([method]) => method === 'server.files.zip') ?? []
             expect(params?.dest).toBe('config/backup.zip')
             expect([...(params?.items as string[])].sort()).toEqual([
                 'config/macros',
@@ -429,7 +429,7 @@ describe('files/actions', () => {
                 dest: 'config/backup.zip',
             })
 
-            expect(emitAndWait).not.toHaveBeenCalledWith('server.files.zip', expect.anything())
+            expect(request).not.toHaveBeenCalledWith('server.files.zip', expect.anything())
             expect(toast.error).toHaveBeenCalledWith('Directory does not exist')
             expect(windowStub.open).not.toHaveBeenCalled()
         })
@@ -442,7 +442,7 @@ describe('files/actions', () => {
             await store.dispatch('files/openDirectory', '/config/')
             await store.dispatch('files/openDirectory', 'config')
 
-            const requests = emitAndWait.mock.calls.filter(([method]) => method === 'server.files.get_directory')
+            const requests = request.mock.calls.filter(([method]) => method === 'server.files.get_directory')
             expect(requests).toHaveLength(2)
             expect(filesState(store).directories.config).toBeDefined()
         })
@@ -450,11 +450,11 @@ describe('files/actions', () => {
         it('only loads missing directories of the gcodes root, because it is kept up to date', async () => {
             const store = createStore()
             await store.dispatch('files/loadDirectoryTree', 'gcodes')
-            emitAndWait.mockClear()
+            request.mockClear()
 
             await store.dispatch('files/openDirectory', 'gcodes/sub')
 
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
 
         it('reloads directories of the gcodes root with their subdirectories', async () => {

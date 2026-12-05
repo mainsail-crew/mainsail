@@ -43,7 +43,7 @@ export const actions: ActionTree<ServerHistoryState, RootState> = {
     },
 
     async fetchTotals({ commit }): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.history.totals')
+        const response = await Vue.$socket.request('server.history.totals')
 
         commit('setTotals', {
             job_totals: response.job_totals,
@@ -71,13 +71,13 @@ export const actions: ActionTree<ServerHistoryState, RootState> = {
 
     /** Deletes a job. Moonraker does not send a notification for deleted jobs, so the state is updated here. */
     async deleteJob({ commit }, uid: string): Promise<void> {
-        const response = await Vue.$socket.emitAndWait('server.history.delete_job', { uid })
+        const response = await Vue.$socket.request('server.history.delete_job', { uid })
 
         commit('removeJobs', response.deleted_jobs)
     },
 
     async saveNote({ commit }, payload: { job_id: string; note: string }): Promise<void> {
-        await Vue.$socket.emitAndWait('server.database.post_item', {
+        await Vue.$socket.request('server.database.post_item', {
             namespace: NOTES_NAMESPACE,
             key: payload.job_id,
             value: { text: payload.note },

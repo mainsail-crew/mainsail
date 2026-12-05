@@ -34,7 +34,7 @@ export const fetchJobPages = async (max: number | null): Promise<{ jobs: History
 
     while (max === null || jobs.size < max) {
         const start = jobs.size
-        const response = await Vue.$socket.emitAndWait('server.history.list', { start, limit: PAGE_SIZE })
+        const response = await Vue.$socket.request('server.history.list', { start, limit: PAGE_SIZE })
 
         // a job started during the requests shifts the offsets, so jobs can be returned twice
         response.jobs.forEach((job) => jobs.set(job.job_id, job))
@@ -72,7 +72,7 @@ export const parseNotes = (value: unknown): Record<string, string> => {
 /** Loads the notes of all jobs as a map of job ids and notes */
 export const fetchNotes = async (): Promise<Record<string, string>> => {
     try {
-        const response = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: NOTES_NAMESPACE })
+        const response = await Vue.$socket.request('server.database.get_item', { namespace: NOTES_NAMESPACE })
 
         return parseNotes(response.value)
     } catch (error) {

@@ -32,7 +32,7 @@ export const actions: ActionTree<GuiState, RootState> = {
 
         const values: GuiStateInitPayload = await (async () => {
             try {
-                const payload = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: 'mainsail' })
+                const payload = await Vue.$socket.request('server.database.get_item', { namespace: 'mainsail' })
                 return (payload?.value ?? {}) as GuiStateInitPayload
             } catch (e) {
                 if (!isJsonRpcError(e) || e.code !== NAMESPACE_NOT_FOUND) {
@@ -129,7 +129,7 @@ export const actions: ActionTree<GuiState, RootState> = {
             if (!isRecord(namespaceValue)) continue
 
             for (const subKey of Object.keys(namespaceValue)) {
-                await Vue.$socket.emitAndWait('server.database.post_item', {
+                await Vue.$socket.request('server.database.post_item', {
                     namespace: key,
                     key: subKey,
                     value: namespaceValue[subKey],
@@ -139,7 +139,7 @@ export const actions: ActionTree<GuiState, RootState> = {
 
         for (const key of mainsailKeys) {
             const value = values[key]
-            await Vue.$socket.emitAndWait('server.database.post_item', { namespace: 'mainsail', key, value })
+            await Vue.$socket.request('server.database.post_item', { namespace: 'mainsail', key, value })
         }
     },
 
@@ -147,7 +147,7 @@ export const actions: ActionTree<GuiState, RootState> = {
         commit('saveSetting', payload)
         if (excludeKeys.includes(payload.name)) return
 
-        await Vue.$socket.emitAndWait('server.database.post_item', {
+        await Vue.$socket.request('server.database.post_item', {
             namespace: 'mainsail',
             key: payload.name,
             value: payload.value,
@@ -165,7 +165,7 @@ export const actions: ActionTree<GuiState, RootState> = {
         )
             newState = Object.assign(payload.value[keyName], { ...newState })
 
-        await Vue.$socket.emitAndWait('server.database.post_item', {
+        await Vue.$socket.request('server.database.post_item', {
             namespace: 'mainsail',
             key: keyName,
             value: newState,
@@ -173,7 +173,7 @@ export const actions: ActionTree<GuiState, RootState> = {
     },
 
     async deleteSetting(_, key: string) {
-        await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: 'mainsail', key })
+        await Vue.$socket.request('server.database.delete_item', { namespace: 'mainsail', key })
     },
 
     async resetMoonrakerDB(_, payload) {
@@ -181,11 +181,11 @@ export const actions: ActionTree<GuiState, RootState> = {
 
         for (const key of payload) {
             if (['maintenance', 'timelapse', 'webcams'].includes(key)) {
-                const objects = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: key })
+                const objects = await Vue.$socket.request('server.database.get_item', { namespace: key })
 
                 if (objects?.value) {
                     for (const item of Object.keys(objects?.value)) {
-                        await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: key, key: item })
+                        await Vue.$socket.request('server.database.delete_item', { namespace: key, key: item })
                     }
                 }
 
@@ -195,7 +195,7 @@ export const actions: ActionTree<GuiState, RootState> = {
                 if (!isRecord(namespaceDefaults)) continue
 
                 for (const key2 of Object.keys(namespaceDefaults)) {
-                    await Vue.$socket.emitAndWait('server.database.post_item', {
+                    await Vue.$socket.request('server.database.post_item', {
                         namespace: key,
                         key: key2,
                         value: namespaceDefaults[key2],
@@ -206,20 +206,20 @@ export const actions: ActionTree<GuiState, RootState> = {
             }
 
             if (key === 'history_jobs') {
-                await Vue.$socket.emitAndWait('server.history.delete_job', { all: true })
+                await Vue.$socket.request('server.history.delete_job', { all: true })
                 continue
             }
 
             if (key === 'history_totals') {
-                await Vue.$socket.emitAndWait('server.history.reset_totals')
+                await Vue.$socket.request('server.history.reset_totals')
                 continue
             }
 
-            await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: 'mainsail', key })
+            await Vue.$socket.request('server.database.delete_item', { namespace: 'mainsail', key })
 
             if (!(key in defaults)) continue
 
-            await Vue.$socket.emitAndWait('server.database.post_item', {
+            await Vue.$socket.request('server.database.post_item', {
                 namespace: 'mainsail',
                 key: key,
                 value: defaults[key],
@@ -233,12 +233,12 @@ export const actions: ActionTree<GuiState, RootState> = {
         const backup: Record<string, Record<string, unknown>> = {}
 
         const mainsailDb = (await Vue.$socket
-            .emitAndWait('server.database.get_item', { namespace: 'mainsail' })
+            .request('server.database.get_item', { namespace: 'mainsail' })
             .then((res) => res.value ?? {})) as Record<string, unknown>
 
         for (const key of payload) {
             if (['timelapse', 'webcams'].includes(key)) {
-                const result = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: key })
+                const result = await Vue.$socket.request('server.database.get_item', { namespace: key })
                 if (result?.value) backup[key] = { ...result.value }
 
                 continue
@@ -267,29 +267,27 @@ export const actions: ActionTree<GuiState, RootState> = {
     },
 
     async restoreMoonrakerDB(_, payload) {
-        const namespacesArray = await Vue.$socket
-            .emitAndWait('server.database.list')
-            .then((res) => res.namespaces ?? [])
+        const namespacesArray = await Vue.$socket.request('server.database.list').then((res) => res.namespaces ?? [])
 
         let mainsailArray: string[] = []
         if (namespacesArray.includes('mainsail')) {
             mainsailArray = await Vue.$socket
-                .emitAndWait('server.database.get_item', { namespace: 'mainsail' })
+                .request('server.database.get_item', { namespace: 'mainsail' })
                 .then((res) => Object.keys(res.value ?? {}))
         }
 
         for (const key of payload.dbCheckboxes) {
             if (['timelapse', 'webcams'].includes(key)) {
                 if (namespacesArray.includes(key)) {
-                    const objects = await Vue.$socket.emitAndWait('server.database.get_item', { namespace: key })
+                    const objects = await Vue.$socket.request('server.database.get_item', { namespace: key })
                     for (const item of Object.keys(objects.value ?? {})) {
-                        await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: key, key: item })
+                        await Vue.$socket.request('server.database.delete_item', { namespace: key, key: item })
                     }
                 }
 
                 for (const key2 of Object.keys(payload.restoreObjects[key])) {
                     const value = payload.restoreObjects[key][key2]
-                    await Vue.$socket.emitAndWait('server.database.post_item', {
+                    await Vue.$socket.request('server.database.post_item', {
                         namespace: key,
                         key: key2,
                         value,
@@ -300,10 +298,10 @@ export const actions: ActionTree<GuiState, RootState> = {
             }
 
             if (mainsailArray.includes(key)) {
-                await Vue.$socket.emitAndWait('server.database.delete_item', { namespace: 'mainsail', key })
+                await Vue.$socket.request('server.database.delete_item', { namespace: 'mainsail', key })
             }
 
-            await Vue.$socket.emitAndWait('server.database.post_item', {
+            await Vue.$socket.request('server.database.post_item', {
                 namespace: 'mainsail',
                 key,
                 value: payload.restoreObjects[key],

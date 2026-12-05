@@ -26,7 +26,7 @@ const printerInfo = (overrides: Partial<PrinterInfo> = {}): PrinterInfo => ({
 })
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
+const request = vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
     const responder = responders[method]
     if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
 
@@ -90,14 +90,14 @@ const serverState = (store: Store<unknown>) =>
 describe('printer/actions', () => {
     beforeEach(() => {
         vi.useFakeTimers()
-        emitAndWait.mockClear()
+        request.mockClear()
         windowStub.console.error.mockClear()
         tempHistoryInit.mockClear()
         tempHistoryReset.mockClear()
         addEvent.mockClear()
         updateGcodeviewerCache.mockClear()
         klippyStateOnSubscribe = null
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -134,7 +134,7 @@ describe('printer/actions', () => {
 
             await store.dispatch('printer/init')
 
-            expect(emitAndWait).toHaveBeenCalledWith('printer.objects.subscribe', {
+            expect(request).toHaveBeenCalledWith('printer.objects.subscribe', {
                 objects: {
                     toolhead: null,
                     extruder: null,
@@ -206,7 +206,7 @@ describe('printer/actions', () => {
             await store.dispatch('printer/init')
             await vi.runAllTimersAsync()
 
-            expect(emitAndWait).toHaveBeenCalledWith('printer.objects.query', {
+            expect(request).toHaveBeenCalledWith('printer.objects.query', {
                 objects: { extruder: ['can_extrude'] },
             })
             expect(printerState(store).extruder?.can_extrude).toBe(true)
@@ -217,7 +217,7 @@ describe('printer/actions', () => {
 
             await Promise.all([store.dispatch('printer/init'), store.dispatch('printer/init')])
 
-            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(1)
+            expect(request.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(1)
         })
 
         it('resubscribes after disconnect without letting the old init finish the new session', async () => {
@@ -234,12 +234,12 @@ describe('printer/actions', () => {
             const newInit = store.dispatch('printer/init')
             await vi.advanceTimersByTimeAsync(0)
             expect(tempHistoryInit).toHaveBeenCalledTimes(2)
-            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.objects.subscribe')).toHaveLength(2)
+            expect(request.mock.calls.filter(([method]) => method === 'printer.objects.subscribe')).toHaveLength(2)
 
             finishOldHistory()
             await oldInit
             expect(serverState(store).klippy_state).toBe('startup')
-            expect(emitAndWait).not.toHaveBeenCalledWith('printer.info')
+            expect(request).not.toHaveBeenCalledWith('printer.info')
 
             // Finishing the obsolete run must not clear the new run shared with polling.
             const concurrentInit = store.dispatch('printer/init')
@@ -247,7 +247,7 @@ describe('printer/actions', () => {
             await Promise.all([newInit, concurrentInit])
             await vi.advanceTimersByTimeAsync(200)
             expect(tempHistoryInit).toHaveBeenCalledTimes(2)
-            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.objects.query')).toHaveLength(1)
+            expect(request.mock.calls.filter(([method]) => method === 'printer.objects.query')).toHaveLength(1)
             expect(serverState(store).klippy_state).toBe('ready')
         })
 
@@ -274,7 +274,7 @@ describe('printer/actions', () => {
             await store.dispatch('printer/init')
             await store.dispatch('printer/init')
 
-            expect(emitAndWait.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(2)
+            expect(request.mock.calls.filter(([method]) => method === 'printer.info')).toHaveLength(2)
         })
 
         it("doesn't overwrite a Klippy shutdown during the subscription with an outdated state", async () => {
@@ -314,7 +314,7 @@ describe('printer/actions', () => {
             await expect(store.dispatch('printer/init')).rejects.toBe(error)
 
             expect(serverState(store).klippy_state).toBe('startup')
-            expect(emitAndWait).not.toHaveBeenCalledWith('printer.info')
+            expect(request).not.toHaveBeenCalledWith('printer.info')
         })
 
         it('starts a new run after a failed one', async () => {
@@ -357,7 +357,7 @@ describe('printer/actions', () => {
 
             await store.dispatch('printer/initGcodes')
 
-            expect(emitAndWait).toHaveBeenCalledWith('printer.objects.query', { objects: { gcode: ['commands'] } })
+            expect(request).toHaveBeenCalledWith('printer.objects.query', { objects: { gcode: ['commands'] } })
             expect(printerState(store).gcode).toEqual({ commands: { G28: { help: 'Home' } } })
         })
 
@@ -379,7 +379,7 @@ describe('printer/actions', () => {
 
             await store.dispatch('printer/queryEndstops')
 
-            expect(emitAndWait).toHaveBeenCalledWith('printer.query_endstops.status', undefined, {
+            expect(request).toHaveBeenCalledWith('printer.query_endstops.status', undefined, {
                 loading: 'queryEndstops',
             })
             expect(printerState(store).endstops).toEqual({ x: 'TRIGGERED', y: 'open' })
@@ -400,14 +400,14 @@ describe('printer/actions', () => {
             await createStore().dispatch('printer/sendGcode', 'G28')
 
             expect(addEvent).toHaveBeenCalledWith({ message: 'G28', type: 'command' })
-            expect(emitAndWait).toHaveBeenCalledWith('printer.gcode.script', { script: 'G28' })
+            expect(request).toHaveBeenCalledWith('printer.gcode.script', { script: 'G28' })
         })
 
         it('sends an emergency stop for M112', async () => {
             await createStore().dispatch('printer/sendGcode', ' m112 ')
 
-            expect(emitAndWait).toHaveBeenCalledWith('printer.emergency_stop')
-            expect(emitAndWait).not.toHaveBeenCalledWith('printer.gcode.script', expect.anything())
+            expect(request).toHaveBeenCalledWith('printer.emergency_stop')
+            expect(request).not.toHaveBeenCalledWith('printer.gcode.script', expect.anything())
         })
 
         it('only logs errors', async () => {

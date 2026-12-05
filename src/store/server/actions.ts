@@ -113,7 +113,7 @@ export const actions: ActionTree<ServerState, RootState> = {
             root: true,
         })
 
-        const connection = await Vue.$socket.emitAndWait('server.connection.identify', {
+        const connection = await Vue.$socket.request('server.connection.identify', {
             client_name: 'mainsail',
             version: rootState.packageVersion,
             type: 'web',
@@ -135,22 +135,22 @@ export const actions: ActionTree<ServerState, RootState> = {
     },
 
     async initServerInfo({ commit }): Promise<void> {
-        const info = await Vue.$socket.emitAndWait('server.info')
+        const info = await Vue.$socket.request('server.info')
         commit('setData', { ...info, failed_init_components: [] } satisfies Partial<ServerState>)
     },
 
     async initServerConfig({ commit }): Promise<void> {
-        const config = await Vue.$socket.emitAndWait('server.config')
+        const config = await Vue.$socket.request('server.config')
         commit('setData', { config })
     },
 
     async initSystemInfo({ commit }): Promise<void> {
-        const { system_info } = await Vue.$socket.emitAndWait('machine.system_info')
+        const { system_info } = await Vue.$socket.request('machine.system_info')
         commit('setData', { system_info })
     },
 
     async initProcStats({ commit }): Promise<void> {
-        const stats = await Vue.$socket.emitAndWait('machine.proc_stats')
+        const stats = await Vue.$socket.request('machine.proc_stats')
         commit('setThrottledState', stats.throttled_state)
         commit('setData', {
             cpu_temp: stats.cpu_temp,
@@ -162,7 +162,7 @@ export const actions: ActionTree<ServerState, RootState> = {
     },
 
     async initDatabases({ commit }): Promise<void> {
-        const { namespaces } = await Vue.$socket.emitAndWait('server.database.list')
+        const { namespaces } = await Vue.$socket.request('server.database.list')
         commit('setData', { dbNamespaces: namespaces })
     },
 
@@ -193,7 +193,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
         commit('clearGcodeStore')
 
-        const { gcode_store } = await Vue.$socket.emitAndWait('server.gcode_store')
+        const { gcode_store } = await Vue.$socket.request('server.gcode_store')
         const cleared_since = rootState.gui?.console?.cleared_since
         const filters = rootGetters['gui/console/getConsolefilterRules'] as string[]
         const regexFilters = filters
@@ -230,7 +230,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
     async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }, polling?: KlippyPolling): Promise<boolean> {
         const isObsolete = () => polling !== undefined && polling !== klippyPolling
-        const serverInfo = await Vue.$socket.emitAndWait('server.info')
+        const serverInfo = await Vue.$socket.request('server.info')
         if (isObsolete()) return false
 
         if (!serverInfo.klippy_connected) {
@@ -241,7 +241,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         commit('setKlippyConnected')
 
         try {
-            const printerInfo = await Vue.$socket.emitAndWait('printer.info', undefined, { timeout: 2000 })
+            const printerInfo = await Vue.$socket.request('printer.info', undefined, { timeout: 2000 })
             if (isObsolete()) return false
 
             if (printerInfo.state !== 'ready') {

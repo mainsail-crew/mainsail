@@ -15,7 +15,7 @@ let temperatureStore: TemperatureStore
 let storedColors: Record<string, string>
 let printer: Record<string, unknown>
 
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>) => Promise<unknown>>(async (method) => {
+const request = vi.fn<(method: string, params?: Record<string, unknown>) => Promise<unknown>>(async (method) => {
     if (method !== 'server.temperature_store') throw { code: -32601, message: `Method not found: ${method}` }
 
     return temperatureStore
@@ -40,9 +40,9 @@ describe('printer/tempHistory/actions', () => {
     beforeEach(() => {
         vi.useFakeTimers()
         vi.setSystemTime(new Date(2024, 0, 1, 12, 0, 0, 500))
-        emitAndWait.mockClear()
+        request.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         storedColors = {}
@@ -77,7 +77,7 @@ describe('printer/tempHistory/actions', () => {
         it('requests the temperature store including monitors', async () => {
             await createStore().dispatch('tempHistory/init')
 
-            expect(emitAndWait).toHaveBeenCalledWith('server.temperature_store', { include_monitors: true })
+            expect(request).toHaveBeenCalledWith('server.temperature_store', { include_monitors: true })
         })
 
         it('aligns all histories to the store size and ends them with the latest value', async () => {
@@ -180,30 +180,30 @@ describe('printer/tempHistory/actions', () => {
             await store.dispatch('tempHistory/init')
             await first
 
-            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(request).toHaveBeenCalledTimes(1)
             expect(historyState(store).pendingRequestId).toBeNull()
             expect(historyState(store).series).not.toHaveLength(0)
 
             await store.dispatch('tempHistory/init')
-            expect(emitAndWait).toHaveBeenCalledTimes(2)
+            expect(request).toHaveBeenCalledTimes(2)
         })
 
         it('allows a new request after a failed one', async () => {
             const store = createStore()
-            emitAndWait.mockRejectedValueOnce(new Error('timeout'))
+            request.mockRejectedValueOnce(new Error('timeout'))
 
             await store.dispatch('tempHistory/init')
             expect(historyState(store).pendingRequestId).toBeNull()
 
             await store.dispatch('tempHistory/init')
-            expect(emitAndWait).toHaveBeenCalledTimes(2)
+            expect(request).toHaveBeenCalledTimes(2)
             expect(historyState(store).series).not.toHaveLength(0)
         })
 
         it('discards a response that arrives after a reset', async () => {
             const store = createStore()
             let resolveOutdated: (value: TemperatureStore) => void = () => {}
-            emitAndWait.mockImplementationOnce(() => new Promise((resolve) => (resolveOutdated = resolve)))
+            request.mockImplementationOnce(() => new Promise((resolve) => (resolveOutdated = resolve)))
 
             const outdated = store.dispatch('tempHistory/init')
             await store.dispatch('tempHistory/reset')
@@ -221,11 +221,11 @@ describe('printer/tempHistory/actions', () => {
         it('ignores the error of an outdated request', async () => {
             const store = createStore()
             let rejectOutdated: (error: Error) => void = () => {}
-            emitAndWait.mockImplementationOnce(() => new Promise((_, reject) => (rejectOutdated = reject)))
+            request.mockImplementationOnce(() => new Promise((_, reject) => (rejectOutdated = reject)))
 
             const outdated = store.dispatch('tempHistory/init')
             await store.dispatch('tempHistory/reset')
-            emitAndWait.mockImplementationOnce(() => new Promise(() => {}))
+            request.mockImplementationOnce(() => new Promise(() => {}))
             store.dispatch('tempHistory/init')
             const pendingRequestId = historyState(store).pendingRequestId
             rejectOutdated(new Error('closed'))
@@ -239,7 +239,7 @@ describe('printer/tempHistory/actions', () => {
             const store = createStore()
             await store.dispatch('tempHistory/init')
             const { source, series } = historyState(store)
-            emitAndWait.mockRejectedValueOnce(new Error('timeout'))
+            request.mockRejectedValueOnce(new Error('timeout'))
 
             await expect(store.dispatch('tempHistory/init')).resolves.toBeUndefined()
 

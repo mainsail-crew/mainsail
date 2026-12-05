@@ -81,7 +81,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.$t('Dialogs.StartPrint.DoYouWantToStartFilename', { filename: this.file?.filename ?? 'unknown' })
     }
 
-    startPrint(filename = '') {
+    async startPrint(filename = '') {
         if (!filename.includes('/')) {
             filename = `${this.currentPath}/${filename}`
         }
@@ -91,7 +91,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         }
 
         this.closeDialog()
-        this.$socket.emit('printer.print.start', { filename }, { action: 'switchToDashboard' })
+
+        try {
+            await this.$socket.request('printer.print.start', { filename })
+            await this.$store.dispatch('switchToDashboard')
+        } catch (e) {
+            window.console.error(`[StartPrintDialog] Failed to start the print "${filename}"`, e)
+        }
     }
 
     closeDialog() {

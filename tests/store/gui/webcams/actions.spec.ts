@@ -8,7 +8,7 @@ vi.mock('@/plugins/i18n', () => ({ default: { t: (key: string) => key } }))
 
 Vue.use(Vuex)
 
-const emitAndWait = vi.fn()
+const request = vi.fn()
 const windowStub = { console: { debug: vi.fn(), error: vi.fn() } }
 
 const createStore = () =>
@@ -21,20 +21,20 @@ const createStore = () =>
 
 describe('gui/webcams/actions init', () => {
     beforeEach(() => {
-        emitAndWait.mockReset()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        request.mockReset()
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
     })
 
     it('continues without webcams if Moonraker rejects the request', async () => {
-        emitAndWait.mockRejectedValue({ code: -32601, message: 'Method not found' })
+        request.mockRejectedValue({ code: -32601, message: 'Method not found' })
 
         await expect(createStore().dispatch('webcams/init')).resolves.toBeUndefined()
     })
 
     it('propagates other errors', async () => {
         const error = new WebSocketTimeoutError('server.webcams.list')
-        emitAndWait.mockRejectedValue(error)
+        request.mockRejectedValue(error)
 
         await expect(createStore().dispatch('webcams/init')).rejects.toBe(error)
     })

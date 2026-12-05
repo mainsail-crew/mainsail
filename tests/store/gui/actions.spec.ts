@@ -12,7 +12,7 @@ import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 Vue.use(Vuex)
 
 let namespaceValue: Record<string, unknown>
-const emitAndWait = vi.fn(async () => ({ value: namespaceValue }))
+const request = vi.fn(async () => ({ value: namespaceValue }))
 const windowStub = { console: { debug: vi.fn(), error: vi.fn() } }
 const maintenanceInit = vi.fn()
 
@@ -39,10 +39,10 @@ const heightmapState = (store: Store<unknown>) =>
 
 describe('gui/actions init', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         maintenanceInit.mockReset()
         namespaceValue = {}
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
     })
 

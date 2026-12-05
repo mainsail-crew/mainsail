@@ -15,7 +15,7 @@ type Responder = (params: Record<string, unknown>) => unknown
 let settings: TimelapseSettings
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
+const request = vi.fn<(method: string, params?: Record<string, unknown>, options?: unknown) => Promise<unknown>>(
     async (method, params = {}) => {
         const responder = responders[method]
         if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
@@ -44,11 +44,11 @@ const notify = (store: Store<unknown>, payload: TimelapseNotification) =>
 
 describe('server/timelapse/actions', () => {
     beforeEach(() => {
-        emitAndWait.mockClear()
+        request.mockClear()
         addFailedInitComponent.mockClear()
         toastError.mockClear()
         windowStub.console.error.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         Vue.$toast = { error: toastError } as unknown as typeof Vue.$toast
         vi.stubGlobal('window', windowStub)
 
@@ -178,7 +178,7 @@ describe('server/timelapse/actions', () => {
 
             await store.dispatch('timelapse/saveSettings', { enabled: false, output_framerate: 25 })
 
-            expect(emitAndWait).toHaveBeenCalledWith('machine.timelapse.post_settings', {
+            expect(request).toHaveBeenCalledWith('machine.timelapse.post_settings', {
                 enabled: false,
                 output_framerate: 25,
             })
@@ -205,18 +205,18 @@ describe('server/timelapse/actions', () => {
 
             await store.dispatch('timelapse/renameCamera', { oldName: 'cam1', newName: 'cam2' })
 
-            expect(emitAndWait).toHaveBeenCalledWith('machine.timelapse.post_settings', { camera: 'cam2' })
+            expect(request).toHaveBeenCalledWith('machine.timelapse.post_settings', { camera: 'cam2' })
             expect(timelapseState(store).settings.camera).toBe('cam2')
         })
 
         it('ignores other webcams', async () => {
             const store = createStore()
             await store.dispatch('timelapse/init')
-            emitAndWait.mockClear()
+            request.mockClear()
 
             await store.dispatch('timelapse/renameCamera', { oldName: 'other', newName: 'cam2' })
 
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
     })
 
@@ -224,7 +224,7 @@ describe('server/timelapse/actions', () => {
         const store = createStore()
 
         await expect(store.dispatch('timelapse/render')).resolves.toMatchObject({ status: 'skipped' })
-        expect(emitAndWait).toHaveBeenCalledWith('machine.timelapse.render')
+        expect(request).toHaveBeenCalledWith('machine.timelapse.render')
     })
 
     it('saves the frames and returns the result', async () => {
@@ -233,6 +233,6 @@ describe('server/timelapse/actions', () => {
         await expect(store.dispatch('timelapse/saveFrames')).resolves.toMatchObject({
             zipfile: 'timelapse_test_frames.zip',
         })
-        expect(emitAndWait).toHaveBeenCalledWith('machine.timelapse.saveframes')
+        expect(request).toHaveBeenCalledWith('machine.timelapse.saveframes')
     })
 })

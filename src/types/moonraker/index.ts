@@ -66,7 +66,7 @@ export interface MoonrakerRPCInterface
 
 /**
  * Union type of all available RPC method names.
- * This is used to strictly type the method parameter in emitAndWait.
+ * This is used to strictly type the method parameter in `$socket.request()`.
  */
 export type RPCMethods = keyof MoonrakerRPCInterface
 

@@ -14,7 +14,7 @@ Vue.use(Vuex)
 type Responder = () => unknown
 
 let responders: Record<string, Responder>
-const emitAndWait = vi.fn(async (method: string) => {
+const request = vi.fn(async (method: string) => {
     const responder = responders[method]
     if (!responder) throw { code: -32601, message: `Method not found: ${method}` }
 
@@ -71,12 +71,12 @@ const setKlippyReady = (store: Store<unknown>) => {
 describe('server/actions', () => {
     beforeEach(() => {
         vi.useFakeTimers()
-        emitAndWait.mockClear()
+        request.mockClear()
         invalidateInit.mockClear()
         windowStub.console.error.mockClear()
         setInitializationError.mockClear()
         setConnectionFailed.mockClear()
-        Vue.$socket = { emitAndWait } as unknown as typeof Vue.$socket
+        Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
         responders = {
@@ -130,8 +130,8 @@ describe('server/actions', () => {
 
             const init = store.dispatch('server/init')
             await vi.advanceTimersByTimeAsync(0)
-            expect(emitAndWait.mock.calls[0][0]).toBe('server.connection.identify')
-            expect(emitAndWait).toHaveBeenCalledTimes(6)
+            expect(request.mock.calls[0][0]).toBe('server.connection.identify')
+            expect(request).toHaveBeenCalledTimes(6)
             expect(filesInit).not.toHaveBeenCalled()
 
             finishConfig({ config: {}, orig: {}, files: [] })
@@ -156,7 +156,7 @@ describe('server/actions', () => {
             }
             const store = createStore()
             await store.dispatch('server/init')
-            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(request).toHaveBeenCalledTimes(1)
             expect(setConnectionFailed).toHaveBeenCalledWith('Unauthorized')
         })
     })
@@ -266,19 +266,19 @@ describe('server/actions', () => {
             await vi.advanceTimersByTimeAsync(1000)
 
             expect(serverState(store)).toMatchObject({ klippy_connected: true, klippy_state: 'ready' })
-            expect(emitAndWait).toHaveBeenCalledTimes(1)
+            expect(request).toHaveBeenCalledTimes(1)
         })
 
         it('stops the polling', async () => {
             responders['printer.info'] = () => ({ state: 'startup', state_message: 'Printer is not ready' })
             const store = createStore()
             await store.dispatch('server/startKlippyPolling')
-            emitAndWait.mockClear()
+            request.mockClear()
 
             await store.dispatch('server/notifyKlippyReady')
             await vi.advanceTimersByTimeAsync(5000)
 
-            expect(emitAndWait).not.toHaveBeenCalled()
+            expect(request).not.toHaveBeenCalled()
         })
 
         it('shows a failed printer init in the connection dialog without changing the Klippy state', async () => {
@@ -322,7 +322,7 @@ describe('server/actions', () => {
     })
 
     describe('startKlippyPolling', () => {
-        const serverInfoCalls = () => emitAndWait.mock.calls.filter(([method]) => method === 'server.info').length
+        const serverInfoCalls = () => request.mock.calls.filter(([method]) => method === 'server.info').length
 
         it('resolves after the first check and ends, if Klippy is ready', async () => {
             const store = createStore()
