@@ -71,11 +71,7 @@
                         <v-col class="col-8">
                             <v-text-field
                                 v-model="dialogAddPrinter.hostname"
-                                :rules="[
-                                    (v: string) => !!v || $t('SelectPrinterDialog.HostnameRequired'),
-                                    (v: string) => !v.startsWith('http:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                    (v: string) => !v.startsWith('https:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                ]"
+                                :rules="hostnameRules"
                                 :label="$t('SelectPrinterDialog.HostnameIp')"
                                 required
                                 outlined
@@ -87,7 +83,7 @@
                                 v-model.number="dialogAddPrinter.port"
                                 type="number"
                                 hide-spin-buttons
-                                :rules="[(v: number) => !!v || $t('SelectPrinterDialog.PortRequired')]"
+                                :rules="portRules"
                                 :label="$t('SelectPrinterDialog.Port')"
                                 hide-details="auto"
                                 required
@@ -99,7 +95,7 @@
                         <v-col :cols="6">
                             <v-text-field
                                 v-model="dialogAddPrinter.path"
-                                :rules="[(v: string) => !v || v.startsWith('/') || 'Path must start with /']"
+                                :rules="pathRules"
                                 :label="$t('SelectPrinterDialog.Path')"
                                 hide-details="auto"
                                 outlined
@@ -135,11 +131,7 @@
                         <v-col class="col-8">
                             <v-text-field
                                 v-model="dialogEditPrinter.hostname"
-                                :rules="[
-                                    (v: string) => !!v || $t('SelectPrinterDialog.HostnameRequired'),
-                                    (v: string) => !v.startsWith('http:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                    (v: string) => !v.startsWith('https:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                ]"
+                                :rules="hostnameRules"
                                 :label="$t('SelectPrinterDialog.HostnameIp')"
                                 required
                                 outlined
@@ -151,7 +143,7 @@
                                 v-model.number="dialogEditPrinter.port"
                                 type="number"
                                 hide-spin-buttons
-                                :rules="[(v: number) => !!v || $t('SelectPrinterDialog.PortRequired')]"
+                                :rules="portRules"
                                 :label="$t('SelectPrinterDialog.Port')"
                                 required
                                 outlined
@@ -163,7 +155,7 @@
                         <v-col :cols="6">
                             <v-text-field
                                 v-model="dialogEditPrinter.path"
-                                :rules="[(v: string) => !v || v.startsWith('/') || 'Path must start with /']"
+                                :rules="pathRules"
                                 :label="$t('SelectPrinterDialog.Path')"
                                 hide-details="auto"
                                 outlined
@@ -326,6 +318,25 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     mdiCancel = mdiCancel
     mdiShowOptional = mdiCog
     mdiHideOptional = mdiCogOff
+
+    /**
+     * Validation rules
+     */
+    get hostnameRules() {
+        return [
+            (v: string | null) => !!v || this.$t('SelectPrinterDialog.HostnameRequired'),
+            (v: string | null) => !(v ?? '').startsWith('http:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+            (v: string | null) => !(v ?? '').startsWith('https:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+        ]
+    }
+
+    get portRules() {
+        return [(v: number | string | null) => !!v || this.$t('SelectPrinterDialog.PortRequired')]
+    }
+
+    get pathRules() {
+        return [(v: string | null) => !v || v.startsWith('/') || 'Path must start with /']
+    }
 
     get printers() {
         return this.$store.getters['gui/remoteprinters/getRemoteprinters'] ?? []
