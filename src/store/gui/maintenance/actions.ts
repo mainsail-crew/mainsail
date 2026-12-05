@@ -1,6 +1,11 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
-import { GuiMaintenanceState, GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
+import {
+    GuiMaintenanceState,
+    GuiMaintenanceStateEntry,
+    MaintenanceJson,
+    MaintenanceJsonEntry,
+} from '@/store/gui/maintenance/types'
 import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
 import { themeDir } from '@/store/variables'
@@ -34,7 +39,7 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
                 }
 
                 logDebug('create Maintenance namespace')
-                const defaults = (await dispatch('getDefaults')) as Record<string, GuiMaintenanceStateEntry>
+                const defaults = (await dispatch('getDefaults')) as Record<string, MaintenanceJsonEntry>
                 return await dispatch('initDatabase', defaults)
             }
         })()
@@ -46,27 +51,33 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
         commit('initStore', entries)
     },
 
-    async getDefaults({ rootGetters }): Promise<Record<string, Partial<GuiMaintenanceStateEntry>>> {
+    async getDefaults({ rootGetters }): Promise<Record<string, MaintenanceJsonEntry>> {
         const baseUrl = rootGetters['socket/getUrl']
         const url = `${baseUrl}/server/files/config/${themeDir}/maintenance.json?time=${Date.now()}`
+        const fallback = (): Record<string, MaintenanceJsonEntry> => ({ [uuidv4()]: { name: 'MAINTENANCE_INIT' } })
 
-        return await fetch(url)
+        const json = await fetch(url)
             .then((response) => {
-                if (response.status === 404) return { [uuidv4()]: { name: 'MAINTENANCE_INIT' } }
+                if (response.status === 404) return null
                 else if (response.status !== 200) throw new Error(`Unexpected response status: ${response.status}`)
 
-                return response.json()
+                return response.json() as Promise<Partial<MaintenanceJson>>
             })
             .catch((e) => {
                 logError('Error while fetching maintenance defaults, using fallback', e)
-
-                return { [uuidv4()]: { name: 'MAINTENANCE_INIT' } }
+                return null
             })
+
+        // maintenance.json format: { "entries": [ { name, note, reminder }, ... ] }
+        const entries = Array.isArray(json?.entries) ? json.entries.filter((entry) => entry?.name) : []
+        if (entries.length === 0) return fallback()
+
+        return Object.fromEntries(entries.map((entry) => [uuidv4(), entry]))
     },
 
     async initDatabase(
         { dispatch },
-        defaults: Record<string, GuiMaintenanceStateEntry>
+        defaults: Record<string, MaintenanceJsonEntry>
     ): Promise<Record<string, GuiMaintenanceStateEntry>> {
         const totals = await Vue.$socket.request('server.history.totals').catch((e) => {
             logError('Error while fetching history totals', e)
