@@ -127,10 +127,11 @@ export const JSON_RPC_METHOD_NOT_FOUND = -32601
 export const NAMESPACE_NOT_FOUND = JSON_RPC_METHOD_NOT_FOUND
 
 /**
- * Moonraker returns 404 from server.files.metadata when it has no metadata for the requested file
- * (e.g. the file was not scanned yet or was deleted meanwhile).
+ * Moonraker answers server.files.metadata with HTTP 404 when it has no metadata for the requested file
+ * (e.g. the file was not scanned yet or was deleted meanwhile). Over the WebSocket, Moonraker maps
+ * HTTP 404 to JSON-RPC -32601 ("Method not found").
  */
-export const METADATA_NOT_AVAILABLE = 404
+export const METADATA_NOT_AVAILABLE = JSON_RPC_METHOD_NOT_FOUND
 
 /**
  * Moonraker returns 503 for requests to Klipper, while Klippy isn't connected. Pending requests are also
