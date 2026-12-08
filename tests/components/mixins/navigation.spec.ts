@@ -11,7 +11,8 @@ describe('naviEmbedPath', () => {
         expect(naviEmbedPath('Kalibrace pohonů')).toBe('/embed/kalibrace-pohonu')
     })
 
-    it('falls back when nothing is left', () => {
-        expect(naviEmbedPath('🔥')).toBe('/embed/page')
+    it('returns undefined when nothing is left', () => {
+        expect(naviEmbedPath('🔥')).toBeUndefined()
+        expect(naviEmbedPath('打印机设置')).toBeUndefined()
     })
 })

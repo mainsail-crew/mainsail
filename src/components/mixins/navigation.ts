@@ -8,8 +8,11 @@ import { GuiNavigationStateEntry } from '@/store/gui/navigation/types'
 
 export const NAVI_TARGET_EMBED = 'embed'
 
-// route of a navi.json link with "target": "embed", derived from its title so it survives a reload
-export function naviEmbedPath(title: string): string {
+const LOG_PREFIX = '[Navigation]'
+const logWarning = (...args: unknown[]) => window.console.warn(LOG_PREFIX, ...args)
+
+// route of a navi.json link with "target": "embed", derived from its title so it survives a reload.
+export function naviEmbedPath(title: string): string | undefined {
     const slug = title
         // split accented letters into base letter + accent mark ("ů" -> "u" + "̊")
         .normalize('NFKD')
@@ -21,7 +24,9 @@ export function naviEmbedPath(title: string): string {
         // remove "-" at the start/end, left over from leading/trailing spaces ("-a-b-" -> "a-b")
         .replace(/^-+|-+$/g, '')
 
-    return `/embed/${slug || 'page'}`
+    if (!slug) return undefined
+
+    return `/embed/${slug}`
 }
 
 export interface NaviPoint {
@@ -92,12 +97,21 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                 })
 
                 const embedded = element.target === NAVI_TARGET_EMBED
+                const embedPath = embedded ? naviEmbedPath(element.title) : undefined
+
+                // skip embed links without a usable route
+                if (embedded && !embedPath) {
+                    logWarning(
+                        `Skipping embed link "${element.title}" in navi.json: the title has no latin letters or digits for its route.`
+                    )
+                    return
+                }
 
                 points.push({
                     type: 'link',
                     title: element.title,
                     icon: element.icon,
-                    to: embedded ? naviEmbedPath(element.title) : undefined,
+                    to: embedPath,
                     href: element.href,
                     target: embedded ? undefined : element.target,
                     position,
