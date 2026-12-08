@@ -137,14 +137,6 @@ const routes: AppRoute[] = [
         fullscreen: true,
         noPadding: true,
     },
-    {
-        title: null,
-        component: null,
-        alwaysShow: false,
-        showInNavi: false,
-        path: '/settings/machine',
-        redirect: '/config',
-    },
 ]
 
 export default routes
@@ -153,7 +145,6 @@ export interface AppRoute {
     name?: string
     title: string | null
     path: string
-    redirect?: string
     icon?: string
     component: Component | AsyncComponent | null
     alwaysShow: boolean
