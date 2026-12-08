@@ -41,11 +41,12 @@ export interface NaviPoint {
     visible: boolean
 }
 
+export type CustomNaviLinksStatus = 'loading' | 'loaded' | 'error'
+
 @Component
 export default class NavigationMixin extends Mixins(BaseMixin) {
     customNaviLinks: NaviPoint[] = []
-    customNaviLinksLoaded = false
-    customNaviLinksError = false
+    customNaviLinksStatus: CustomNaviLinksStatus = 'loading'
 
     get countPrinters() {
         return this.$store.getters['farm/countPrinters']
@@ -166,12 +167,11 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     @Watch('sidebarNaviFile', { immediate: true })
     async sidebarNaviFileChanged(newVal: string) {
         this.customNaviLinks = []
-        this.customNaviLinksLoaded = false
-        this.customNaviLinksError = false
+        this.customNaviLinksStatus = 'loading'
 
         // stop if no file is set
         if (!newVal) {
-            this.customNaviLinksLoaded = true
+            this.customNaviLinksStatus = 'loaded'
             return
         }
 
@@ -183,8 +183,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
             })
 
         if (!Array.isArray(content)) {
-            this.customNaviLinksError = true
-            this.customNaviLinksLoaded = true
+            this.customNaviLinksStatus = 'error'
             return
         }
 
@@ -197,7 +196,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                 position: item.position ?? 999,
             } as NaviPoint)
         })
-        this.customNaviLinksLoaded = true
+        this.customNaviLinksStatus = 'loaded'
     }
 
     showInNavi(route: AppRoute): boolean {

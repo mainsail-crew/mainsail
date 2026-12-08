@@ -8,7 +8,7 @@
             :style="frameStyle"
             class="embed-frame"
             allowfullscreen />
-        <v-alert v-else-if="customNaviLinksError" type="error" text class="ma-6">
+        <v-alert v-else-if="customNaviLinksStatus === 'error'" type="error" text class="ma-6">
             <div class="d-flex align-center">
                 <span>{{ $t('Embed.LoadError') }}</span>
                 <v-spacer />
@@ -18,7 +18,7 @@
         <v-alert v-else-if="entry" type="warning" text class="ma-6">
             {{ $t('Embed.NoHref', { title }) }}
         </v-alert>
-        <v-alert v-else-if="customNaviLinksLoaded" type="warning" text class="ma-6">
+        <v-alert v-else-if="customNaviLinksStatus === 'loaded'" type="warning" text class="ma-6">
             {{ $t('Embed.NotFound', { path: $route.path }) }}
         </v-alert>
     </div>
