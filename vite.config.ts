@@ -51,7 +51,7 @@ const PWAConfig: Partial<VitePWAOptions> = {
     workbox: {
         globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
         navigateFallbackAllowlist: [
-            /^\/(allPrinters|cam|console|heightmap|files|viewer|history|timelapse|config|settings)(\/.*)?$|^\/$/,
+            /^\/((allPrinters|cam|console|heightmap|files|viewer|history|timelapse|config|settings)(\/[^?]*)?)?(\?.*)?$/,
         ],
         navigateFallbackDenylist: [/^\/(access|api|printer|server|websocket)/, /^\/webcam[2-4]?/],
         runtimeCaching: [
