@@ -11,10 +11,14 @@ export const NAVI_TARGET_EMBED = 'embed'
 // route of a navi.json link with "target": "embed", derived from its title so it survives a reload
 export function naviEmbedPath(title: string): string {
     const slug = title
+        // split accented letters into base letter + accent mark ("ů" -> "u" + "̊")
         .normalize('NFKD')
+        // remove those accent marks, so only the base letter is left ("pohonů" -> "pohonu")
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
+        // replace spaces, punctuation, emojis etc. with a single "-" ("a / b" -> "a-b")
         .replace(/[^a-z0-9]+/g, '-')
+        // remove "-" at the start/end, left over from leading/trailing spaces ("-a-b-" -> "a-b")
         .replace(/^-+|-+$/g, '')
 
     return `/embed/${slug || 'page'}`
