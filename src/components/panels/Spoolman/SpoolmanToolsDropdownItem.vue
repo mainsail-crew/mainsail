@@ -13,7 +13,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component({
     components: {},
@@ -37,17 +37,18 @@ export default class SpoolmanToolsDropdownItem extends Mixins(BaseMixin) {
         }
     }
 
-    get spoolId() {
-        const object = this.$store.state.printer[this.objectName] ?? {}
+    /** The spool_id variable of a tool macro */
+    get spoolId(): number | null {
+        const object = this.$store.state.printer[this.objectName] as { spool_id?: number | null } | undefined
 
-        return object.spool_id ?? null
+        return object?.spool_id ?? null
     }
 
     get spool() {
         return this.spools.find((spool) => spool.id === this.spoolId) ?? null
     }
 
-    get spools(): ServerSpoolmanStateSpool[] {
+    get spools(): SpoolmanSpool[] {
         return this.$store.state.server.spoolman.spools ?? []
     }
 }

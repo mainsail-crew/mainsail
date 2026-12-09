@@ -13,6 +13,7 @@
 # Maintainers can vouch via issue/PR comments: "vouch", "vouch @user",
 # or denounce via "denounce" / "denounce @user".
 bigtreetech
+diehardave
 ghzserg
 hannott
 jacrob32
@@ -32,5 +33,6 @@ rescosta
 rt530
 samuel-0-0 Long-time Chinese (zh) localization contributor
 sindarius
+tetsu97
 weblate
 xtrack33

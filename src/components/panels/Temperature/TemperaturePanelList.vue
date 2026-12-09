@@ -139,10 +139,9 @@ export default class TemperaturePanelList extends Mixins(BaseMixin) {
     }
 
     checkMcuHostSensor(fullName: string) {
-        const settingsObject = this.settings[fullName.toLowerCase()] ?? {}
-        const sensor_type = settingsObject.sensor_type ?? ''
+        const sensorType = this.settings[fullName.toLowerCase()]?.sensor_type
 
-        return ['temperature_mcu', 'temperature_host'].includes(sensor_type)
+        return typeof sensorType === 'string' && ['temperature_mcu', 'temperature_host'].includes(sensorType)
     }
 
     filterNamesAndSort(fullNames: string[]) {

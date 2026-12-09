@@ -2,12 +2,26 @@ import { GuiMacrosState } from '@/store/gui/macros/types'
 import { GuiConsoleState } from '@/store/gui/console/types'
 import { GuiPresetsState } from '@/store/gui/presets/types'
 import { GuiRemoteprintersState } from '@/store/gui/remoteprinters/types'
-import { ServerHistoryStateJob } from '@/store/server/history/types'
+import { HistoryListRowJob } from '@/store/server/history/types'
+import { HistoryListRowMaintenance } from '@/store/gui/maintenance/types'
 import { GuiNotificationState } from '@/store/gui/notifications/types'
 import { FileStateFile, FileStateGcodefile } from '@/store/files/types'
 import { GuiNavigationState } from '@/store/gui/navigation/types'
+import { GuiGcodehistoryState } from '@/store/gui/gcodehistory/types'
+import { GuiMiscellaneousState } from '@/store/gui/miscellaneous/types'
+import { GuiMaintenanceState } from '@/store/gui/maintenance/types'
+import { GuiWebcamState } from '@/store/gui/webcams/types'
+import { GuiHeightmapState } from '@/store/gui/heightmap/types'
+import { DeepPartial } from '@/types/utils'
+
+/** A row of the history list, a print job or a maintenance entry */
+export type GuiStateHistoryListRow = HistoryListRowJob | HistoryListRowMaintenance
+
+export type GuiViewport = 'mobile' | 'tablet' | 'desktop' | 'widescreen'
+export type GuiStateInitPayload = DeepPartial<GuiState>
 
 export interface GuiState {
+    initVersion: string | null
     general: {
         printername: string
         language: string
@@ -79,7 +93,7 @@ export interface GuiState {
             axis_minimum: number[] | null
             axis_maximum: number[] | null
         }
-        showGCodePanel: boolean
+        showGCode: boolean
         cncMode: boolean
     }
     macros?: GuiMacrosState
@@ -129,7 +143,6 @@ export interface GuiState {
             showUnitIcons: boolean
             showTd1Color: boolean
         }
-        blockFileUpload: boolean
         configfiles: {
             countPerPage: number
             sortBy: string
@@ -173,7 +186,7 @@ export interface GuiState {
             toggleChartCol3: string
             hidePrintStatus: string[]
             hideColums: string[]
-            selectedJobs: ServerHistoryStateJob[]
+            selectedJobs: GuiStateHistoryListRow[]
             showMaintenanceEntries: boolean
             showPrintJobs: boolean
         }
@@ -187,7 +200,7 @@ export interface GuiState {
             hideMcuHostSensors: boolean
             hideMonitors: boolean
             autoscale: boolean
-            datasetSettings: Record<string, Record<string, unknown>>
+            datasetSettings: Record<string, GuiTempchartDatasetSetting>
         }
         timelapse: {
             countPerPage: number
@@ -223,10 +236,26 @@ export interface GuiState {
     }
 }
 
+/**
+ * The state of the gui module including the state of its sub modules.
+ * Some sub modules are optional in GuiState, because they are also part of the settings in the database.
+ */
+export interface GuiStateWithModules extends GuiState {
+    console: GuiConsoleState
+    gcodehistory: GuiGcodehistoryState
+    heightmap: GuiHeightmapState
+    macros: GuiMacrosState
+    maintenance: GuiMaintenanceState
+    miscellaneous: GuiMiscellaneousState
+    navigation: GuiNavigationState
+    notifications: GuiNotificationState
+    presets: GuiPresetsState
+    remoteprinters: GuiRemoteprintersState
+    webcams: GuiWebcamState
+}
+
 export interface GuiStateDashboard {
-    nonExpandPanels: {
-        [index: string]: string[]
-    }
+    nonExpandPanels: Record<GuiViewport, string[]>
     mobileLayout: GuiStateLayoutoption[]
     tabletLayout1: GuiStateLayoutoption[]
     tabletLayout2: GuiStateLayoutoption[]
@@ -237,11 +266,18 @@ export interface GuiStateDashboard {
     widescreenLayout3: GuiStateLayoutoption[]
 }
 
-export type GuiStateDashboardLayoutKey = Exclude<keyof GuiStateDashboard, 'nonExpandPanels'>
-
 export interface GuiStateLayoutoption {
     name: string
     visible: boolean
 }
 
 export type GuiStateUiSettingsDashboardFilesFilter = 'new' | 'failed' | 'completed'
+
+export interface GuiTempchartDatasetSetting {
+    temperature?: boolean
+    target?: boolean
+    power?: boolean
+    speed?: boolean
+    color?: string
+    additionalSensors?: Record<string, boolean>
+}

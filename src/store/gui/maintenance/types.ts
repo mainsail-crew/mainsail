@@ -1,7 +1,5 @@
 export interface GuiMaintenanceState {
-    entries: {
-        [key: string]: GuiMaintenanceStateEntry
-    }
+    entries: Record<string, GuiMaintenanceStateEntry>
 }
 
 export interface GuiMaintenanceStateEntry {
@@ -46,7 +44,7 @@ export interface MaintenanceJson {
     entries: MaintenanceJsonEntry[]
 }
 
-interface MaintenanceJsonEntry {
+export interface MaintenanceJsonEntry {
     name: string
     note?: string
     reminder?: {

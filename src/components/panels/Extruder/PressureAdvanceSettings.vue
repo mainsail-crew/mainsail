@@ -42,6 +42,8 @@ import { Debounce } from 'vue-debounce-decorator'
 import BaseMixin from '@/components/mixins/base'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
+import type { ExtruderStepperStatus } from '@/types/klipper/status'
+import type { ExtruderStepperSettings } from '@/types/klipper/settings'
 
 const PRECISION = 1000
 const DEFAULT_SMOOTH_TIME = 0.04
@@ -53,14 +55,15 @@ export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
     @Prop({ default: false }) readonly isSmall!: boolean
     @Prop({ required: true }) readonly extruder!: string
 
-    get extruderObject() {
-        return this.$store.state.printer?.[this.extruder] ?? undefined
+    /** An extruder or extruder_stepper object */
+    get extruderObject(): Partial<ExtruderStepperStatus> | undefined {
+        return this.$store.state.printer[this.extruder] as Partial<ExtruderStepperStatus> | undefined
     }
 
-    get extruderSettings() {
-        const settings = this.$store.state.printer.configfile?.settings ?? {}
+    get extruderSettings(): (Partial<ExtruderStepperSettings> & { smooth_time?: number }) | undefined {
+        const settings = this.$store.state.printer.configfile?.settings?.[this.extruder]
 
-        return settings[this.extruder] ?? undefined
+        return settings as (Partial<ExtruderStepperSettings> & { smooth_time?: number }) | undefined
     }
 
     get pressureAdvance(): number {
@@ -95,8 +98,7 @@ export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
 
         const gcode = `SET_PRESSURE_ADVANCE EXTRUDER=${extruder} ${params.name}=${params.value}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

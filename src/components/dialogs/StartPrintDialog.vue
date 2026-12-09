@@ -39,7 +39,7 @@ import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile } from '@/store/files/types'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiPrinter3d } from '@mdi/js'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 import AfcMixin from '@/components/mixins/afc'
 
 @Component({
@@ -68,7 +68,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.afcExists || this.existsSpoolman || this.existsTimelapse
     }
 
-    get active_spool(): ServerSpoolmanStateSpool | null {
+    get active_spool(): SpoolmanSpool | null {
         return this.$store.state.server.spoolman.active_spool ?? null
     }
 
@@ -81,7 +81,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.$t('Dialogs.StartPrint.DoYouWantToStartFilename', { filename: this.file?.filename ?? 'unknown' })
     }
 
-    startPrint(filename = '') {
+    async startPrint(filename = '') {
         if (!filename.includes('/')) {
             filename = `${this.currentPath}/${filename}`
         }
@@ -91,7 +91,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         }
 
         this.closeDialog()
-        this.$socket.emit('printer.print.start', { filename }, { action: 'switchToDashboard' })
+
+        try {
+            await this.$socket.request('printer.print.start', { filename })
+            await this.$store.dispatch('switchToDashboard')
+        } catch (e) {
+            window.console.error(`[StartPrintDialog] Failed to start the print "${filename}"`, e)
+        }
     }
 
     closeDialog() {
@@ -100,12 +106,9 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
 
     @Watch('showDialog')
     onShowDialogChanged(newVal: boolean) {
-        if (!newVal || !this.file || this.file.metadataPulled || this.file.metadataRequested) return
+        if (!newVal || !this.file || this.file.hasMetadata) return
 
-        const fullPath = ['gcodes']
-        if (this.currentPath) fullPath.push(this.currentPath.replace(/^\/+/, ''))
-        fullPath.push(this.file.filename)
-        this.$store.dispatch('files/requestMetadata', [{ filename: fullPath.join('/') }])
+        this.$store.dispatch('files/fetchMetadata', this.file.full_filename)
     }
 }
 </script>

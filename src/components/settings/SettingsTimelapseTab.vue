@@ -508,6 +508,7 @@ import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import { TranslateResult } from 'vue-i18n'
+import type { TimelapseWritableSettings } from '@/types/moonraker/TimelapseRPC'
 @Component({
     components: { SettingsRow },
 })
@@ -596,7 +597,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set enabled(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { enabled: newVal })
+        this.saveSettings({ enabled: newVal })
     }
 
     get mode() {
@@ -604,7 +605,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set mode(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { mode: newVal })
+        this.saveSettings({ mode: newVal })
     }
 
     get hyperlapseCycle() {
@@ -612,7 +613,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set hyperlapseCycle(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { hyperlapse_cycle: newVal })
+        this.saveSettings({ hyperlapse_cycle: newVal })
     }
 
     get autorender() {
@@ -620,7 +621,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set autorender(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { autorender: newVal })
+        this.saveSettings({ autorender: newVal })
     }
 
     get saveframes() {
@@ -628,7 +629,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set saveframes(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { saveframes: newVal })
+        this.saveSettings({ saveframes: newVal })
     }
 
     get stream_delay_compensation() {
@@ -638,7 +639,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     set stream_delay_compensation(newVal: number | string) {
         if (newVal === '') newVal = 0
 
-        this.$store.dispatch('server/timelapse/saveSetting', { stream_delay_compensation: newVal })
+        this.saveSettings({ stream_delay_compensation: Number(newVal) })
     }
 
     get previewimage() {
@@ -646,7 +647,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set previewimage(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { previewimage: newVal })
+        this.saveSettings({ previewimage: newVal })
     }
 
     get gcode_verbose() {
@@ -654,7 +655,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set gcode_verbose(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { gcode_verbose: newVal })
+        this.saveSettings({ gcode_verbose: newVal })
     }
 
     get parkhead() {
@@ -662,7 +663,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set parkhead(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { parkhead: newVal })
+        this.saveSettings({ parkhead: newVal })
     }
 
     get parkpos() {
@@ -670,7 +671,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set parkpos(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { parkpos: newVal })
+        this.saveSettings({ parkpos: newVal })
     }
 
     get park_custom_pos_x() {
@@ -678,9 +679,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_x(newVal: number | string) {
-        if (newVal === '' || newVal < this.stepperXmin || newVal > this.stepperXmax) return
+        if (newVal === '' || Number(newVal) < this.stepperXmin || Number(newVal) > this.stepperXmax) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_custom_pos_x: newVal })
+        this.saveSettings({ park_custom_pos_x: Number(newVal) })
     }
 
     get stepperXmin() {
@@ -696,9 +697,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_y(newVal: number | string) {
-        if (newVal === '' || newVal < this.stepperYmin || newVal > this.stepperYmax) return
+        if (newVal === '' || Number(newVal) < this.stepperYmin || Number(newVal) > this.stepperYmax) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_custom_pos_y: newVal })
+        this.saveSettings({ park_custom_pos_y: Number(newVal) })
     }
 
     get stepperYmin() {
@@ -714,9 +715,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_custom_pos_dz(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_custom_pos_dz: newVal })
+        this.saveSettings({ park_custom_pos_dz: Number(newVal) })
     }
 
     get park_travel_speed() {
@@ -724,9 +725,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_travel_speed(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_travel_speed: newVal })
+        this.saveSettings({ park_travel_speed: Number(newVal) })
     }
 
     get park_retract_speed() {
@@ -734,9 +735,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_retract_speed(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_retract_speed: newVal })
+        this.saveSettings({ park_retract_speed: Number(newVal) })
     }
 
     get park_extrude_speed() {
@@ -744,9 +745,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_extrude_speed(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_extrude_speed: newVal })
+        this.saveSettings({ park_extrude_speed: Number(newVal) })
     }
 
     get park_retract_distance() {
@@ -754,9 +755,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_retract_distance(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_retract_distance: newVal })
+        this.saveSettings({ park_retract_distance: Number(newVal) })
     }
 
     get park_extrude_distance() {
@@ -764,9 +765,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_extrude_distance(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_extrude_distance: newVal })
+        this.saveSettings({ park_extrude_distance: Number(newVal) })
     }
 
     get park_time() {
@@ -774,9 +775,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set park_time(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { park_time: newVal })
+        this.saveSettings({ park_time: Number(newVal) })
     }
 
     get fw_retract() {
@@ -784,7 +785,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set fw_retract(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { fw_retract: newVal })
+        this.saveSettings({ fw_retract: newVal })
     }
 
     get constant_rate_factor() {
@@ -792,9 +793,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set constant_rate_factor(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { constant_rate_factor: newVal })
+        this.saveSettings({ constant_rate_factor: Number(newVal) })
     }
 
     get output_framerate() {
@@ -802,9 +803,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set output_framerate(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { output_framerate: newVal })
+        this.saveSettings({ output_framerate: Number(newVal) })
     }
 
     get pixelformat() {
@@ -812,7 +813,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set pixelformat(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { pixelformat: newVal })
+        this.saveSettings({ pixelformat: newVal })
     }
 
     get extraoutputparams() {
@@ -820,7 +821,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set extraoutputparams(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { extraoutputparams: newVal })
+        this.saveSettings({ extraoutputparams: newVal })
     }
 
     get variable_fps() {
@@ -828,7 +829,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set variable_fps(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps: newVal })
+        this.saveSettings({ variable_fps: newVal })
     }
 
     get targetlength() {
@@ -836,9 +837,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set targetlength(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { targetlength: newVal })
+        this.saveSettings({ targetlength: Number(newVal) })
     }
 
     get variable_fps_min() {
@@ -846,9 +847,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set variable_fps_min(newVal: number | string) {
-        if (newVal === '' || newVal <= 0) return
+        if (newVal === '' || Number(newVal) <= 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps_min: newVal })
+        this.saveSettings({ variable_fps_min: Number(newVal) })
     }
 
     get variable_fps_max() {
@@ -856,9 +857,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set variable_fps_max(newVal: number | string) {
-        if (newVal === '' || newVal <= this.variable_fps_min) return
+        if (newVal === '' || Number(newVal) <= Number(this.variable_fps_min)) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { variable_fps_max: newVal })
+        this.saveSettings({ variable_fps_max: Number(newVal) })
     }
 
     get duplicatelastframe() {
@@ -866,9 +867,9 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set duplicatelastframe(newVal: number | string) {
-        if (newVal === '' || newVal < 0) return
+        if (newVal === '' || Number(newVal) < 0) return
 
-        this.$store.dispatch('server/timelapse/saveSetting', { duplicatelastframe: newVal })
+        this.saveSettings({ duplicatelastframe: Number(newVal) })
     }
 
     get camera() {
@@ -887,7 +888,7 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set camera(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { camera: newVal })
+        this.saveSettings({ camera: newVal ?? undefined })
     }
 
     get time_format_code() {
@@ -895,7 +896,15 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
     }
 
     set time_format_code(newVal) {
-        this.$store.dispatch('server/timelapse/saveSetting', { time_format_code: newVal })
+        this.saveSettings({ time_format_code: newVal })
+    }
+
+    async saveSettings(settings: Partial<TimelapseWritableSettings>): Promise<void> {
+        try {
+            await this.$store.dispatch('server/timelapse/saveSettings', settings)
+        } catch (e) {
+            window.console.error('[SettingsTimelapseTab] Failed to save the timelapse settings', e)
+        }
     }
 }
 </script>

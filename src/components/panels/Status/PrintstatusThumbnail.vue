@@ -87,7 +87,7 @@ import { defaultBigThumbnailBackground, thumbnailBigMin, thumbnailSmallMax, thum
 import { mdiFileOutline, mdiFile } from '@mdi/js'
 import { Debounce } from 'vue-debounce-decorator'
 import { escapePath } from '@/plugins/helpers'
-import { FileStateFileThumbnail } from '@/store/files/types'
+import type { GcodeMetadata, GcodeThumbnail } from '@/types/moonraker/FileManagerRPC'
 import Vue from 'vue'
 
 @Component({})
@@ -106,86 +106,55 @@ export default class StatusPanelPrintstatusThumbnail extends Mixins(BaseMixin) {
         return this.$store.state.printer.print_stats?.filename ?? ''
     }
 
-    get current_file() {
-        return this.$store.state.printer.current_file ?? {}
+    get current_file(): GcodeMetadata | null {
+        return this.$store.state.printer.current_file ?? null
     }
 
-    get thumbnailBig() {
-        if ('thumbnails' in this.current_file && this.current_file.thumbnails.length) {
-            const thumbnail = this.current_file.thumbnails.find(
-                (thumb: FileStateFileThumbnail) => thumb.width >= thumbnailBigMin
-            )
-
-            if (thumbnail && 'relative_path' in thumbnail) {
-                let relative_url = ''
-                if (this.current_file.filename.lastIndexOf('/') !== -1) {
-                    relative_url = this.current_file.filename.substr(0, this.current_file.filename.lastIndexOf('/') + 1)
-                }
-
-                if (thumbnail && 'relative_path' in thumbnail) {
-                    return `${this.apiUrl}/server/files/gcodes/${escapePath(
-                        relative_url + thumbnail.relative_path
-                    )}?timestamp=${this.current_file.modified}`
-                }
-            }
-        }
-
-        return ''
+    get thumbnails(): GcodeThumbnail[] {
+        return this.current_file?.thumbnails ?? []
     }
 
-    get thumbnailBigHeight() {
-        if ('thumbnails' in this.current_file && this.current_file.thumbnails.length) {
-            const thumbnail = this.current_file.thumbnails.find(
-                (thumb: FileStateFileThumbnail) => thumb.width >= thumbnailBigMin
-            )
-
-            if (thumbnail && 'height' in thumbnail) {
-                return thumbnail.height
-            }
-        }
-
-        return 200
+    get bigThumbnailObject(): GcodeThumbnail | null {
+        return this.thumbnails.find((thumb) => thumb.width >= thumbnailBigMin) ?? null
     }
 
-    get thumbnailBigWidth() {
-        if ('thumbnails' in this.current_file && this.current_file.thumbnails.length) {
-            const thumbnail = this.current_file.thumbnails.find(
-                (thumb: FileStateFileThumbnail) => thumb.width >= thumbnailBigMin
-            )
-
-            if (thumbnail && 'width' in thumbnail) {
-                return thumbnail.width
-            }
-        }
-
-        return 300
-    }
-
-    get thumbnailSmall() {
-        if ('thumbnails' in this.current_file && this.current_file.thumbnails.length) {
-            const thumbnail = this.current_file.thumbnails.find(
-                (thumb: FileStateFileThumbnail) =>
+    get smallThumbnailObject(): GcodeThumbnail | null {
+        return (
+            this.thumbnails.find(
+                (thumb) =>
                     thumb.width >= thumbnailSmallMin &&
                     thumb.width <= thumbnailSmallMax &&
                     thumb.height >= thumbnailSmallMin &&
                     thumb.height <= thumbnailSmallMax
-            )
+            ) ?? null
+        )
+    }
 
-            if (thumbnail && 'relative_path' in thumbnail) {
-                let relative_url = ''
-                if (this.current_file.filename.lastIndexOf('/') !== -1) {
-                    relative_url = this.current_file.filename.substr(0, this.current_file.filename.lastIndexOf('/') + 1)
-                }
+    get thumbnailBig(): string {
+        return this.thumbnailUrl(this.bigThumbnailObject)
+    }
 
-                if (thumbnail && 'relative_path' in thumbnail) {
-                    return `${this.apiUrl}/server/files/gcodes/${escapePath(
-                        relative_url + thumbnail.relative_path
-                    )}?timestamp=${this.current_file.modified}`
-                }
-            }
-        }
+    get thumbnailBigHeight(): number {
+        return this.bigThumbnailObject?.height ?? 200
+    }
 
-        return ''
+    get thumbnailBigWidth(): number {
+        return this.bigThumbnailObject?.width ?? 300
+    }
+
+    get thumbnailSmall(): string {
+        return this.thumbnailUrl(this.smallThumbnailObject)
+    }
+
+    /** URL of a thumbnail, its path is relative to the directory of the gcode file */
+    thumbnailUrl(thumbnail: GcodeThumbnail | null): string {
+        if (!thumbnail?.relative_path || !this.current_file) return ''
+
+        const filename = this.current_file.filename
+        const directory = filename.substring(0, filename.lastIndexOf('/') + 1)
+        const path = escapePath(directory + thumbnail.relative_path)
+
+        return `${this.apiUrl}/server/files/gcodes/${path}?timestamp=${this.current_file.modified}`
     }
 
     get boolBigThumbnail() {

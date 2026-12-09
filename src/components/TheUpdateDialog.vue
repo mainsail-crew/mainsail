@@ -74,7 +74,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateMessages } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateMessage } from '@/store/server/updateManager/types'
 import { mdiUpdate } from '@mdi/js'
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
 
@@ -104,7 +104,7 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
         return this.$store.state.server.updateManager.updateResponse.application ?? ''
     }
 
-    get messages(): ServerUpdateManagerStateMessages[] {
+    get messages(): ServerUpdateManagerStateMessage[] {
         return this.$store.state.server.updateManager.updateResponse.messages ?? []
     }
 
@@ -112,7 +112,7 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
         return this.$store.state.server.updateManager.updateResponse.complete ?? true
     }
 
-    customSort(items: ServerUpdateManagerStateMessages[], sortBy: string[], sortDesc: boolean[]) {
+    customSort(items: ServerUpdateManagerStateMessage[], sortBy: string[], sortDesc: boolean[]) {
         const sortKey = sortBy[0]
         const isDescending = sortDesc[0]
 
@@ -146,7 +146,7 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
         return hours + ':' + minutes + ':' + seconds
     }
 
-    close() {
+    async close() {
         if (
             this.application !== null &&
             this.complete &&
@@ -156,12 +156,13 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
             return
         }
 
-        this.$store.commit('server/updateManager/resetUpdateResponse')
-        this.$socket.emit(
-            'machine.update.status',
-            { refresh: false },
-            { action: 'server/updateManager/onUpdateStatus' }
-        )
+        await this.$store.dispatch('server/updateManager/resetUpdateResponse')
+
+        try {
+            await this.$store.dispatch('server/updateManager/fetchStatus')
+        } catch (e) {
+            window.console.error('[TheUpdateDialog] Failed to load the update status', e)
+        }
     }
 
     @Watch('messages')

@@ -56,12 +56,12 @@ export default class ExtruderPressureAdvanceSettings extends Mixins(BaseMixin) {
             .sort((a, b) => a.localeCompare(b))
     }
 
-    get activeExtruder() {
+    get activeExtruder(): string {
         return this.$store.state.printer.toolhead?.extruder ?? 'extruder'
     }
 
     resetToActiveExtruder(): void {
-        this.selectedExtruder = this.$store.state.printer.toolhead?.extruder
+        this.selectedExtruder = this.activeExtruder
     }
 
     @Watch('activeExtruder', { immediate: true })

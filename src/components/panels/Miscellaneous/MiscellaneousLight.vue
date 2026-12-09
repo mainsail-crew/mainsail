@@ -15,6 +15,8 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MiscellaneousLightNeopixel from '@/components/panels/Miscellaneous/MiscellaneousLightNeopixel.vue'
+import type { LedStatus } from '@/types/klipper/status'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { MiscellaneousLightNeopixel },
@@ -23,12 +25,11 @@ export default class MiscellaneousLight extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly type: string
     @Prop({ type: String, required: true }) declare readonly name: string
 
-    get config() {
-        const settings = this.$store.state.printer.configfile.settings
+    get config(): Partial<LedSettings> {
         const configname = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        if (!(configname in settings)) return {}
+        const settings = this.$store.state.printer.configfile?.settings?.[configname]
 
-        return settings[configname]
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get ledColorOrder() {
@@ -49,19 +50,14 @@ export default class MiscellaneousLight extends Mixins(BaseMixin) {
         return this.ledColorOrder.length === 1
     }
 
-    get printerState() {
-        const printer = this.$store.state.printer
-        const key = `${this.type} ${this.name}`
-
-        if (!(key in printer)) return {}
-
-        return printer[key]
+    get printerState(): Partial<LedStatus> {
+        return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}
     }
 
-    get firstColorData() {
+    get firstColorData(): number[] {
         if (!this.isSingleChannelLight) return []
 
-        return this.printerState.color_data[0] ?? []
+        return this.printerState.color_data?.[0] ?? []
     }
 
     get singleChannelTarget() {

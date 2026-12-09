@@ -1,51 +1,23 @@
+import type { TimelapseRenderStatus, TimelapseSettings } from '@/types/moonraker/TimelapseRPC'
+
 export interface ServerTimelapseState {
-    settings: ServerTimelapseSettingsState
-    lastFrame: {
-        count: number
-        file: string
-    }
-    rendering: {
-        status: string
-        progress: number
-        filename: string
-    }
+    settings: TimelapseSettings
+    lastFrame: ServerTimelapseStateLastFrame
+    rendering: ServerTimelapseStateRendering
 }
 
-export interface ServerTimelapseSettingsState {
-    mode: 'layermacro' | 'hyperlapse'
-    enabled: boolean
-    camera: string
-    autorender: boolean
-    autorenderOnce: boolean
-    saveframes: boolean
-    stream_delay_compensation: number
-    gcode_verbose: boolean
-    parkhead: boolean
-    parkpos: 'center' | 'front_left' | 'front_right' | 'back_left' | 'back_right' | 'custom'
-    park_custom_pos_x: number
-    park_custom_pos_y: number
-    park_custom_pos_dz: number
-    park_travel_speed: number
-    park_retract_speed: number
-    park_retract_distance: number
-    park_extrude_speed: number
-    park_extrude_distance: number
-    park_time: number
-    fw_retract: boolean
-    hyperlapse_cycle: number
+export interface ServerTimelapseStateLastFrame {
+    /** Number of captured frames of the current print */
+    count: number
+    /** File name of the last frame in the `timelapse_frames` root. Empty if no frame was captured */
+    file: string
+}
 
-    constant_rate_factor: number
-    output_framerate: number
-    pixelformat: string
-    extraoutputparams: string
-    variable_fps: boolean
-    targetlength: number
-    variable_fps_min: number
-    variable_fps_max: number
-    rotation: number
-    duplicatelastframe: number
-    previewimage: boolean
-    time_format_code: string
-    blockedsettings: string[]
-    [key: string]: unknown
+export interface ServerTimelapseStateRendering {
+    /** Status of the last render notification, `null` if no render was started */
+    status: TimelapseRenderStatus | null
+    /** Render progress (unit: percent, 0-100) */
+    progress: number
+    /** File name of the rendered video, only set on success */
+    filename: string
 }

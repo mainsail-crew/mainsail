@@ -211,8 +211,7 @@ export default class MoveToControl extends Mixins(BaseMixin, ControlMixin) {
         const gcodeStr = gcode.join('\n')
 
         if (this.input.x.valid && this.input.y.valid && this.input.z.valid) {
-            this.$store.dispatch('server/addEvent', { message: gcodeStr, type: 'command' })
-            this.$socket.emit('printer.gcode.script', { script: gcodeStr })
+            this.$store.dispatch('printer/sendGcode', gcodeStr)
         }
 
         return

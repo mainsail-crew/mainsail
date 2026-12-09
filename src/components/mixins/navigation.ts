@@ -3,8 +3,31 @@ import routes, { AppRoute } from '@/routes'
 import { Mixins, Watch } from 'vue-property-decorator'
 import { mdiLinkVariant, mdiViewDashboardOutline } from '@mdi/js'
 import BaseMixin from '@/components/mixins/base'
-import { PrinterStateKlipperConfig } from '@/store/printer/types'
+import type { KlipperConfigSettings } from '@/types/klipper/settings'
 import { GuiNavigationStateEntry } from '@/store/gui/navigation/types'
+
+export const NAVI_TARGET_EMBED = 'embed'
+
+const LOG_PREFIX = '[Navigation]'
+const logWarning = (...args: unknown[]) => window.console.warn(LOG_PREFIX, ...args)
+
+// route of a navi.json link with "target": "embed", derived from its title so it survives a reload.
+export function naviEmbedPath(title: string): string | undefined {
+    const slug = title
+        // split accented letters into base letter + accent mark ("ů" -> "u" + "̊")
+        .normalize('NFKD')
+        // remove those accent marks, so only the base letter is left ("pohonů" -> "pohonu")
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        // replace spaces, punctuation, emojis etc. with a single "-" ("a / b" -> "a-b")
+        .replace(/[^a-z0-9]+/g, '-')
+        // remove "-" at the start/end, left over from leading/trailing spaces ("-a-b-" -> "a-b")
+        .replace(/^-+|-+$/g, '')
+
+    if (!slug) return undefined
+
+    return `/embed/${slug}`
+}
 
 export interface NaviPoint {
     type: 'link' | 'route'
@@ -18,12 +41,15 @@ export interface NaviPoint {
     visible: boolean
 }
 
+export type CustomNaviLinksStatus = 'loading' | 'loaded' | 'error'
+
 @Component
 export default class NavigationMixin extends Mixins(BaseMixin) {
-    private customNaviLinks: NaviPoint[] = []
+    customNaviLinks: NaviPoint[] = []
+    customNaviLinksStatus: CustomNaviLinksStatus = 'loading'
 
     get countPrinters() {
-        return this.$store.getters['farm/countPrinters']
+        return this.$store.getters['farm/printerCount']
     }
 
     get routesNaviPoints(): NaviPoint[] {
@@ -71,12 +97,24 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                     position: element.position ?? 999,
                 })
 
+                const embedded = element.target === NAVI_TARGET_EMBED
+                const embedPath = embedded ? naviEmbedPath(element.title) : undefined
+
+                // skip embed links without a usable route
+                if (embedded && !embedPath) {
+                    logWarning(
+                        `Skipping embed link "${element.title}" in navi.json: the title has no latin letters or digits for its route.`
+                    )
+                    return
+                }
+
                 points.push({
                     type: 'link',
                     title: element.title,
                     icon: element.icon,
+                    to: embedPath,
                     href: element.href,
-                    target: element.target,
+                    target: embedded ? undefined : element.target,
                     position,
                     visible,
                 })
@@ -102,10 +140,6 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.klippy_state
     }
 
-    get boolNaviWebcam(): boolean {
-        return this.$store.state.gui.uiSettings.boolWebcamNavi
-    }
-
     get moonrakerComponents(): string[] {
         return this.$store.state.server.components
     }
@@ -114,12 +148,12 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
         return this.$store.state.server.registered_directories
     }
 
-    get klipperConfigfileSettings(): PrinterStateKlipperConfig[] {
+    get klipperConfigfileSettings(): KlipperConfigSettings {
         return this.$store.state.printer.configfile?.settings ?? {}
     }
 
-    get sidebarNaviFile(): string {
-        return this.$store.getters['files/getCustomNaviPoints']
+    get sidebarNaviFile(): string | null {
+        return this.$store.getters['files/customNaviPointsUrl']
     }
 
     get webcamCount(): number {
@@ -127,18 +161,27 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
     }
 
     @Watch('sidebarNaviFile', { immediate: true })
-    async sidebarNaviFileChanged(newVal: string) {
+    async sidebarNaviFileChanged(newVal: string | null) {
         this.customNaviLinks = []
+        this.customNaviLinksStatus = 'loading'
 
         // stop if no file is set
-        if (!newVal) return
+        if (!newVal) {
+            this.customNaviLinksStatus = 'loaded'
+            return
+        }
 
         const content = await fetch(newVal)
             .then((res) => res.json())
             .catch((err) => {
-                window.console.error('Unable to parse .theme/navi.json.')
-                throw err
+                window.console.error('Unable to parse .theme/navi.json.', err)
+                return null
             })
+
+        if (!Array.isArray(content)) {
+            this.customNaviLinksStatus = 'error'
+            return
+        }
 
         content.forEach((item: NaviPoint) => {
             this.customNaviLinks.push({
@@ -149,6 +192,7 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
                 position: item.position ?? 999,
             } as NaviPoint)
         })
+        this.customNaviLinksStatus = 'loaded'
     }
 
     showInNavi(route: AppRoute): boolean {

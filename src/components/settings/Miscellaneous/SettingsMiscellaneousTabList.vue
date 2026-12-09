@@ -20,6 +20,7 @@ import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '../../mixins/base'
 import MiscellaneousMixin from '@/components/mixins/miscellaneous'
 import SettingsMiscellaneousTabListLight from '@/components/settings/Miscellaneous/SettingsMiscellaneousTabListLight.vue'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { SettingsMiscellaneousTabListLight },
@@ -32,8 +33,10 @@ export default class SettingsMiscellaneousTabList extends Mixins(BaseMixin, Misc
     get lightsWithSettings() {
         return this.lights.map((light: { type: string; name: string }) => {
             const key = `${light.type.toLowerCase()} ${light.name.toLowerCase()}`
-            const config = this.settings[key] ?? {}
-            let colorOrder = config?.color_order ?? ''
+            const config = (this.settings[key] as Partial<LedSettings> | undefined) ?? {}
+            // neopixel reports a list with the color order of each LED
+            const configColorOrder = config.color_order ?? ''
+            let colorOrder = Array.isArray(configColorOrder) ? (configColorOrder[0] ?? '') : configColorOrder
 
             if (light.type.toLowerCase() === 'led') {
                 if ('red_pin' in config) colorOrder += 'R'

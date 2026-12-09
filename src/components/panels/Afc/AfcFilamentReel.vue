@@ -66,7 +66,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerSpoolmanStateFilament } from '@/store/server/spoolman/types'
+import { SpoolmanMultiColorDirection } from '@/types/spoolman'
 
 interface GradientStop {
     offset: string
@@ -78,7 +78,7 @@ export default class AfcFilamentReel extends Mixins(BaseMixin) {
     @Prop({ type: Array, default: () => ['#ff0'] }) readonly colors!: string[]
     @Prop({ type: Number, default: 100 }) readonly percent!: number
     @Prop({ type: String, required: false })
-    readonly multiColorDirection!: ServerSpoolmanStateFilament['multi_color_direction']
+    readonly multiColorDirection!: SpoolmanMultiColorDirection | undefined
 
     // gradient ids need to be unique document-wide, not just within the scope of the svg
     gradientId = `afcReelGradient-${Math.random().toString(36).slice(2)}`

@@ -2,65 +2,101 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { ServerTimelapseState } from '@/store/server/timelapse/types'
 import { RootState } from '@/store/types'
+import { isJsonRpcError } from '@/types/moonraker'
+import {
+    convertLastFrameInfo,
+    convertNewFrameEvent,
+    convertRenderEvent,
+    logDebug,
+    logError,
+} from '@/store/server/timelapse/helpers'
+import type {
+    TimelapseNotification,
+    TimelapseRenderResult,
+    TimelapseSaveFramesResult,
+    TimelapseWritableSettings,
+} from '@/types/moonraker/TimelapseRPC'
 
 export const actions: ActionTree<ServerTimelapseState, RootState> = {
-    reset({ commit }) {
+    reset({ commit }): void {
         commit('reset')
     },
 
-    init() {
-        Vue.$socket.emit('machine.timelapse.get_settings', {}, { action: 'server/timelapse/initSettings' })
-        Vue.$socket.emit('machine.timelapse.lastframeinfo', {}, { action: 'server/timelapse/initLastFrameinfo' })
+    async init({ commit, dispatch }): Promise<void> {
+        logDebug('init')
+
+        try {
+            const [settings, lastFrameInfo] = await Promise.all([
+                Vue.$socket.request('machine.timelapse.get_settings'),
+                Vue.$socket.request('machine.timelapse.lastframeinfo'),
+            ])
+
+            commit('setSettings', settings)
+            commit('setLastFrame', convertLastFrameInfo(lastFrameInfo))
+        } catch (error) {
+            // connection loss, timeouts etc. are handled by server/init
+            if (!isJsonRpcError(error)) throw error
+
+            // Moonraker answered with an error: the component is optional, so report it instead of failing the init
+            logError('Failed to initialize timelapse:', error)
+            await dispatch('server/addFailedInitComponent', 'timelapse', { root: true })
+        }
     },
 
-    async initSettings({ commit, dispatch }, payload) {
-        if ('requestParams' in payload) delete payload.requestParams
-
-        await commit('setSettings', payload)
-        await dispatch('socket/removeInitModule', 'server/timelapse/init', { root: true })
-    },
-
-    initLastFrameinfo({ commit }, payload) {
-        commit('setLastFrame', {
-            count: payload.framecount,
-            file: payload.lastframefile,
-        })
-    },
-
-    getEvent({ commit }, payload) {
+    notifyTimelapseEvent({ commit, state }, payload: TimelapseNotification): void {
         switch (payload.action) {
-            case 'newframe':
-                commit('setLastFrame', {
-                    count: parseInt(payload.frame),
-                    file: payload.framefile,
-                })
-                break
+            case 'newframe': {
+                const lastFrame = convertNewFrameEvent(payload)
+                if (lastFrame === null) {
+                    logDebug('Failed to capture a frame')
+                    return
+                }
+
+                commit('setLastFrame', lastFrame)
+                return
+            }
 
             case 'render':
                 if (payload.status === 'error') {
                     Vue.$toast.error(payload.msg)
-                    commit('resetSnackbar')
-                } else commit('setRenderStatus', payload)
-                break
+                    commit('resetRendering')
+                    return
+                }
+
+                commit('setRendering', convertRenderEvent(payload, state.rendering.progress))
+                return
 
             default:
-                window.console.log('unknown timelapse event', payload)
+                logDebug('Unknown timelapse event:', payload)
         }
     },
 
-    saveSetting(_, payload) {
-        Vue.$socket.emit('machine.timelapse.post_settings', payload, { action: 'server/timelapse/initSettings' })
+    async saveSettings({ commit }, settings: Partial<TimelapseWritableSettings>): Promise<void> {
+        const response = await Vue.$socket.request('machine.timelapse.post_settings', settings)
+
+        commit('setSettings', response)
     },
 
-    updateCamSettings({ dispatch, state }, payload) {
-        // check if the changed webcam is the timelapse webcam, if not stop here
+    /** Follows a renamed webcam, if it is the timelapse camera */
+    async renameCamera({ dispatch, state }, payload: { oldName: string; newName: string }): Promise<void> {
         if (state.settings.camera !== payload.oldName) return
 
-        // send the new webcam name; if it is the same name, it will only update the settings
-        dispatch('saveSetting', { camera: payload.newName })
+        await dispatch('saveSettings', { camera: payload.newName })
     },
 
-    resetSnackbar({ commit }) {
-        commit('resetSnackbar')
+    /**
+     * Renders the captured frames. The promise only resolves after rendering has finished,
+     * the progress is reported via the notify_timelapse_event notification.
+     */
+    async render(): Promise<TimelapseRenderResult> {
+        return await Vue.$socket.request('machine.timelapse.render')
+    },
+
+    async saveFrames(): Promise<TimelapseSaveFramesResult> {
+        return await Vue.$socket.request('machine.timelapse.saveframes')
+    },
+
+    resetRendering({ commit }): void {
+        commit('resetRendering')
     },
 }

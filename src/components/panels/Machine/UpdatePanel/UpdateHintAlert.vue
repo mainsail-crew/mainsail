@@ -7,10 +7,7 @@
         <p v-if="description1">{{ description1 }}</p>
         <p v-if="description2">{{ description2 }}</p>
         <div class="text-center">
-            <v-btn
-                v-if="configured_type === 'git_repo' && repo.commits_behind?.length"
-                class="mx-2 mt-3 mt-sm-0"
-                @click="openCommitHistory">
+            <v-btn v-if="hasCommits" class="mx-2 mt-3 mt-sm-0" @click="openCommitHistory">
                 <v-icon left small>{{ mdiEye }}</v-icon>
                 {{ $t('Machine.UpdatePanel.CommitHistory') }}
             </v-btn>
@@ -25,7 +22,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
+import { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 import { mdiCloseThick, mdiAlertCircle, mdiEye, mdiOpenInNew } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
 import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
@@ -40,25 +37,25 @@ export default class UpdateHintAlert extends Mixins(BaseMixin) {
     mdiEye = mdiEye
     mdiOpenInNew = mdiOpenInNew
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
     @Prop({ required: false, default: false }) readonly boolTitle!: boolean
 
-    get name() {
-        return this.repo?.name ?? 'UNKNOWN'
+    get name(): string {
+        return this.repo.name
     }
 
-    get formatName() {
+    get formatName(): string {
         return capitalize(this.name)
     }
 
-    get configured_type() {
-        return this.repo?.configured_type ?? 'UNKNOWN'
+    get hasCommits(): boolean {
+        return this.repo.configured_type === 'git_repo' && this.repo.commits_behind.length > 0
     }
 
     get description1() {
         if (this.name === 'klipper') return this.$t('Machine.UpdatePanel.KlipperUpdateQuestionFirmware')
         if (this.name === 'moonraker') return this.$t('Machine.UpdatePanel.MoonrakerUpdateQuestion')
-        if (this.configured_type === 'web') return this.$t('Machine.UpdatePanel.WebClientUpdateQuestion')
+        if (this.repo.configured_type === 'web') return this.$t('Machine.UpdatePanel.WebClientUpdateQuestion')
 
         return this.$t('Machine.UpdatePanel.GenericUpdateQuestion')
     }
@@ -69,17 +66,15 @@ export default class UpdateHintAlert extends Mixins(BaseMixin) {
         return null
     }
 
-    get repo_name() {
-        return this.repo.repo_name ?? this.repo.name ?? ''
-    }
-
-    get externalLink() {
+    get externalLink(): string {
         if (this.name === 'klipper') return '//www.klipper3d.org/Config_Changes.html'
         if (this.name === 'moonraker') return '//moonraker.readthedocs.io/en/latest/changelog/'
-        if (this.repo?.configured_type === 'web')
-            return `//github.com/${this.repo.owner}/${this.repo_name}/releases/tag/${this.repo.remote_version}`
 
-        return `//github.com/${this.repo.owner}/${this.repo_name}`
+        const { owner, repo_name, remote_version } = this.repo
+        if (this.repo.configured_type === 'web')
+            return `//github.com/${owner}/${repo_name}/releases/tag/${remote_version}`
+
+        return `//github.com/${owner}/${repo_name}`
     }
 
     get externalLinkText() {

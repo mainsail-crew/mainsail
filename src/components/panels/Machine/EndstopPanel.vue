@@ -48,13 +48,12 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
 
         output = output.sort((a, b) => a.name.localeCompare(b.name))
 
-        if ('probe' in this.$store.state.printer && 'last_query' in this.$store.state.printer.probe) {
-            const value = this.$store.state.printer.probe.last_query ? 'TRIGGERED' : 'open'
-
+        const probe = this.$store.state.printer.probe
+        if (probe && 'last_query' in probe) {
             output.push({
                 type: 'probe',
-                name: this.$store.state.printer.probe.name ?? 'probe',
-                value,
+                name: probe.name ?? 'probe',
+                value: probe.last_query ? 'TRIGGERED' : 'open',
             })
         }
 
@@ -71,16 +70,17 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
         return 'probe' in this.$store.state.printer
     }
 
-    syncEndstops() {
-        this.$socket.emit(
-            'printer.query_endstops.status',
-            {},
-            { action: 'printer/getEndstopStatus', loading: 'queryEndstops' }
-        )
+    async syncEndstops() {
+        const queryEndstops = this.$store.dispatch('printer/queryEndstops')
 
         if (this.existsQueryProbe) {
-            this.$store.dispatch('server/addEvent', { message: 'QUERY_PROBE', type: 'command' })
-            this.$socket.emit('printer.gcode.script', { script: 'QUERY_PROBE' })
+            this.$store.dispatch('printer/sendGcode', 'QUERY_PROBE')
+        }
+
+        try {
+            await queryEndstops
+        } catch (e) {
+            window.console.error('[EndstopPanel] Failed to query the endstops', e)
         }
     }
 }

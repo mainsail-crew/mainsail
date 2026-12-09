@@ -76,19 +76,19 @@ export default class MiscellaneousPanel extends Mixins(BaseMixin, MiscellaneousM
     mdiDipSwitch = mdiDipSwitch
 
     get filamentSensors() {
-        return this.$store.getters['printer/getFilamentSensors'] ?? []
+        return this.$store.getters['printer/filamentSensors'] ?? []
     }
 
     get miscellaneous() {
-        return this.$store.getters['printer/getMiscellaneous'] ?? []
+        return this.$store.getters['printer/miscellaneous'] ?? []
     }
 
     get miscellaneousSensors() {
-        return this.$store.getters['printer/getMiscellaneousSensors'] ?? []
+        return this.$store.getters['printer/miscellaneousSensors'] ?? []
     }
 
-    get moonrakerSensors() {
-        return this.$store.getters['server/sensor/getSensors'] ?? []
+    get moonrakerSensors(): string[] {
+        return this.$store.getters['server/sensor/sensorIds'] ?? []
     }
 
     get showMiscellaneousPanel() {
