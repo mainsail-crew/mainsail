@@ -152,6 +152,7 @@ export interface AfcLaneStatus {
     color: string | null
     filament_name: string | null
     multi_color_hexes: string[] | null
+    color_mode?: '' | 'coaxial' | 'gradient'
     initial_weight: number | null
     weight: number
     extruder_temp: number | null
