@@ -25,11 +25,7 @@
                             icon
                             color="primary"
                             :aria-label="$t('Dialogs.StartPrint.Afc.AutoMap')"
-                            :disabled="
-                                printerIsPrinting ||
-                                !klipperReadyForGui ||
-                                !file.filament_weights?.some((weight) => weight > 0)
-                            "
+                            :disabled="afcAutoMapDisabled"
                             v-bind="attrs"
                             @click="afcAutoMap(file)"
                             v-on="on">
@@ -86,6 +82,12 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
 
     get showDivider() {
         return this.afcExists || this.existsSpoolman || this.existsTimelapse
+    }
+
+    get afcAutoMapDisabled() {
+        if (this.printerIsPrinting || !this.klipperReadyForGui) return true
+
+        return !this.file.filament_weights?.some((weight) => weight > 0)
     }
 
     get active_spool(): SpoolmanSpool | null {
