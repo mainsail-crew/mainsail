@@ -31,6 +31,12 @@
             :printer-url="printerUrl"
             :page="page" />
         <webrtc-go2rtc-async v-else-if="service === 'webrtc-go2rtc'" :cam-settings="webcam" :printer-url="printerUrl" />
+        <esp32-cam-async
+            v-else-if="service === 'esp32-cam'"
+            :cam-settings="webcam"
+            :show-fps="showFps"
+            :printer-url="printerUrl"
+            :page="page" />
         <p v-else class="text-center py-3 font-italic">{{ $t('Panels.WebcamPanel.UnknownWebcamService') }}</p>
     </div>
 </template>
@@ -55,6 +61,7 @@ import { DynamicCamLoader } from '@/components/webcams/streamers/DynamicCamLoade
         WebrtcCameraStreamerAsync: DynamicCamLoader('WebrtcCameraStreamer'),
         WebrtcMediaMTXAsync: DynamicCamLoader('WebrtcMediaMTX'),
         WebrtcGo2rtcAsync: DynamicCamLoader('WebrtcGo2rtc'),
+        Esp32CamAsync: DynamicCamLoader('Esp32Cam'),
     },
 })
 export default class WebcamWrapperItem extends Mixins(BaseMixin) {

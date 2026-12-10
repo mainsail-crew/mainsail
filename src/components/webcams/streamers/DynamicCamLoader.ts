@@ -12,6 +12,7 @@ type StreamerTypes =
     | 'WebrtcCameraStreamer'
     | 'WebrtcMediaMTX'
     | 'WebrtcGo2rtc'
+    | 'Esp32Cam'
 
 function getDynamicCamImport(componentName: StreamerTypes) {
     // split each webcam streamer into its own chunk
@@ -38,6 +39,8 @@ function getDynamicCamImport(componentName: StreamerTypes) {
             return () => import('@/components/webcams/streamers/WebrtcMediaMTX.vue')
         case 'WebrtcGo2rtc':
             return () => import('@/components/webcams/streamers/WebrtcGo2rtc.vue')
+        case 'Esp32Cam':
+            return () => import('@/components/webcams/streamers/Esp32Cam.vue')
     }
 }
 
