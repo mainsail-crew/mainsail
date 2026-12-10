@@ -119,6 +119,7 @@ export interface FileStateGcodefile
     last_filament_used: number | null
     last_print_duration: number | null
     last_total_duration: number | null
+    isPinned?: boolean
 }
 
 export interface FileStateGcodefileFilament {
