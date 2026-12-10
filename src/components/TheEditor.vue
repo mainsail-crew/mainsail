@@ -440,7 +440,7 @@ export default class TheEditor extends Mixins(BaseMixin) {
             this.$store.getters['socket/getUrl'] + '/server/files/list',
             { params: { root: 'config' }, timeout: INCLUDE_REQUEST_TIMEOUT }
         )
-        if (request !== this.includeFilesRequest || !this.show || !this.includeNavigation) return null
+        if (request !== this.includeFilesRequest || !this.show || this.fileroot !== 'config') return null
         const files = response.data.result.filter((file) => file.permissions.includes('r'))
         this.includeFiles = files.map((file) => file.path)
         return files
