@@ -91,6 +91,7 @@ export interface FileStateFile {
     modified: Date
     size: number
     permissions: FilePermission
+    isPinned?: boolean
 }
 
 /**
