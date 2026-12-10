@@ -23,10 +23,16 @@ export type GuiWebcamStateWebcamService =
     | 'webrtc-janus'
     | 'webrtc-mediamtx'
 
+export interface WebcamPrintOverlayConfig {
+    enabled?: boolean
+    template?: string
+}
+
 export interface GuiWebcamStateWebcamExtraData {
     enableAudio?: boolean
     hideFps?: boolean
     nozzleCrosshair?: boolean
     nozzleCrosshairColor?: string
     nozzleCrosshairSize?: number
+    printOverlay?: WebcamPrintOverlayConfig
 }

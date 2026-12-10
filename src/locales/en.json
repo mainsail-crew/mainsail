@@ -1576,6 +1576,8 @@
             "Name": "Name",
             "NameAlreadyExists": "Name already exists",
             "NozzleCrosshair": "Nozzle Crosshair",
+            "PrintOverlayTemplate": "Overlay text (%temp_extruder%, %temp_bed%, %percent_done%, %eta%, %layer%, %fan%, %print_time%, %temp_<name>%)",
+            "PrintOverlayTitle": "Print stats overlay",
             "Required": "required",
             "Rotate": "Rotate",
             "SaveWebcam": "Save Webcam",
