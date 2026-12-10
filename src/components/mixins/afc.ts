@@ -233,8 +233,8 @@ export default class AfcMixin extends Mixins(BaseMixin) {
             .filter(({ object }) => object.load && object.prep)
             .map(({ lane, object }) => ({
                 lane,
-                color: object.color ?? undefined,
-                material: object.material ?? undefined,
+                color: object.color,
+                material: object.material,
                 weight: object.weight,
                 current: usedTools.reduce<boolean[]>((acc, tool) => {
                     acc[tool] = isMapped(lane, tool)

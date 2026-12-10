@@ -1,4 +1,5 @@
 import { TinyColor } from '@ctrl/tinycolor'
+import type { AfcLaneStatus } from '@/types/klipper/afc'
 
 export interface AutoMapTool {
     tool: number
@@ -7,11 +8,8 @@ export interface AutoMapTool {
     weight?: number
 }
 
-export interface AutoMapLane {
+export interface AutoMapLane extends Partial<Pick<AfcLaneStatus, 'color' | 'material' | 'weight'>> {
     lane: string
-    color?: string
-    material?: string
-    weight?: number
     current: boolean[] // per tool index: is this tool already mapped to the lane
 }
 
@@ -29,7 +27,7 @@ const SKIP_COST: Cost = [2, 0, 0, 0]
 const MAX_EXACT_LANES = 12
 
 // sRGB hex -> CIE Lab (D65); undefined for missing or invalid colors
-export function hexToLab(hex?: string): [number, number, number] | undefined {
+export function hexToLab(hex?: string | null): [number, number, number] | undefined {
     if (!hex) return undefined
 
     const color = new TinyColor(hex)
@@ -47,7 +45,7 @@ export function hexToLab(hex?: string): [number, number, number] | undefined {
 }
 
 // Like the dialog's material warning (isFilamentTypeValid), except that an unknown type on either side is a mismatch
-function isMaterialMismatch(file?: string, lane?: string) {
+function isMaterialMismatch(file?: string | null, lane?: string | null) {
     const fileType = (file || '--').toLowerCase()
     const laneType = (lane || '--').toLowerCase()
 
