@@ -120,6 +120,35 @@
                                 :label="$t('Settings.WebcamsTab.HideFps')" />
                         </v-col>
                     </v-row>
+                    <v-row>
+                        <v-col class="pt-0 pb-2">
+                            <div class="v-label v-label--active text-subtitle-1">
+                                {{ $t('Settings.WebcamsTab.PrintOverlayTitle') }}
+                            </div>
+                        </v-col>
+                    </v-row>
+                    <v-row class="mt-0">
+                        <v-col class="py-0 col-12">
+                            <v-checkbox
+                                v-model="printOverlayEnabled"
+                                class="mt-1"
+                                hide-details
+                                :label="$t('Settings.WebcamsTab.Enable')" />
+                        </v-col>
+                    </v-row>
+                    <v-row v-if="printOverlayEnabled" class="mt-0">
+                        <v-col class="pt-0 pb-3 col-12">
+                            <v-textarea
+                                v-model="printOverlayTemplate"
+                                outlined
+                                dense
+                                auto-grow
+                                rows="2"
+                                hide-details
+                                :label="$t('Settings.WebcamsTab.PrintOverlayTemplate')"
+                                :placeholder="printOverlayPlaceholder" />
+                        </v-col>
+                    </v-row>
                     <v-row v-if="hasAudioOption">
                         <v-col class="pt-1 pb-3">
                             <v-checkbox
@@ -205,7 +234,11 @@
                     </template>
                 </v-col>
                 <v-col class="col-12 col-sm-6 text-center" align-self="center">
-                    <webcam-wrapper v-if="showPreviewWebcam" :webcam="previewWebcam" page="settings" />
+                    <webcam-wrapper
+                        v-if="showPreviewWebcam"
+                        :webcam="previewWebcam"
+                        page="settings"
+                        overlay-display-mode="dummy" />
                 </v-col>
             </v-row>
         </v-card-text>
@@ -223,6 +256,7 @@ import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiDelete, mdiPencil, mdiMenuDown } from '@mdi/js'
 import WebcamMixin from '@/components/mixins/webcam'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
+import { DEFAULT_WEBCAM_OVERLAY_TEMPLATE } from '@/components/webcams/webcamOverlayTemplate'
 
 @Component({
     components: {
@@ -375,6 +409,34 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
 
     get hasAudioOption() {
         return ['webrtc-go2rtc'].includes(this.webcam.service)
+    }
+
+    printOverlayPlaceholder = DEFAULT_WEBCAM_OVERLAY_TEMPLATE
+
+    get printOverlayEnabled() {
+        return this.webcam.extra_data?.printOverlay?.enabled ?? false
+    }
+
+    set printOverlayEnabled(newVal: boolean) {
+        this.setPrintOverlay({ enabled: newVal })
+    }
+
+    get printOverlayTemplate() {
+        return this.webcam.extra_data?.printOverlay?.template ?? ''
+    }
+
+    set printOverlayTemplate(newVal: string) {
+        this.setPrintOverlay({ template: newVal })
+    }
+
+    setPrintOverlay(patch: { enabled?: boolean; template?: string }) {
+        this.webcam.extra_data = {
+            ...(this.webcam.extra_data ?? {}),
+            printOverlay: {
+                ...(this.webcam.extra_data?.printOverlay ?? {}),
+                ...patch,
+            },
+        }
     }
 
     get hideFps() {
