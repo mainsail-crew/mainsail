@@ -199,6 +199,7 @@ export const createGcodeFileBuilder = (
     const commands = Object.keys(rootState.printer?.gcode?.commands ?? {})
     const preheatGcodes = PREHEAT_GCODES.filter((obj) => commands.includes(obj.gcode))
     const getPrintJobs = rootGetters['server/history/getJobsForFile'] as FilePrintJobsGetter
+    const pinnedFiles = rootState.gui?.view?.gcodefiles?.pinnedFiles ?? []
 
     return (entry, path, isDirectory, filename) => {
         const metadata = isDirectory ? undefined : state.metadata[path]
@@ -218,6 +219,8 @@ export const createGcodeFileBuilder = (
             last_total_duration: null,
         }
         if (isDirectory) return file
+
+        file.isPinned = pinnedFiles.includes(path)
 
         const preheat = preheatGcodes
             .filter((obj) => (file[obj.name] ?? 0) > 1)

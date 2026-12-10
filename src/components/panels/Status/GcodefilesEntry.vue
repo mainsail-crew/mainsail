@@ -23,6 +23,14 @@
         </td>
         <v-menu v-model="contextMenuShow" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
             <v-list>
+                <v-list-item v-if="!item.isPinned" @click="pinFile">
+                    <v-icon class="mr-1">{{ mdiPin }}</v-icon>
+                    {{ $t('Files.Pin') }}
+                </v-list-item>
+                <v-list-item v-else @click="unpinFile">
+                    <v-icon class="mr-1">{{ mdiPinOff }}</v-icon>
+                    {{ $t('Files.Unpin') }}
+                </v-list-item>
                 <v-list-item :disabled="printerIsPrinting || !klipperReadyForGui" @click="showPrintDialog = true">
                     <v-icon class="mr-1">{{ mdiPlay }}</v-icon>
                     {{ $t('Files.PrintStart') }}
@@ -88,6 +96,8 @@ import {
     mdiFileDocumentEditOutline,
     mdiRenameBox,
     mdiDelete,
+    mdiPin,
+    mdiPinOff,
 } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
 import AddBatchToQueueDialog from '@/components/dialogs/AddBatchToQueueDialog.vue'
@@ -117,6 +127,8 @@ export default class StatusPanelGcodefilesEntry extends Mixins(BaseMixin, Contro
     mdiFileDocumentEditOutline = mdiFileDocumentEditOutline
     mdiRenameBox = mdiRenameBox
     mdiDelete = mdiDelete
+    mdiPin = mdiPin
+    mdiPinOff = mdiPinOff
 
     @Prop({ type: Object, required: true }) item!: FileStateGcodefile
     @Prop({ type: Number, required: true }) contentTdWidth!: number
@@ -213,6 +225,14 @@ export default class StatusPanelGcodefilesEntry extends Mixins(BaseMixin, Contro
         const href = this.apiUrl + '/server/files/gcodes/' + escapePath(this.item.filename)
 
         window.open(href)
+    }
+
+    pinFile() {
+        this.$store.dispatch('gui/addPinnedFile', this.item.full_filename)
+    }
+
+    unpinFile() {
+        this.$store.dispatch('gui/removePinnedFile', this.item.full_filename)
     }
 
     editFile() {

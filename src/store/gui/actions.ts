@@ -365,4 +365,24 @@ export const actions: ActionTree<GuiState, RootState> = {
             value,
         })
     },
+
+    async addPinnedFile({ dispatch, state }, filename: string) {
+        const pinnedFiles = state.view.gcodefiles.pinnedFiles ?? []
+        if (pinnedFiles.includes(filename)) return
+
+        await dispatch('saveSetting', {
+            name: 'view.gcodefiles.pinnedFiles',
+            value: [filename, ...pinnedFiles],
+        })
+    },
+
+    async removePinnedFile({ dispatch, state }, filename: string) {
+        const pinnedFiles = state.view.gcodefiles.pinnedFiles ?? []
+        if (!pinnedFiles.includes(filename)) return
+
+        await dispatch('saveSetting', {
+            name: 'view.gcodefiles.pinnedFiles',
+            value: pinnedFiles.filter((path) => path !== filename),
+        })
+    },
 }
