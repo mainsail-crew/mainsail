@@ -25,6 +25,8 @@ export type GuiWebcamStateWebcamService =
 
 /** A type instead of an interface, so it can be assigned to the `Record<string, unknown>` of the Moonraker API */
 export type GuiWebcamStateWebcamExtraData = {
+    esp32Cam?: boolean
+    control_url?: string
     enableAudio?: boolean
     hideFps?: boolean
     nozzleCrosshair?: boolean
