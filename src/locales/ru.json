@@ -194,10 +194,10 @@
     "Dialogs": {
         "StartPrint": {
             "Afc": {
-                "AutoMap": "Автоподбор",
-                "AutoMapNoLanes": "Нет lane с загруженным филаментом",
-                "AutoMapUnchanged": "Lane уже соответствуют файлу",
-                "AutoMapUnmapped": "Не осталось загруженной lane для {tools}",
+                "AutoMap": "Автоподбор филамента",
+                "AutoMapNoLanes": "Нет каналов с загруженным филаментом",
+                "AutoMapUnchanged": "Каналы уже подобраны, изменений не требуется",
+                "AutoMapUnmapped": "Недостаточно каналов с филаментом для {tools}",
                 "FilamentTypeMismatch": "Выбраный в G-Коде ({file}) филамент на соответствует выбраному ({lane}).",
                 "FilamentWeightNotEnough": "Не достаточно филамента ({lane}). Требуется: {required}, Доступно: {available}."
             },
