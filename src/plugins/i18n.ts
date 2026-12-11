@@ -15,6 +15,12 @@ const i18n = new VueI18n({
 export default i18n
 
 export async function setAndLoadLocale(lang: string) {
+    const fallback = i18n.fallbackLocale
+    if (typeof fallback === 'string' && fallback !== lang && !i18n.availableLocales.includes(fallback)) {
+        const messages = await import(`../locales/${fallback}.json`)
+        i18n.setLocaleMessage(fallback, messages.default)
+    }
+
     const locales = await import(`../locales/${lang}.json`)
     i18n.setLocaleMessage(lang, locales.default)
     i18n.locale = lang

@@ -194,11 +194,11 @@
     "Dialogs": {
         "StartPrint": {
             "Afc": {
-                "AutoPa": "Авто PA",
                 "AutoMap": "Автоподбор филамента",
                 "AutoMapNoLanes": "Нет каналов с загруженным филаментом",
                 "AutoMapUnchanged": "Каналы уже подобраны, изменений не требуется",
                 "AutoMapUnmapped": "Недостаточно каналов с филаментом для {tools}",
+                "AutoPa": "Авто PA",
                 "FilamentTypeMismatch": "Выбраный в G-Коде ({file}) филамент на соответствует выбраному ({lane}).",
                 "FilamentWeightNotEnough": "Не достаточно филамента ({lane}). Требуется: {required}, Доступно: {available}.",
                 "Leveling": "Карта стола"
