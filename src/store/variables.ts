@@ -1,4 +1,5 @@
 import { KlipperRepos, Theme } from '@/store/types'
+import type { PrinterTempHistoryDatasetType } from '@/store/printer/tempHistory/types'
 
 export const defaultMode = 'dark'
 export const defaultTheme = 'mainsail'
@@ -18,8 +19,8 @@ export const opacityHeaterActive = '99'
 export const opacityHeaterInactive = '44'
 export const themeDir = '.theme'
 export const datasetInterval = 1000
-export const datasetTypes = ['temperature', 'target', 'power', 'speed']
-export const datasetTypesInPercents = ['power', 'speed']
+export const datasetTypes: PrinterTempHistoryDatasetType[] = ['temperature', 'target', 'power', 'speed']
+export const datasetTypesInPercents: string[] = ['power', 'speed']
 export const additionalSensors = [
     'aht10',
     'aht1x',
@@ -63,47 +64,14 @@ export const checkKlipperConfigModules = [
     'gcode_macro cancel_print',
 ]
 
-/*
- * List of allowed metadata fields
- */
-export const allowedMetadata = [
-    'uuid',
-    'estimated_time',
-    'extruder_colors',
-    'filament_change_count',
-    'filament_colors',
-    'filament_name',
-    'filament_temps',
-    'filament_type',
-    'filament_colors',
-    'extruder_colors',
-    'filament_temps',
-    'referenced_tools',
-    'mmu_print',
-    'filament_total',
-    'filament_weight_total',
-    'filament_weights',
-    'nozzle_diameter',
-    'first_layer_bed_temp',
-    'first_layer_extr_temp',
-    'chamber_temp',
-    'first_layer_height',
-    'gcode_end_byte',
-    'gcode_start_byte',
-    'job_id',
-    'layer_height',
-    'mmu_print',
-    'object_height',
-    'print_start_time',
-    'referenced_tools',
-    'size',
-    'slicer',
-    'slicer_version',
-    'thumbnails',
-]
-
 export const maxEventHistory = 500
 export const maxGcodeHistory = 50
+
+/*
+ * Moonraker reports the filament usage to Spoolman, but doesn't notify about it,
+ * so the active spool is polled while printing (in ms)
+ */
+export const spoolmanRefreshInterval = 30_000
 
 /*
  * List of generic dashboard panels
@@ -162,7 +130,7 @@ export const genericLogfiles = ['AFC', 'crowsnest', 'mms', 'mmu', 'sonar']
 /*
  * List of all rollover logfiles
  */
-export const rolloverLogfiles = ['klipper', 'moonraker']
+export const rolloverLogfiles = ['klipper', 'moonraker'] as const
 
 /*
  * List of keys that should not be saved to Moonraker DB
@@ -172,7 +140,6 @@ export const excludeKeys = [
     'view.timelapse.currentPath',
     'view.timelapse.selectedFiles',
     'view.history.selectedJobs',
-    'view.blockFileUpload',
     'view.configfiles.selectedFiles',
     'view.configfiles.rootPath',
     'view.configfiles.currentPath',

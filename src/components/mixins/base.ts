@@ -1,7 +1,8 @@
 import Vue from 'vue'
 import Component from 'vue-class-component'
 import { DateTimeFormatOptions } from 'vue-i18n'
-import { ServerPowerStateDevice } from '@/store/server/power/types'
+import type { PowerDevice } from '@/types/moonraker/DevicesRPC'
+import { GuiViewport } from '@/store/gui/types'
 import { klipperRepos } from '@/store/variables'
 
 @Component
@@ -15,7 +16,7 @@ export default class BaseMixin extends Vue {
     }
 
     get hostPort(): number {
-        return parseInt(this.$store.state.socket.port ?? 80)
+        return this.$store.state.socket.port
     }
 
     get instancesDB() {
@@ -27,7 +28,10 @@ export default class BaseMixin extends Vue {
     }
 
     get guiIsReady() {
-        return this.$store.state.socket.initializationList.length === 0
+        return (
+            this.$store.state.socket.initializationStep === null &&
+            this.$store.state.socket.initializationError === null
+        )
     }
 
     get klippyIsConnected(): boolean {
@@ -74,25 +78,15 @@ export default class BaseMixin extends Vue {
         const deviceName = this.$store.state.gui.uiSettings.powerDeviceName ?? null
         if (deviceName !== null) return deviceName
 
-        const devices = this.$store.getters['server/power/getDevices'] ?? []
-        return (
-            devices.find((device: ServerPowerStateDevice) => device.device.toLowerCase() === 'printer')?.device ??
-            'printer'
-        )
+        const autoDevice: PowerDevice | null = this.$store.getters['server/power/autoPrinterDevice']
+        return autoDevice?.device ?? 'printer'
     }
 
-    get isPrinterPowerOff() {
-        const devices = this.$store.getters['server/power/getDevices'] ?? []
-        if (devices.length === 0) return false
+    get isPrinterPowerOff(): boolean {
+        const device: PowerDevice | null = this.$store.getters['server/power/getDevice'](this.printerPowerDevice)
+        if (device === null) return false
 
-        const deviceIndex = devices.findIndex(
-            (device: ServerPowerStateDevice) => device.device === this.printerPowerDevice
-        )
-        // stop if device is not found
-        if (deviceIndex === -1) return false
-
-        const device = devices[deviceIndex]
-        // Printer is on, if device status is "on" or "error"
+        // Printer is on, if device status is "on", "init" or "error"
         if (device.status !== 'off') return false
 
         // if klippy is not connected (service shutdown) and device.status === off
@@ -126,11 +120,12 @@ export default class BaseMixin extends Vue {
         return this.$vuetify.breakpoint.xl
     }
 
-    get viewport() {
+    get viewport(): GuiViewport {
         if (this.isMobile) return 'mobile'
         else if (this.isTablet) return 'tablet'
         else if (this.isDesktop) return 'desktop'
-        else return 'widescreen'
+
+        return 'widescreen'
     }
 
     get isTouchDevice() {
@@ -156,8 +151,8 @@ export default class BaseMixin extends Vue {
     }
 
     get spoolManagerUrl() {
-        const baseurl = this.$store.state.server.config.config?.spoolman?.server ?? undefined
-        if (!baseurl) return undefined
+        const baseurl = this.$store.state.server.config.config?.spoolman?.server
+        if (typeof baseurl !== 'string' || baseurl === '') return undefined
 
         try {
             const url = new URL(baseurl)

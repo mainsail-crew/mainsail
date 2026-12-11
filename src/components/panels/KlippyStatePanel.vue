@@ -142,12 +142,20 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
         })}: ${this.klipperState.toUpperCase()}`
     }
 
-    restart() {
-        this.$socket.emit('printer.restart', {}, { loading: 'restart' })
+    async restart() {
+        try {
+            await this.$socket.request('printer.restart', undefined, { loading: 'restart' })
+        } catch (e) {
+            window.console.error('[KlippyStatePanel] Failed to restart Klipper', e)
+        }
     }
 
-    firmwareRestart() {
-        this.$socket.emit('printer.firmware_restart', {}, { loading: 'firmwareRestart' })
+    async firmwareRestart() {
+        try {
+            await this.$socket.request('printer.firmware_restart', undefined, { loading: 'firmwareRestart' })
+        } catch (e) {
+            window.console.error('[KlippyStatePanel] Failed to restart the Klipper firmware', e)
+        }
     }
 
     downloadLog(event: MouseEvent) {
@@ -158,15 +166,12 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
         if (href) window.open(href)
     }
 
-    powerOn() {
-        this.$socket.emit(
-            'machine.device_power.post_device',
-            {
-                device: this.printerPowerDevice,
-                action: 'on',
-            },
-            { action: 'server/power/responseToggle' }
-        )
+    async powerOn() {
+        try {
+            await this.$store.dispatch('server/power/setDeviceState', { device: this.printerPowerDevice, action: 'on' })
+        } catch (e) {
+            window.console.error(`[KlippyStatePanel] Failed to power on "${this.printerPowerDevice}"`, e)
+        }
     }
 }
 </script>

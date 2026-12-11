@@ -59,7 +59,9 @@
                 <v-divider class="my-2" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Port')">
                     <v-text-field
-                        v-model="form.port"
+                        v-model.number="form.port"
+                        type="number"
+                        hide-spin-buttons
                         :rules="[(v) => !!v || 'Port is required']"
                         hide-details="auto"
                         required
@@ -168,7 +170,7 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
             path: this.form.path,
         }
 
-        this.$store.dispatch('gui/remoteprinters/store', { values: printer })
+        this.$store.dispatch('gui/remoteprinters/store', printer)
 
         this.form.hostname = ''
         this.form.port = 7125
@@ -187,14 +189,14 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
     }
 
     updatePrinter() {
-        const values = {
+        const value = {
             hostname: this.form.hostname,
             port: this.form.port,
             name: this.form.name,
             path: this.form.path,
         }
 
-        this.$store.dispatch('gui/remoteprinters/update', { id: this.form.id, values })
+        this.$store.dispatch('gui/remoteprinters/update', { id: this.form.id, value })
 
         this.form.id = null
         this.form.hostname = ''

@@ -5,14 +5,12 @@ import { mutations } from '@/store/printer/tempHistory/mutations'
 import { getters } from '@/store/printer/tempHistory/getters'
 import { RootState } from '@/store/types'
 
-export const getDefaultState = (): PrinterTempHistoryState => {
-    return {
-        source: [],
-        series: [],
-        timeLastUpdate: null,
-        updateSourceInterval: null,
-    }
-}
+export const getDefaultState = (): PrinterTempHistoryState => ({
+    source: [],
+    series: [],
+    updateSourceInterval: null,
+    pendingRequestId: null,
+})
 
 // initial state
 const state = getDefaultState()

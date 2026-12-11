@@ -52,6 +52,8 @@ export default class LedEffectsPanel extends Mixins(BaseMixin) {
     mdiLedStrip = mdiLedStrip
     mdiStop = mdiStop
 
+    isLoadingAllEffects = false
+
     get ledEffects() {
         const prefix = 'led_effect '
         const prefixLength = prefix.length
@@ -63,17 +65,10 @@ export default class LedEffectsPanel extends Mixins(BaseMixin) {
             .sort((a, b) => a.localeCompare(b))
     }
 
-    get isLoadingAllEffects() {
-        return this.loadings.includes(STOP_LED_EFFECTS_COMMAND)
-    }
-
-    stopAllEffects() {
-        this.$store.dispatch('server/addEvent', { message: STOP_LED_EFFECTS_COMMAND, type: 'command' })
-        this.$socket.emit(
-            'printer.gcode.script',
-            { script: STOP_LED_EFFECTS_COMMAND },
-            { loading: STOP_LED_EFFECTS_COMMAND }
-        )
+    async stopAllEffects() {
+        this.isLoadingAllEffects = true
+        await this.$store.dispatch('printer/sendGcode', STOP_LED_EFFECTS_COMMAND)
+        this.isLoadingAllEffects = false
     }
 }
 </script>

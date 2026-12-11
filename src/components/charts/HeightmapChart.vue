@@ -186,77 +186,35 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin, Them
     }
 
     get seriesProbed(): HeightmapSerie {
-        const serie: HeightmapSerie = {
-            type: 'surface',
-            name: 'probed',
-            data: [],
-            itemStyle: { opacity: 1 },
-            wireframe: { show: this.wireframe },
-        }
-
-        if (this.bed_mesh) {
-            const xCount = this.bed_mesh.probed_matrix[0].length
-            const yCount = this.bed_mesh.probed_matrix.length
-            const xMin = this.bed_mesh.mesh_min[0]
-            const xMax = this.bed_mesh.mesh_max[0]
-            const yMin = this.bed_mesh.mesh_min[1]
-            const yMax = this.bed_mesh.mesh_max[1]
-            const xStep = (xMax - xMin) / (xCount - 1)
-            const yStep = (yMax - yMin) / (yCount - 1)
-
-            const data: number[][] = []
-
-            let yPoint = 0
-            this.bed_mesh.probed_matrix.forEach((meshRow: number[]) => {
-                let xPoint = 0
-                meshRow.forEach((value: number) => {
-                    data.push([xMin + xStep * xPoint, yMin + yStep * yPoint, value])
-                    xPoint++
-                })
-                yPoint++
-            })
-
-            serie.data = data
-            serie.dataShape = [yCount, xCount]
-        }
-
-        return serie
+        return this.buildMeshSerie('probed', this.probed_matrix)
     }
 
     get seriesMesh(): HeightmapSerie {
+        return this.buildMeshSerie('mesh', this.mesh_matrix)
+    }
+
+    buildMeshSerie(name: string, matrix: number[][]): HeightmapSerie {
         const serie: HeightmapSerie = {
             type: 'surface',
-            name: 'mesh',
+            name,
             data: [],
             itemStyle: { opacity: 1 },
             wireframe: { show: this.wireframe },
         }
 
-        if (this.bed_mesh) {
-            const xCount = this.bed_mesh.mesh_matrix[0].length
-            const yCount = this.bed_mesh.mesh_matrix.length
-            const xMin = this.bed_mesh.mesh_min[0]
-            const xMax = this.bed_mesh.mesh_max[0]
-            const yMin = this.bed_mesh.mesh_min[1]
-            const yMax = this.bed_mesh.mesh_max[1]
-            const xStep = (xMax - xMin) / (xCount - 1)
-            const yStep = (yMax - yMin) / (yCount - 1)
+        const xCount = matrix[0]?.length ?? 0
+        const yCount = matrix.length
+        if (xCount === 0) return serie
 
-            const data: number[][] = []
+        const [xMin, yMin] = this.mesh_min
+        const [xMax, yMax] = this.mesh_max
+        const xStep = (xMax - xMin) / (xCount - 1)
+        const yStep = (yMax - yMin) / (yCount - 1)
 
-            let yPoint = 0
-            this.bed_mesh.mesh_matrix.forEach((meshRow: number[]) => {
-                let xPoint = 0
-                meshRow.forEach((value: number) => {
-                    data.push([xMin + xStep * xPoint, yMin + yStep * yPoint, value])
-                    xPoint++
-                })
-                yPoint++
-            })
-
-            serie.data = data
-            serie.dataShape = [yCount, xCount]
-        }
+        serie.data = matrix.flatMap((meshRow, yPoint) =>
+            meshRow.map((value, xPoint) => [xMin + xStep * xPoint, yMin + yStep * yPoint, value])
+        )
+        serie.dataShape = [yCount, xCount]
 
         return serie
     }
@@ -275,12 +233,10 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin, Them
 
         const config = this.$store.state.printer.configfile?.settings?.bed_mesh
         if (config) {
+            // probe_count can be a single value for both axes
             let probe_count = [1, 1]
-            if (config.probe_count && typeof config.probe_count === 'string') {
-                probe_count = config.probe_count.split(',')
-            } else if (config.probe_count) {
-                probe_count =
-                    config.probe_count.length < 2 ? [config.probe_count, config.probe_count] : config.probe_count
+            if (config.probe_count?.length) {
+                probe_count = [config.probe_count[0], config.probe_count[1] ?? config.probe_count[0]]
             } else if (config.round_probe_count) {
                 probe_count = [config.round_probe_count, config.round_probe_count]
             }
@@ -288,19 +244,15 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin, Them
             let mesh_min = config.mesh_min ?? [0, 0]
             let mesh_max = config.mesh_max ?? [200, 200]
 
-            if ('mesh_radius' in config) {
+            if (config.mesh_radius !== undefined) {
                 // delta min/max
                 mesh_min = [config.mesh_radius * -1, config.mesh_radius * -1]
-
                 mesh_max = [config.mesh_radius, config.mesh_radius]
             }
 
-            const xCount = probe_count[0]
-            const yCount = probe_count[1]
-            const xMin = parseFloat(mesh_min[0])
-            const xMax = parseFloat(mesh_max[0])
-            const yMin = parseFloat(mesh_min[1])
-            const yMax = parseFloat(mesh_max[1])
+            const [xCount, yCount] = probe_count
+            const [xMin, yMin] = mesh_min
+            const [xMax, yMax] = mesh_max
             const xStep = (xMax - xMin) / (xCount - 1)
             const yStep = (yMax - yMin) / (yCount - 1)
 
@@ -342,25 +294,19 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin, Them
         let min = 0
         let max = 0
 
-        if (this.bed_mesh) {
-            const points: number[] = []
-            if (this.showProbed) {
-                for (const row of this.bed_mesh.probed_matrix) for (const col of row) points.push(col)
-            }
-            if (this.showMesh) {
-                for (const row of this.bed_mesh.mesh_matrix) for (const col of row) points.push(col)
-            }
+        const points: number[] = []
+        if (this.showProbed) points.push(...this.probed_matrix.flat())
+        if (this.showMesh) points.push(...this.mesh_matrix.flat())
 
-            min = Math.min(min, ...points)
-            max = Math.max(max, ...points)
-        }
+        min = Math.min(min, ...points)
+        max = Math.max(max, ...points)
 
         return [min, max]
     }
 
     get rangeX(): number[] {
-        const axis_minimum = this.$store.state.printer.toolhead?.axis_minimum
-        const axis_maximum = this.$store.state.printer.toolhead?.axis_maximum
+        const axis_minimum = this.$store.state.printer.toolhead?.axis_minimum ?? [0, 0]
+        const axis_maximum = this.$store.state.printer.toolhead?.axis_maximum ?? [0, 0]
 
         return [axis_minimum[0] ?? 0, axis_maximum[0] ?? 0]
     }

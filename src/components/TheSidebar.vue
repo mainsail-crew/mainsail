@@ -64,7 +64,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     navigationWidth = navigationWidth
     topbarHeight = topbarHeight
 
-    get naviDrawer(): boolean {
+    get naviDrawer(): boolean | null {
         return this.$store.state.naviDrawer
     }
 
@@ -77,7 +77,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     }
 
     get sidebarBackground(): string {
-        return this.$store.getters['files/getCustomSidebarBackground'] ?? this.sidebarBgImage
+        return this.$store.getters['files/sidebarBackgroundUrl'] ?? this.sidebarBgImage
     }
 
     get boolNaviTemp(): boolean {
@@ -94,7 +94,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     }
 
     get sidebarLogo(): string {
-        return this.$store.getters['files/getSidebarLogo']
+        return this.$store.getters['files/sidebarLogoUrl'] ?? ''
     }
 
     get logoColor(): string {
@@ -104,7 +104,7 @@ export default class TheSidebar extends Mixins(NavigationMixin, BaseMixin, Theme
     get printerName(): string {
         if (this.$store.state.gui.general.printername.length) return this.$store.state.gui.general.printername
 
-        return this.$store.state.printer.hostname
+        return this.$store.state.printer.hostname ?? ''
     }
 
     get logoCssVars() {

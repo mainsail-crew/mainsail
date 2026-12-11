@@ -47,8 +47,6 @@ export default class HistoryStatsMixin extends Mixins(HistoryMixin) {
             name: displayName,
             displayName,
             value,
-            valueFilament: 0,
-            valueTime: 0,
             itemStyle: {
                 opacity: 0.9,
                 color: '#616161',
@@ -65,7 +63,7 @@ export default class HistoryStatsMixin extends Mixins(HistoryMixin) {
     get allPrintStati() {
         let array = this.allJobs.map((job: ServerHistoryStateJob) => job.status)
 
-        array = array.filter((item: string, index: number) => array.indexOf(item) === index)
+        array = array.filter((item, index) => array.indexOf(item) === index)
 
         return array
     }

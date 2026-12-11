@@ -53,8 +53,9 @@ export default class TemperaturePanelListItemNevermore extends Mixins(BaseMixin)
     showEditDialog = false
     nevermoreValues = ['temperature', 'pressure', 'humidity']
 
-    get printerObject() {
-        return this.$store.state.printer[this.objectName] ?? {}
+    /** The nevermore object reports the values of its sensors and the fan speed as numbers */
+    get printerObject(): Record<string, number | undefined> {
+        return (this.$store.state.printer[this.objectName] as Record<string, number> | undefined) ?? {}
     }
 
     get name() {
@@ -98,7 +99,7 @@ export default class TemperaturePanelListItemNevermore extends Mixins(BaseMixin)
         // return null when rpm doesn't exist
         if (rpm === null) return null
 
-        return parseInt(this.printerObject.rpm)
+        return Math.trunc(rpm)
     }
 
     get rpmClass() {

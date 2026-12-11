@@ -93,6 +93,11 @@ import {
 import { additionalSensors, opacityHeaterActive, opacityHeaterInactive } from '@/store/variables'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { GuiPresetsHeaterPreset } from '@/store/gui/presets/types'
+import type { ExtruderStatus, TemperatureFanStatus, TemperatureSensorStatus } from '@/types/klipper/status'
+import type { TemperatureSensorBaseSettings } from '@/types/klipper/settings'
+
+/** A heater, temperature sensor or temperature fan */
+type TemperatureObjectStatus = Partial<ExtruderStatus & TemperatureFanStatus & TemperatureSensorStatus>
 
 @Component
 export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
@@ -108,26 +113,22 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     contextMenuX = 0
     contextMenuY = 0
 
-    get printerObject() {
-        if (!(this.objectName in this.$store.state.printer)) return {}
-
-        return this.$store.state.printer[this.objectName]
+    get printerObject(): TemperatureObjectStatus {
+        return (this.$store.state.printer[this.objectName] as TemperatureObjectStatus | undefined) ?? {}
     }
 
-    get printerObjectSettings() {
+    get printerObjectSettings(): Partial<TemperatureSensorBaseSettings> {
         // convert objectName to lowercase, because klipper only user lowercase in configfile.settings
-        const lowerCaseObjectName = this.objectName.toLowerCase()
+        const settings = this.$store.state.printer.configfile?.settings?.[this.objectName.toLowerCase()]
 
-        if (!(lowerCaseObjectName in (this.$store.state.printer?.configfile?.settings ?? {}))) return {}
-
-        return this.$store.state.printer?.configfile?.settings[lowerCaseObjectName]
+        return (settings as Partial<TemperatureSensorBaseSettings> | undefined) ?? {}
     }
 
     get name() {
-        const splits = this.objectName.split(' ')
-        if (splits.length === 1) return this.objectName
+        const pos = this.objectName.indexOf(' ')
+        if (pos === -1) return this.objectName
 
-        return splits[1]
+        return this.objectName.substring(pos + 1)
     }
 
     get formatName() {
@@ -205,11 +206,11 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     }
 
     get avgPower() {
-        return this.$store.getters['printer/tempHistory/getAvgPower'](this.name) ?? 0
+        return this.$store.getters['printer/tempHistory/getAveragePower'](this.name) ?? 0
     }
 
     get avgSpeed() {
-        return this.$store.getters['printer/tempHistory/getAvgSpeed'](this.name) ?? 0
+        return this.$store.getters['printer/tempHistory/getAverageSpeed'](this.name) ?? 0
     }
 
     get avgState() {
@@ -228,11 +229,11 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     }
 
     get min_temp() {
-        return parseInt(this.printerObjectSettings.min_temp ?? 0)
+        return Math.trunc(this.printerObjectSettings.min_temp ?? 0)
     }
 
     get max_temp() {
-        return parseInt(this.printerObjectSettings.max_temp ?? 0)
+        return Math.trunc(this.printerObjectSettings.max_temp ?? 0)
     }
 
     get measured_min_temp() {
@@ -261,13 +262,13 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
         return `${additionalSensorName} ${this.name}`
     }
 
-    get rpm() {
+    get rpm(): number | null {
         const rpm = this.printerObject.rpm ?? null
 
         // return null when rpm doesn't exist
         if (rpm === null) return null
 
-        return parseInt(this.printerObject.rpm)
+        return Math.trunc(rpm)
     }
 
     get rpmClass() {
@@ -304,7 +305,7 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     }
 
     get isHeaterActive() {
-        return this.target > 0
+        return (this.target ?? 0) > 0
     }
 
     mounted() {
@@ -334,8 +335,7 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
 
     turnOffHeater() {
         const gcode = `SET_HEATER_TEMPERATURE HEATER=${this.name} TARGET=0`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

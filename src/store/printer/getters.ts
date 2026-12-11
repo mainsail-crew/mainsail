@@ -1,787 +1,476 @@
 import { checkKlipperConfigModules } from '@/store/variables'
 import { GetterTree } from 'vuex'
 import {
+    McuTempSensorEntry,
     PrinterState,
     PrinterStateExtruder,
-    PrinterStateExtruderStepper,
-    PrinterStateFan,
     PrinterStateFilamentSensors,
+    PrinterStateMacro,
+    PrinterStateMcu,
     PrinterStateMiscellaneous,
     PrinterStateMiscellaneousSensor,
-    PrinterStateMcu,
-    PrinterStateMacro,
-    PrinterGetterObject,
-    PrinterConfigMcuTempSensor,
-    PrinterTempSensorObject,
-    McuTempSensorEntry,
+    PrinterStateTempSensorReading,
 } from '@/store/printer/types'
-import { caseInsensitiveSort, formatFrequency, getMacroParams } from '@/plugins/helpers'
+import {
+    averageTimes,
+    CONTROLLABLE_FANS,
+    DEFAULT_MAX_TEMP,
+    EXTRUDER_SETTINGS,
+    FAN_SCALE,
+    FILAMENT_SENSOR_OBJECTS,
+    findObjects,
+    findStateKey,
+    formatTempSensorReading,
+    HOST_TEMP_SENSOR_TYPES,
+    MACRO_PREFIX,
+    MAX_TEMP_LIMIT,
+    MAX_TEMP_MARGIN,
+    MCU_AWAKE_PERIOD,
+    MCU_LOAD_ERROR,
+    MCU_LOAD_WARNING,
+    MCU_TASK_TIME,
+    MCU_TEMP_SENSOR_TYPE,
+    MISCELLANEOUS_OBJECTS,
+    MISCELLANEOUS_SENSOR_OBJECTS,
+    PIN_OBJECTS,
+    PrinterObject,
+    PWM_ONLY_OBJECTS,
+    sectionSettings,
+    sortMiscellaneous,
+    TEMP_SENSOR_OBJECTS,
+} from '@/store/printer/helpers'
+import type {
+    ExtruderKey,
+    FanStatus,
+    FilamentSensorStatus,
+    GcodeMacroStatus,
+    HallFilamentWidthSensorStatus,
+    LoadCellStatus,
+    McuStatus,
+    OutputPinStatus,
+} from '@/types/klipper/status'
+import type {
+    ExtruderSettings,
+    FanSettings,
+    OutputPinSettings,
+    TemperatureSensorSettings,
+} from '@/types/klipper/settings'
+import { caseInsensitiveSort, formatEta, formatFrequency, getMacroParams } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
 export const getters: GetterTree<PrinterState, RootState> = {
-    getPrintPercent: (state, getters, rootState) => {
-        const type = rootState?.gui?.general?.calcPrintProgress ?? 'file-relative'
+    /** Print progress (0 to 1), calculated with the method selected in the GUI settings */
+    printPercent: (state, getters, rootState): number => {
+        const type = rootState.gui?.general?.calcPrintProgress ?? 'file-relative'
+
         switch (type) {
-            case 'file-relative':
-                return getters['getPrintPercentByFilepositionRelative']
             case 'file-absolute':
-                return getters['getPrintPercentByFilepositionAbsolute']
+                return getters.printPercentByFilePositionAbsolute
             case 'slicer':
-                return getters['getPrintPercentBySlicer']
+                return getters.printPercentBySlicer
             case 'filament':
-                return getters['getPrintPercentByFilament']
-
+                return getters.printPercentByFilament
             default:
-                return getters['getPrintPercentByFilepositionRelative']
+                return getters.printPercentByFilePositionRelative
         }
     },
 
-    getPrintPercentByFilepositionRelative: (state) => {
-        if (
-            state.current_file?.filename &&
-            state.current_file?.gcode_start_byte &&
-            state.current_file?.gcode_end_byte &&
-            state.current_file.filename === state.print_stats.filename
-        ) {
-            if (state.virtual_sdcard.file_position <= state.current_file.gcode_start_byte) return 0
-            if (state.virtual_sdcard.file_position >= state.current_file.gcode_end_byte) return 1
+    /** Print progress based on the file position, relative to the gcode start and end byte of the file */
+    printPercentByFilePositionRelative: (state): number => {
+        const file = state.current_file
+        const filePosition: number = state.virtual_sdcard?.file_position ?? 0
+        const startByte = file?.gcode_start_byte
+        const endByte = file?.gcode_end_byte
 
-            const currentPosition = state.virtual_sdcard.file_position - state.current_file.gcode_start_byte
-            const maxPosition = state.current_file.gcode_end_byte - state.current_file.gcode_start_byte
-
-            if (currentPosition > 0 && maxPosition > 0) return (1 / maxPosition) * currentPosition
+        if (!file?.filename || !startByte || !endByte || file.filename !== state.print_stats?.filename) {
+            return state.virtual_sdcard?.progress ?? 0
         }
 
-        return state.virtual_sdcard?.progress ?? 0
+        if (filePosition <= startByte) return 0
+        if (filePosition >= endByte) return 1
+
+        return (filePosition - startByte) / (endByte - startByte)
     },
 
-    getPrintPercentByFilepositionAbsolute: (state) => {
-        return state.virtual_sdcard?.progress ?? 0
+    printPercentByFilePositionAbsolute: (state): number => state.virtual_sdcard?.progress ?? 0,
+
+    printPercentBySlicer: (state): number => state.display_status?.progress ?? 0,
+
+    printPercentByFilament: (state): number => {
+        const filamentUsed: number | null = state.print_stats?.filament_used ?? null
+        const filamentTotal = state.current_file?.filament_total ?? null
+        if (filamentUsed === null || filamentTotal === null) return state.virtual_sdcard?.progress ?? 0
+        if (filamentTotal === 0) return 0
+
+        return Math.min(filamentUsed / filamentTotal, 1)
     },
 
-    getPrintPercentBySlicer: (state) => {
-        return state.display_status?.progress ?? 0
+    printMaxLayers: (state): number => {
+        const totalLayer: number | null = state.print_stats?.info?.total_layer ?? null
+        if (totalLayer !== null) return totalLayer
+
+        const file = state.current_file
+        if (file?.layer_count) return file.layer_count
+        if (file?.first_layer_height === undefined || file.layer_height === undefined) return 0
+        if (file.object_height === undefined) return 0
+
+        const max = Math.ceil((file.object_height - file.first_layer_height) / file.layer_height + 1)
+
+        return max > 0 ? max : 0
     },
 
-    getPrintPercentByFilament: (state) => {
-        const filament_used = state.print_stats?.filament_used ?? null
-        const filament_total = state.current_file?.filament_total ?? null
+    printCurrentLayer: (state, getters): number => {
+        const currentLayer: number | null = state.print_stats?.info?.current_layer ?? null
+        if (currentLayer !== null) return currentLayer
 
-        if (filament_used !== null && filament_total !== null) {
-            if (filament_total == 0) return 0
+        const file = state.current_file
+        if ((state.print_stats?.print_duration ?? 0) <= 0) return 0
+        if (file?.first_layer_height === undefined || file.layer_height === undefined) return 0
 
-            const progress = filament_used / filament_total
-            if (progress > 1) return 1
+        const gcodePositionZ: number = state.gcode_move?.gcode_position?.[2] ?? 0
+        const layer = Math.ceil((gcodePositionZ - file.first_layer_height) / file.layer_height + 1)
+        if (layer > getters.printMaxLayers) return getters.printMaxLayers
 
-            return progress
-        }
-
-        return state.virtual_sdcard?.progress ?? 0
+        return layer > 0 ? layer : 0
     },
 
-    getPrintMaxLayers: (state) => {
-        if ((state.print_stats?.info?.total_layer ?? null) !== null) return state.print_stats.info.total_layer
-        if (state.current_file?.layer_count) return state.current_file.layer_count
-
-        if (
-            state.current_file?.first_layer_height !== undefined &&
-            state.current_file?.layer_height !== undefined &&
-            state.current_file?.object_height !== undefined
-        ) {
-            const max = Math.ceil(
-                (state.current_file.object_height - state.current_file.first_layer_height) /
-                    state.current_file.layer_height +
-                    1
-            )
-            return max > 0 ? max : 0
-        }
-
-        return 0
-    },
-
-    getPrintCurrentLayer: (state, getters) => {
-        if ((state.print_stats?.info?.current_layer ?? null) !== null) return state.print_stats.info.current_layer
-
-        if (
-            state.print_stats?.print_duration > 0 &&
-            state.current_file?.first_layer_height !== undefined &&
-            state.current_file?.layer_height !== undefined
-        ) {
-            const gcodePositionZ = state.gcode_move?.gcode_position[2] ?? 0
-            const current_layer = Math.ceil(
-                (gcodePositionZ - state.current_file.first_layer_height) / state.current_file.layer_height + 1
-            )
-
-            if (current_layer > getters.getPrintMaxLayers) return getters.getPrintMaxLayers
-            if (current_layer > 0) return current_layer
-        }
-
-        return 0
-    },
-
-    getPrinterObjects: (state) => (supportedObjects: string[]) => {
-        const outputObjects: PrinterGetterObject[] = []
-
-        for (const [key, value] of Object.entries(state)) {
-            let type = key.substring(0, key.indexOf(' ')).trimEnd()
-            let name = key.substring(key.indexOf(' ') + 1).trimStart()
-
-            if (key.indexOf(' ') === -1) type = name = key
-
-            if (supportedObjects.includes(type)) {
-                outputObjects.push({
-                    name,
-                    type,
-                    state: { ...value },
-                    config: state.configfile?.config[key] ?? {},
-                    settings: state.configfile?.settings[key.toLowerCase()] ?? {},
-                })
-            }
-        }
-
-        return outputObjects
-    },
-
-    getMacros: (state) => {
-        const array: PrinterStateMacro[] = []
+    /** All visible macros: without a leading `_` and without macros, that rename an existing command */
+    macros: (state): PrinterStateMacro[] => {
         const settings = state.configfile?.settings ?? {}
-        const printerGcodes = state.gcode?.commands ?? {}
-
-        const prefix = 'gcode_macro '
-        const prefixLength = prefix.length
+        const commands = state.gcode?.commands ?? {}
+        const macros: PrinterStateMacro[] = []
 
         Object.keys(state)
-            .filter((prop) => prop.toLowerCase().startsWith(prefix))
-            .forEach((prop) => {
-                const name = prop.slice(prefixLength)
-                const printerGcode = printerGcodes[name.toUpperCase()] ?? {}
-
-                // remove macros with a '_' as first char
+            .filter((key) => key.toLowerCase().startsWith(MACRO_PREFIX))
+            .forEach((key) => {
+                const name = key.slice(MACRO_PREFIX.length)
                 if (name.startsWith('_')) return
 
-                // remove macros with rename_existing in the config
-                const propLower = prop.toLowerCase()
-                const propSettings = settings[propLower] ?? {}
-                if ('rename_existing' in propSettings) return
+                const macroSettings = settings[`gcode_macro ${name.toLowerCase()}`] ?? { gcode: '', description: '' }
+                if ('rename_existing' in macroSettings) return
 
-                const variables = state[prop] ?? {}
-
-                array.push({
+                macros.push({
                     name,
-                    description: printerGcode?.help ?? null,
-                    prop: propSettings,
-                    params: getMacroParams(propSettings),
-                    variables,
+                    description: commands[name.toUpperCase()]?.help ?? null,
+                    prop: macroSettings,
+                    params: getMacroParams(macroSettings),
+                    variables: (state[key] as GcodeMacroStatus | undefined) ?? {},
                 })
             })
 
-        return caseInsensitiveSort(array, 'name')
+        return caseInsensitiveSort(macros, 'name')
     },
 
-    getMacro: (state, getters) => (name: string) => {
-        const nameLower = name.toLowerCase()
-        return getters['getMacros'].find((macro: PrinterStateMacro) => macro.name.toLowerCase() === nameLower)
-    },
+    getMacro:
+        (_state, getters) =>
+        (name: string): PrinterStateMacro | null => {
+            const lowerName = name.toLowerCase()
+            const macros: PrinterStateMacro[] = getters.macros
 
-    getPartFanSpeed: (state) => {
-        return 'fan' in state ? state.fan.speed : 0
-    },
+            return macros.find((macro) => macro.name.toLowerCase() === lowerName) ?? null
+        },
 
-    getFans: (state, getters) => {
-        const fans: PrinterStateFan[] = []
-        const supportedFans = ['temperature_fan', 'controller_fan', 'heater_fan', 'fan_generic', 'fan']
-        const objects = getters.getPrinterObjects(supportedFans)
-
-        const controllableFans = ['fan_generic', 'fan']
-
-        objects.foreach((object: PrinterGetterObject) => {
-            fans.push({
-                name: object.name,
-                type: object.type,
-                speed: (object.state.speed as number) ?? 0,
-                controllable: controllableFans.includes(object.type),
-            })
-        })
-
-        return fans.sort((a, b) => {
-            if (a.controllable < b.controllable) return 1
-            if (a.controllable > b.controllable) return -1
-
-            const nameA = a.name.toUpperCase()
-            const nameB = b.name.toUpperCase()
-
-            if (nameA < nameB) return -1
-            if (nameA > nameB) return 1
-
-            return 0
-        })
-    },
-
-    getMiscellaneous: (state) => {
+    /** Fans and output pins, that are shown in the miscellaneous panel */
+    miscellaneous: (state): PrinterStateMiscellaneous[] => {
         const output: PrinterStateMiscellaneous[] = []
-        const supportedObjects = [
-            'controller_fan',
-            'heater_fan',
-            'fan_generic',
-            'fan',
-            'output_pin',
-            'pwm_tool',
-            'pwm_cycle_time',
-        ]
 
-        const controllableFans = ['fan_generic', 'fan']
-
-        for (const [key, value] of Object.entries(state)) {
-            const nameSplit = key.split(' ')
-
-            if (supportedObjects.includes(nameSplit[0])) {
-                const name = nameSplit.length > 1 ? nameSplit[1] : nameSplit[0]
-                if (!name.startsWith('_')) {
-                    let controllable = controllableFans.includes(nameSplit[0].toLowerCase())
-                    const settings = state.configfile?.settings[key.toLowerCase()] ?? {}
-                    const power = 'speed' in value ? value.speed : 'value' in value ? value.value : 0
-                    const rpm = 'rpm' in value ? value.rpm : null
-                    let pwm = controllable
-                    let scale = 1
-
-                    if (nameSplit[0].toLowerCase() === 'fan') scale = 255
-
-                    if (['output_pin', 'pwm_tool', 'pwm_cycle_time'].includes(nameSplit[0])) {
-                        controllable = true
-                        pwm = false
-                        if ('pwm' in settings) pwm = settings?.pwm ?? false
-                        if (['pwm_tool', 'pwm_cycle_time'].includes(nameSplit[0])) pwm = true
-                        if ('scale' in settings) scale = settings?.scale ?? 1
-                    }
-
-                    const tmp = {
-                        name: name,
-                        type: nameSplit[0],
-                        power,
-                        controllable,
-                        pwm,
-                        rpm,
-                        scale,
-                        object: value,
-                        config: settings,
-                        off_below: undefined,
-                        max_power: undefined,
-                    }
-
-                    if (
-                        'configfile' in state &&
-                        'settings' in state.configfile &&
-                        key.toLowerCase() in state.configfile.settings
-                    ) {
-                        if ('off_below' in settings) tmp.off_below = settings?.off_below ?? 0
-                        if ('max_power' in settings) tmp.max_power = settings?.max_power ?? 1
-                    }
-
-                    output.push(tmp)
-                }
-            }
-        }
-
-        return output.sort((a, b) => {
-            if (a.type === 'fan') return -1
-            if (b.type === 'fan') return 1
-
-            if (a.pwm < b.pwm) return 1
-            if (a.pwm > b.pwm) return -1
-
-            if (a.controllable < b.controllable) return 1
-            if (a.controllable > b.controllable) return -1
-
-            const nameA = a.name.toUpperCase()
-            const nameB = b.name.toUpperCase()
-
-            if (nameA < nameB) return -1
-            if (nameA > nameB) return 1
-
-            return 0
-        })
-    },
-
-    getMiscellaneousSensors: (state) => {
-        const output: PrinterStateMiscellaneousSensor[] = []
-        const supportedObjects = ['load_cell']
-
-        for (const [key, value] of Object.entries(state)) {
-            const nameSplit = key.split(' ')
-
-            if (!supportedObjects.includes(nameSplit[0])) continue
-            const name = nameSplit.length > 1 ? nameSplit[1] : nameSplit[0]
+        for (const { key, type, name, status } of findObjects(state, MISCELLANEOUS_OBJECTS)) {
             if (name.startsWith('_')) continue
 
-            const basis = {
-                name: name,
-                type: nameSplit[0],
-                value: 'value' in value ? value.value : null,
-                unit: 'unit' in value ? value.unit : '',
-            }
-            if (nameSplit[0] == 'load_cell') {
-                output.push({
-                    ...basis,
-                    value: value.force_g ?? NaN,
-                    unit: 'g',
-                })
-            } else {
-                output.push(basis)
-            }
+            const value = status as Partial<FanStatus & OutputPinStatus>
+            const settings = sectionSettings(state, key) as Partial<FanSettings & OutputPinSettings>
+            const isPin = PIN_OBJECTS.includes(type)
+            const controllable = isPin || CONTROLLABLE_FANS.includes(type)
+            let pwm = controllable
+            if (isPin) pwm = PWM_ONLY_OBJECTS.includes(type) || (settings.pwm ?? false)
+
+            let scale = type === 'fan' ? FAN_SCALE : 1
+            if (isPin && 'scale' in settings) scale = settings.scale ?? 1
+
+            output.push({
+                name,
+                type,
+                power: value.speed ?? value.value ?? 0,
+                controllable,
+                pwm,
+                rpm: value.rpm ?? null,
+                scale,
+                object: status,
+                config: settings,
+                off_below: 'off_below' in settings ? (settings.off_below ?? 0) : undefined,
+                max_power: 'max_power' in settings ? (settings.max_power ?? 1) : undefined,
+            })
+        }
+
+        return output.sort(sortMiscellaneous)
+    },
+
+    miscellaneousSensors: (state): PrinterStateMiscellaneousSensor[] => {
+        const output: PrinterStateMiscellaneousSensor[] = []
+
+        for (const { type, name, status } of findObjects(state, MISCELLANEOUS_SENSOR_OBJECTS)) {
+            if (name.startsWith('_')) continue
+
+            // load_cell is the only supported sensor so far
+            output.push({ name, type, value: (status as Partial<LoadCellStatus>).force_g ?? NaN, unit: 'g' })
         }
 
         return caseInsensitiveSort(output, 'type', 'unit', 'name')
     },
 
-    getAvailableHeaters: (state) => {
-        return state.heaters?.available_heaters ?? []
-    },
-
-    getAvailableSensors: (state) => {
-        return state.heaters?.available_sensors ?? []
-    },
-
-    getAvailableMonitors: (state) => {
-        return state.heaters?.available_monitors ?? []
-    },
-
-    getFilamentSensors: (state) => {
-        const sensorObjectNames = ['filament_switch_sensor', 'filament_motion_sensor', 'hall_filament_width_sensor']
+    filamentSensors: (state): PrinterStateFilamentSensors[] => {
         const sensors: PrinterStateFilamentSensors[] = []
 
-        for (const [key, value] of Object.entries(state)) {
-            const nameSplit = key.split(' ')
+        for (const { type, name, status } of findObjects(state, FILAMENT_SENSOR_OBJECTS)) {
+            const value = status as Partial<FilamentSensorStatus & HallFilamentWidthSensorStatus>
 
-            if (sensorObjectNames.includes(nameSplit[0])) {
-                sensors.push({
-                    type: nameSplit[0],
-                    name: nameSplit[1] ?? nameSplit[0],
-                    enabled: value.enabled,
-                    filament_detected: value.filament_detected,
-                    filament_diameter: value.Diameter,
-                })
-            }
+            sensors.push({
+                type,
+                name,
+                enabled: value.enabled ?? false,
+                filament_detected: value.filament_detected ?? false,
+                filament_diameter: value.Diameter,
+            })
         }
 
         return caseInsensitiveSort(sensors, 'name')
     },
 
-    getMcus: (state, getters): PrinterStateMcu[] => {
-        const mcus: PrinterStateMcu[] = []
+    mcus: (state, getters): PrinterStateMcu[] => {
+        return findObjects(state, ['mcu']).map(({ key, status }) => {
+            const mcu = status as McuStatus
+            const stats = mcu.last_stats ?? {}
+            let version = (mcu.mcu_version ?? 'unknown').split('-').slice(0, 4).join('-')
+            if (mcu.app && mcu.app !== 'Klipper') version = `${mcu.app} ${version}`
 
-        Object.keys(state).forEach((key) => {
-            if (key === 'mcu' || key.startsWith('mcu ')) {
-                const mcu = state[key]
-                let versionOutput = (mcu.mcu_version ?? 'unknown').split('-').slice(0, 4).join('-')
+            let load = 0
+            if (stats.mcu_task_avg && stats.mcu_task_stddev) {
+                load = stats.mcu_task_avg + (3 * stats.mcu_task_stddev) / MCU_TASK_TIME
+            }
 
-                if ('app' in mcu && mcu.app !== 'Klipper') versionOutput = mcu.app + ' ' + versionOutput
+            let loadProgressColor = 'primary'
+            if (load > MCU_LOAD_ERROR) loadProgressColor = 'error'
+            else if (load > MCU_LOAD_WARNING) loadProgressColor = 'warning'
 
-                let load = 0
-                if (mcu.last_stats?.mcu_task_avg && mcu.last_stats?.mcu_task_stddev) {
-                    load = mcu.last_stats.mcu_task_avg + (3 * mcu.last_stats?.mcu_task_stddev) / 0.0025
+            return {
+                name: key,
+                mcu_constants: mcu.mcu_constants ?? {},
+                last_stats: stats,
+                version,
+                chip: mcu.mcu_constants?.MCU?.toString() ?? null,
+                freq: stats.freq ?? null,
+                freqFormat: formatFrequency(stats.freq ?? 0),
+                awake: ((stats.mcu_awake ?? 0) / MCU_AWAKE_PERIOD).toFixed(2),
+                load: load.toFixed(2),
+                loadPercent: load < 1 ? Math.round(load * 100) : 100,
+                loadProgressColor,
+                tempSensor: getters.getMcuTempSensor(key),
+            }
+        })
+    },
+
+    /** Config settings of all sections with one of the given types, keyed by the (lowercase) section name */
+    getConfigSettingsByType:
+        (state) =>
+        (types: string[]): Record<string, PrinterObject> => {
+            const settings = (state.configfile?.settings ?? {}) as Record<string, PrinterObject | undefined>
+
+            return Object.fromEntries(
+                Object.entries(settings).flatMap(([key, value]) =>
+                    value && types.includes(key.split(' ')[0]) ? [[key, value]] : []
+                )
+            )
+        },
+
+    hostTempSensor: (state, getters): PrinterStateTempSensorReading | null => {
+        const sensors: Record<string, Partial<TemperatureSensorSettings>> = getters.getConfigSettingsByType(
+            TEMP_SENSOR_OBJECTS
+        )
+        let output: PrinterStateTempSensorReading | null = null
+
+        Object.entries(sensors).forEach(([key, settings]) => {
+            if (!HOST_TEMP_SENSOR_TYPES.includes(settings.sensor_type ?? '')) return
+
+            const stateKey = findStateKey(state, key)
+            if (stateKey === null) return
+
+            // the last configured sensor wins
+            output = formatTempSensorReading(state[stateKey]) ?? output
+        })
+
+        return output
+    },
+
+    mcuTempSensors: (state, getters): McuTempSensorEntry[] => {
+        const sensors: Record<string, Partial<TemperatureSensorSettings>> = getters.getConfigSettingsByType(
+            TEMP_SENSOR_OBJECTS
+        )
+
+        return Object.entries(sensors)
+            .filter(([, settings]) => settings.sensor_type === MCU_TEMP_SENSOR_TYPE)
+            .filter(([, settings]) => typeof settings.sensor_mcu === 'string')
+            .map(([key, settings]) => {
+                const stateKey = findStateKey(state, key)
+
+                return {
+                    key: stateKey ?? '',
+                    settings,
+                    object: (stateKey !== null ? state[stateKey] : null) ?? {},
                 }
+            })
+    },
 
-                let loadProgressColor = 'primary'
-                if (load > 0.95) loadProgressColor = 'error'
-                else if (load > 0.8) loadProgressColor = 'warning'
+    getMcuTempSensor:
+        (state, getters) =>
+        (mcuName: string): PrinterStateTempSensorReading | null => {
+            const sensors: McuTempSensorEntry[] = getters.mcuTempSensors
+            let output: PrinterStateTempSensorReading | null = null
 
-                mcus.push({
-                    name: key,
-                    mcu_constants: mcu.mcu_constants,
-                    last_stats: mcu.last_stats,
-                    version: versionOutput,
-                    chip: mcu.mcu_constants?.MCU ?? null,
-                    freq: mcu.last_stats?.freq ?? null,
-                    freqFormat: formatFrequency(mcu.last_stats?.freq ?? 0),
-                    awake: ((mcu.last_stats?.mcu_awake ?? 0) / 5).toFixed(2),
-                    load: load.toFixed(2),
-                    loadPercent: load < 1 ? Math.round(load * 100) : 100,
-                    loadProgressColor: loadProgressColor,
-                    tempSensor: getters.getMcuTempSensor(key),
+            sensors
+                .filter((sensor) => mcuName.endsWith(sensor.settings.sensor_mcu ?? ''))
+                .forEach((sensor) => {
+                    // the last configured sensor wins
+                    output = formatTempSensorReading(sensor.object) ?? output
                 })
-            }
-        })
 
-        return mcus
-    },
+            return output
+        },
 
-    getPrinterObject: (state) => (objectName: string) => {
-        if (objectName in state) return state[objectName]
+    extruders: (state): PrinterStateExtruder[] => {
+        const settings = (state.configfile?.settings ?? {}) as Record<string, ExtruderSettings | undefined>
 
-        return null
-    },
-
-    getPrinterConfigObjects: (state) => (objectNames: string[]) => {
-        const settings = state.configfile?.settings
-        if (!settings) return {}
-
-        const output: Record<string, unknown> = {}
-        Object.keys(settings).forEach((key) => {
-            const keySplits = key.split(' ')
-
-            if (objectNames.includes(keySplits[0])) {
-                output[key] = settings[key]
-            }
-        })
-
-        return output
-    },
-
-    getHostTempSensor: (state, getters) => {
-        const sensorTypes = ['rpi_temperature', 'temperature_host']
-        const checkObjects = ['temperature_sensor', 'temperature_fan']
-        let output: null | { temperature: number; measured_min_temp: number; measured_max_temp: number } = null
-
-        const objects = getters.getPrinterConfigObjects(checkObjects)
-        Object.keys(objects).forEach((key) => {
-            const settings = objects[key] as PrinterConfigMcuTempSensor
-            const caseKey: string =
-                Object.keys(state).find((state_key: string) => state_key.toLowerCase() === key.toLowerCase()) || ''
-            if (
-                typeof settings.sensor_type === 'string' &&
-                sensorTypes.includes(settings.sensor_type) &&
-                caseKey in state
-            ) {
-                const value = state[caseKey]
-
-                output = {
-                    temperature: value.temperature?.toFixed(0),
-                    measured_min_temp: value.measured_min_temp?.toFixed(1),
-                    measured_max_temp: value.measured_max_temp?.toFixed(1),
+        return Object.entries(settings)
+            .flatMap(([key, extruder]) => (extruder && EXTRUDER_SETTINGS.test(key) ? [{ key, extruder }] : []))
+            .sort((a, b) => (a.key < b.key ? -1 : 1))
+            .map(({ key, extruder }) => {
+                return {
+                    key,
+                    name: `Extruder ${key === 'extruder' ? '0' : key.replace('extruder', '')}`,
+                    filamentDiameter: extruder.filament_diameter,
+                    nozzleDiameter: extruder.nozzle_diameter,
+                    minExtrudeTemp: extruder.min_extrude_temp,
+                    maxExtrudeOnlyDistance: extruder.max_extrude_only_distance,
                 }
-            }
-        })
-
-        return output
+            })
     },
 
-    getMcuTempSensors: (state, getters) => {
-        const checkObjects = ['temperature_sensor', 'temperature_fan']
-        const output: McuTempSensorEntry[] = []
-
-        const objects = getters.getPrinterConfigObjects(checkObjects)
-        Object.keys(objects).forEach((key) => {
-            const value: PrinterConfigMcuTempSensor = objects[key]
-            const caseKey: string =
-                Object.keys(state).find((state_key: string) => state_key.toLowerCase() === key.toLowerCase()) || ''
-
-            if (value.sensor_type === 'temperature_mcu' && typeof value.sensor_mcu === 'string') {
-                output.push({
-                    key: caseKey,
-                    settings: value,
-                    object: (caseKey in state ? state[caseKey] : {}) as PrinterTempSensorObject,
-                })
-            }
-        })
-
-        return output
-    },
-
-    getMcuTempSensor: (state, getters) => (mcuName: string) => {
-        let output: {
-            temperature: string
-            measured_min_temp: string | null
-            measured_max_temp: string | null
-        } | null = null
-
-        const sensors = getters.getMcuTempSensors
-        sensors.forEach((sensor: McuTempSensorEntry) => {
-            if (
-                typeof sensor.settings.sensor_mcu === 'string' &&
-                mcuName.endsWith(sensor.settings.sensor_mcu) &&
-                typeof sensor.object.temperature === 'number'
-            ) {
-                output = {
-                    temperature: sensor.object.temperature.toFixed(0),
-                    measured_min_temp: sensor.object.measured_min_temp?.toFixed(1) ?? null,
-                    measured_max_temp: sensor.object.measured_max_temp?.toFixed(1) ?? null,
-                }
-            }
-        })
-
-        return output
-    },
-
-    getExtruders: (state) => {
-        const extruders: PrinterStateExtruder[] = []
-        if (state.configfile?.settings) {
-            Object.keys(state.configfile?.settings)
-                .filter((key) => key.match(/^(extruder)\d?$/g))
-                .sort()
-                .forEach((key: string) => {
-                    const extruder = state.configfile?.settings[key]
-                    extruders.push({
-                        key: key,
-                        name: `Extruder ${key == 'extruder' ? '0' : key.replace('extruder', '')}`,
-                        filamentDiameter: extruder.filament_diameter,
-                        nozzleDiameter: extruder.nozzle_diameter,
-                        minExtrudeTemp: extruder.min_extrude_temp,
-                        maxExtrudeOnlyDistance: extruder.max_extrude_only_distance,
-                    })
-                })
-        }
-        return extruders
-    },
-
-    getExtruderSteppers: (state) => {
-        const extruderSteppers: PrinterStateExtruderStepper[] = []
-        if (state.configfile?.settings) {
-            Object.keys(state.configfile?.settings)
-                .filter((key) => key.match(/^extruder_stepper/g))
-                .sort()
-                .forEach((key: string) => {
-                    const extruderStepper = state.configfile?.settings[key]
-                    extruderSteppers.push({
-                        key: key,
-                        name: key.replace('extruder_stepper ', ''),
-                        extruder: extruderStepper.extruder,
-                    })
-                })
-        }
-        return extruderSteppers
-    },
-
-    getExtrudePossible: (state) => {
-        const extruderName = state.toolhead?.extruder ?? 'extruder'
+    isExtrudePossible: (state): boolean => {
+        const extruderName: '' | ExtruderKey = state.toolhead?.extruder ?? 'extruder'
+        if (extruderName === '') return false
 
         return state[extruderName]?.can_extrude ?? false
     },
 
-    getBedMeshProfileName: (state) => {
-        if ('bed_mesh' in state && 'profile_name' in state.bed_mesh) return state.bed_mesh.profile_name
+    maxTemp: (state): number => {
+        const sensors: string[] = state.heaters?.available_sensors ?? []
+        const maxTemps = sensors
+            .map((name) => {
+                const maxTemp = state.configfile?.settings?.[name]?.max_temp
 
-        return ''
+                return typeof maxTemp === 'number' ? Math.round(maxTemp) : 0
+            })
+            .filter((maxTemp) => maxTemp < MAX_TEMP_LIMIT)
+        const maxTemp = Math.max(0, ...maxTemps)
+
+        return maxTemp > 0 ? maxTemp + MAX_TEMP_MARGIN : DEFAULT_MAX_TEMP
     },
 
-    getMaxTemp: (state) => {
-        let maxtemp = 0
+    hasPrinterConfig: (state): boolean => Object.keys(state.configfile?.config ?? {}).length > 0,
 
-        state.heaters?.available_sensors?.forEach((sensorName: string) => {
-            const settings = state.configfile?.settings[sensorName]
-            if (
-                settings &&
-                'max_temp' in settings &&
-                Math.round(settings.max_temp) > maxtemp &&
-                Math.round(settings.max_temp) < 10000
-            )
-                maxtemp = Math.round(settings.max_temp)
-        })
+    hasConfigSection:
+        (state) =>
+        (name: string): boolean => {
+            const lowerName = name.toLowerCase()
 
-        return maxtemp > 0 ? maxtemp + 10 : 300
-    },
+            return Object.keys(state.configfile?.config ?? {}).some((section) => section.toLowerCase() === lowerName)
+        },
 
-    existPrinterConfig: (state) => {
-        if (state.configfile?.config) return Object.keys(state.configfile.config).length > 0
-
-        return false
-    },
-
-    checkConfig: (state) => (configName: string) => {
-        if (!state.configfile.config) return false
-
-        const configObjects = Object.keys(state.configfile.config)
-        return configObjects.findIndex((module) => module.toLowerCase() === configName.toLowerCase()) !== -1
-    },
-
-    checkNecessaryConfig: (state, getters) => {
-        const missingModules: string[] = []
-
-        checkKlipperConfigModules.forEach((module: string) => {
-            if (!getters.checkConfig(module)) missingModules.push(module)
-        })
-
-        if (!getters.checkConfig('display') && !getters.checkConfig('display_status'))
-            missingModules.push('display_status')
-
-        return missingModules
-    },
-
-    getEstimatedTimeFile: (state, getters) => {
-        if (
-            'print_stats' in state &&
-            'print_duration' in state.print_stats &&
-            state.print_stats.print_duration > 0 &&
-            getters.getPrintPercent > 0
-        ) {
-            return (
-                state.print_stats.print_duration / getters.getPrintPercent -
-                state.print_stats.print_duration
-            ).toFixed(0)
+    missingConfigSections: (state, getters): string[] => {
+        const missing = checkKlipperConfigModules.filter((section) => !getters.hasConfigSection(section))
+        if (!getters.hasConfigSection('display') && !getters.hasConfigSection('display_status')) {
+            missing.push('display_status')
         }
 
-        return 0
+        return missing
     },
 
-    getEstimatedTimeFilament: (state) => {
-        if (
-            'print_stats' in state &&
-            'print_duration' in state.print_stats &&
-            'filament_used' in state.print_stats &&
-            'current_file' in state &&
-            'filament_total' in state.current_file &&
-            state.print_stats.print_duration > 0 &&
-            state.current_file.filament_total > 0 &&
-            state.current_file.filament_total > state.print_stats.filament_used
-        ) {
-            return (
-                state.print_stats.print_duration /
-                    (state.print_stats.filament_used / state.current_file.filament_total) -
-                state.print_stats.print_duration
-            ).toFixed(0)
-        }
+    /** Remaining print time in seconds, based on the print progress (0 if unknown) */
+    estimatedTimeFile: (state, getters): number => {
+        const printDuration: number = state.print_stats?.print_duration ?? 0
+        const percent: number = getters.printPercent
+        if (printDuration <= 0 || percent <= 0) return 0
 
-        return 0
+        return Math.round(printDuration / percent - printDuration)
     },
 
-    getEstimatedTimeSlicer: (state) => {
-        if (
-            'print_stats' in state &&
-            'print_duration' in state.print_stats &&
-            'current_file' in state &&
-            'estimated_time' in state.current_file &&
-            state.print_stats.print_duration > 0 &&
-            state.current_file.estimated_time > 0
-        ) {
-            return (state.current_file.estimated_time - state.print_stats.print_duration).toFixed(0)
-        }
+    /** Remaining print time in seconds, based on the used filament (0 if unknown) */
+    estimatedTimeFilament: (state): number => {
+        const printDuration: number = state.print_stats?.print_duration ?? 0
+        const filamentUsed: number = state.print_stats?.filament_used ?? 0
+        const filamentTotal = state.current_file?.filament_total ?? 0
+        if (printDuration <= 0 || filamentUsed <= 0 || filamentTotal <= filamentUsed) return 0
 
-        return 0
+        return Math.round(printDuration / (filamentUsed / filamentTotal) - printDuration)
     },
 
-    getEstimatedTimeAvg: (state, getters, rootState) => {
-        let time = 0
-        let timeCount = 0
-        const boolFileCalc = rootState.gui?.general?.calcEstimateTime?.includes('file') ?? false
-        const boolFilamentCalc = rootState.gui?.general?.calcEstimateTime?.includes('filament') ?? false
+    /** Remaining print time in seconds, based on the slicer estimation (0 if unknown) */
+    estimatedTimeSlicer: (state): number => {
+        const printDuration: number = state.print_stats?.print_duration ?? 0
+        const estimatedTime = state.current_file?.estimated_time ?? 0
+        if (printDuration <= 0 || estimatedTime <= 0) return 0
 
-        if (boolFileCalc && getters.getEstimatedTimeFile > 0) {
-            time += parseInt(getters.getEstimatedTimeFile)
-            timeCount++
-        }
-
-        if (boolFilamentCalc && getters.getEstimatedTimeFilament > 0) {
-            time += parseInt(getters.getEstimatedTimeFilament)
-            timeCount++
-        }
-
-        if (time && timeCount) return time / timeCount
-
-        return 0
+        return Math.round(estimatedTime - printDuration)
     },
 
-    getEstimatedTimeETA: (state, getters, rootState) => {
-        let time = 0
-        let timeCount = 0
-        const boolFileCalc = rootState.gui?.general?.calcEtaTime?.includes('file') ?? false
-        const boolFilamentCalc = rootState.gui?.general?.calcEtaTime?.includes('filament') ?? false
-        const boolSlicerCalc = rootState.gui?.general?.calcEtaTime?.includes('slicer') ?? false
+    /** Average remaining print time in seconds, of the methods selected in the GUI settings (0 if unknown) */
+    estimatedTimeAvg: (_state, getters, rootState): number => {
+        const selected = (rootState.gui?.general?.calcEstimateTime ?? []).filter((type: string) =>
+            ['file', 'filament'].includes(type)
+        )
 
-        if (boolFileCalc && getters.getEstimatedTimeFile > 0) {
-            time += parseInt(getters.getEstimatedTimeFile)
-            timeCount++
-        }
-
-        if (boolFilamentCalc && getters.getEstimatedTimeFilament > 0) {
-            time += parseInt(getters.getEstimatedTimeFilament)
-            timeCount++
-        }
-
-        if (boolSlicerCalc && getters.getEstimatedTimeSlicer > 0) {
-            time += parseInt(getters.getEstimatedTimeSlicer)
-            timeCount++
-        }
-
-        if (time && timeCount) return Math.round(Date.now() + (time / timeCount) * 1000)
-
-        return 0
+        return averageTimes({ file: getters.estimatedTimeFile, filament: getters.estimatedTimeFilament }, selected)
     },
 
-    getEstimatedTimeETAFormat: (state, getters, rootState, rootGetters) => {
-        const hours12Format = rootGetters['gui/getHours12Format'] ?? false
-        const eta = getters['getEstimatedTimeETA']
-
-        const now = new Date()
-        const etaDate = new Date(eta)
-        if (etaDate <= now) return '--'
-
-        const hours = etaDate.getHours()
-        const minutes = etaDate.getMinutes()
-
-        let displayHour = hours
-        let amPm = ''
-
-        if (hours12Format) {
-            amPm = hours >= 12 ? ' PM' : ' AM'
-            displayHour = hours % 12 || 12
+    /** Estimated end of the print as a timestamp in ms, of the methods selected in the GUI settings (0 if unknown) */
+    estimatedTimeEta: (_state, getters, rootState): number => {
+        const times = {
+            file: getters.estimatedTimeFile,
+            filament: getters.estimatedTimeFilament,
+            slicer: getters.estimatedTimeSlicer,
         }
+        const remaining = averageTimes(times, rootState.gui?.general?.calcEtaTime ?? [])
+        if (remaining === 0) return 0
 
-        const output = `${String(displayHour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}${amPm}`
-
-        const MS_PER_DAY = 86_400_000
-        now.setHours(0, 0, 0, 0)
-        etaDate.setHours(0, 0, 0, 0)
-        const dayDiff = Math.round((etaDate.getTime() - now.getTime()) / MS_PER_DAY)
-
-        if (dayDiff > 0) return `${output} +${dayDiff}`
-
-        return output
+        return Math.round(Date.now() + remaining * 1000)
     },
 
-    getKinematics: (state) => {
-        if (!state.configfile?.settings?.printer) return false
-
-        return state.configfile?.settings?.printer.kinematics ?? 'none'
+    estimatedTimeEtaFormatted: (_state, getters, _rootState, rootGetters): string => {
+        return formatEta(getters.estimatedTimeEta, rootGetters['gui/getHours12Format'] ?? false)
     },
 
-    existsQGL: (state) => {
-        if (!state.configfile?.settings) return false
+    kinematics: (state): string | null => {
+        const printer = state.configfile?.settings?.printer
+        if (!printer) return null
 
-        return 'quad_gantry_level' in state.configfile.settings
+        return printer.kinematics ?? 'none'
     },
 
-    existsZtilt: (state) => {
-        // check for new Klipper gcode.commands for Z_TILT_ADJUST command
+    hasQuadGantryLevel: (state): boolean => 'quad_gantry_level' in (state.configfile?.settings ?? {}),
+
+    hasZTilt: (state): boolean => {
         const commands = state.gcode?.commands ?? null
-        if (commands) {
-            return 'Z_TILT_ADJUST' in commands
-        }
+        if (commands) return 'Z_TILT_ADJUST' in commands
 
-        // fallback for older Klipper versions
-        const settings = state.configfile?.settings ?? null
-        if (settings) {
-            return 'z_tilt' in settings
-        }
-
-        return false
+        return 'z_tilt' in (state.configfile?.settings ?? {})
     },
 
-    existsBedTilt: (state) => {
-        if (!state.configfile?.settings) return false
+    hasBedTilt: (state): boolean => 'bed_tilt' in (state.configfile?.settings ?? {}),
 
-        return 'bed_tilt' in state.configfile.settings
-    },
+    hasBedScrews: (state): boolean => 'bed_screws' in (state.configfile?.settings ?? {}),
 
-    existsBedScrews: (state) => {
-        if (!state.configfile?.settings) return false
+    hasDeltaCalibrate: (state): boolean => 'delta_calibrate' in (state.configfile?.settings ?? {}),
 
-        return 'bed_screws' in state.configfile.settings
-    },
+    hasScrewsTiltAdjust: (state): boolean => 'screws_tilt_adjust' in (state.configfile?.settings ?? {}),
 
-    existsDeltaCalibrate: (state) => {
-        if (!state.configfile?.settings) return false
-
-        return 'delta_calibrate' in state.configfile.settings
-    },
-
-    existsScrewsTilt: (state) => {
-        if (!state.configfile?.settings) return false
-
-        return 'screws_tilt_adjust' in state.configfile.settings
-    },
-
-    existsFirmwareRetraction: (state) => {
-        if (!state.configfile?.settings) return false
-
-        return 'firmware_retraction' in state.configfile.settings
-    },
+    hasFirmwareRetraction: (state): boolean => 'firmware_retraction' in (state.configfile?.settings ?? {}),
 }

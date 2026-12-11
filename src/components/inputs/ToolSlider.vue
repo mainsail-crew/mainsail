@@ -234,8 +234,7 @@ export default class ToolSlider extends Mixins(BaseMixin) {
         const val = (Math.max(1, this.value) * this.attributeScale).toFixed(0)
         const gcode = `${this.command} ${this.attributeName}${val}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
 
         this.startLockTimer()
     }

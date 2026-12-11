@@ -14,7 +14,7 @@
                             tile
                             color="primary"
                             :ripple="true"
-                            :loading="loadings.includes('loadingBtnSyncUpdateManager')"
+                            :loading="isRefreshing"
                             :disabled="['printing', 'paused'].includes(printer_state)"
                             v-bind="attrs"
                             @click="btnSync"
@@ -27,16 +27,12 @@
             </template>
             <v-card-text class="px-0 py-0 update-manager-list">
                 <template v-if="checkInitState">
-                    <template v-for="(module, index) in modules">
-                        <v-divider v-if="index" :key="'divider_' + module.name" class="my-0" />
-                        <update-panel-entry 
-                            :key="module.name" 
-                            :repo="module.data" 
-                            :updates-checked="updatesChecked" 
-                        />
+                    <template v-for="(software, index) in sortedSoftware">
+                        <v-divider v-if="index" :key="'divider_' + software.name" class="my-0" />
+                        <update-panel-entry :key="software.name" :repo="software" :updates-checked="updatesChecked" />
                     </template>
-                    <template v-if="existsSystemModul">
-                        <v-divider v-if="modules.length" class="my-0" />
+                    <template v-if="hasSystemUpdater">
+                        <v-divider v-if="sortedSoftware.length" class="my-0" />
                         <update-panel-entry-system />
                     </template>
                 </template>
@@ -61,7 +57,7 @@ import Panel from '@/components/ui/Panel.vue'
 import UpdatePanelEntry from '@/components/panels/Machine/UpdatePanel/Entry.vue'
 import UpdatePanelEntrySystem from '@/components/panels/Machine/UpdatePanel/EntrySystem.vue'
 import { mdiRefresh, mdiInformation, mdiCloseThick, mdiUpdate } from '@mdi/js'
-import { ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
+import type { ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
 
 @Component({
     components: { Panel, UpdatePanelEntry, UpdatePanelEntrySystem },
@@ -72,53 +68,39 @@ export default class UpdatePanel extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
     mdiUpdate = mdiUpdate
 
+    isRefreshing = false
     updatesChecked = false
-    checkRequested = false
 
     get enableUpdateManager() {
         return this.$store.state.server.components.includes('update_manager')
     }
 
-    get modules() {
-        return this.$store.getters['server/updateManager/getUpdateManagerList'] ?? []
+    get sortedSoftware(): ServerUpdateManagerStateSoftware[] {
+        return this.$store.getters['server/updateManager/sortedSoftware']
     }
 
-    get existsSystemModul() {
-        return 'system' in this.$store.state.server.updateManager
+    get hasSystemUpdater(): boolean {
+        return this.$store.getters['server/updateManager/hasSystemUpdater']
     }
 
-    get systemPackagesCount() {
-        return this.$store.state.server.updateManager?.system?.package_count ?? 0
+    /** Moonraker reports `?` as remote version as long as the remote version is unknown */
+    get checkInitState(): boolean {
+        return this.sortedSoftware.some((software) => software.remote_version !== '?')
     }
 
-    get checkInitState() {
-        const initModules = this.modules.filter(
-            (module: ServerUpdateManagerStateGuiList) => module.data.remote_version !== '?'
-        )
-        return initModules.length > 0
-    }
-
-    get isLoading() {
-        return this.loadings.includes('loadingBtnSyncUpdateManager')
-    }
-
-    // Следим за состоянием загрузки
-    updated() {
-        if (this.checkRequested && !this.isLoading) {
-            // Загрузка завершилась - устанавливаем флаг
-            this.updatesChecked = true
-            this.checkRequested = false
-        }
-    }
-
-    btnSync() {
-        this.checkRequested = true
+    async btnSync() {
+        this.isRefreshing = true
         this.updatesChecked = false
-        this.$socket.emit(
-            'machine.update.status',
-            { refresh: true },
-            { action: 'server/updateManager/onUpdateStatus', loading: 'loadingBtnSyncUpdateManager' }
-        )
+
+        try {
+            await this.$store.dispatch('server/updateManager/refresh')
+            this.updatesChecked = true
+        } catch (e) {
+            window.console.error('[UpdatePanel] Failed to refresh the update status', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.isRefreshing = false
+        }
     }
 }
 </script>

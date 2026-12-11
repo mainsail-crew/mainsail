@@ -2,63 +2,65 @@ import Vue from 'vue'
 import { getDefaultState } from './index'
 import { MutationTree } from 'vuex'
 import { PrinterState } from '@/store/printer/types'
+import type { PrinterEndstopsStatus, PrinterInfo, PrinterObjectsStatus } from '@/types/moonraker/PrinterRPC'
+import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
+import { isPlainObject } from '@/store/printer/helpers'
 
 export const mutations: MutationTree<PrinterState> = {
-    reset(state) {
+    reset(state): void {
         const defaultState = getDefaultState()
 
-        for (const key of Object.keys(state)) {
-            if (!(key in defaultState) && key !== 'tempHistory') {
-                delete state[key]
-            }
-        }
+        // the printer objects are dynamic, so all keys except the default state and the sub modules are removed
+        Object.keys(state)
+            .filter((key) => !(key in defaultState) && key !== 'tempHistory')
+            .forEach((key) => Vue.delete(state, key))
 
-        for (const [key, value] of Object.entries(defaultState)) {
-            Vue.set(state, key, value)
-        }
+        Object.assign(state, defaultState)
     },
 
-    setData(state, payload) {
-        Object.keys(payload).forEach((key) => {
-            const value = payload[key]
+    setInfo(state, info: PrinterInfo): void {
+        Vue.set(state, 'app_name', info.app ?? null)
+        Vue.set(state, 'hostname', info.hostname)
+        Vue.set(state, 'software_version', info.software_version)
+        Vue.set(state, 'cpu_info', info.cpu_info)
+    },
 
-            if (typeof value !== 'object' || value === null || !(key in state)) {
+    /**
+     * Merges the (changed) attributes of printer objects into the state.
+     * The attributes are set one by one instead of replacing the whole object, because status updates arrive
+     * several times per second and only the watchers of the changed attributes should be triggered.
+     */
+    setStatus(state, status: PrinterObjectsStatus): void {
+        Object.entries(status).forEach(([key, value]) => {
+            const current = state[key]
+            if (!isPlainObject(value)) {
                 Vue.set(state, key, value)
                 return
             }
 
-            if (typeof value === 'object') {
-                Object.keys(value).forEach((subkey) => {
-                    Vue.set(state[key], subkey, value[subkey])
-                })
+            // copy new objects, so later updates don't modify the payload
+            if (!isPlainObject(current)) {
+                Vue.set(state, key, { ...value })
+                return
             }
+
+            Object.entries(value).forEach(([attribute, attributeValue]) => {
+                Vue.set(current, attribute, attributeValue)
+            })
         })
     },
 
-    setBedMeshProfiles(state, payload) {
-        if ('bed_mesh' in state) {
-            Vue.set(state.bed_mesh, 'profiles', payload)
-        }
+    setCurrentFile(state, file: GcodeMetadata): void {
+        Vue.set(state, 'current_file', { ...file })
     },
 
-    clearCurrentFile(state) {
-        Vue.set(state, 'current_file', {})
+    setEndstops(state, endstops: PrinterEndstopsStatus): void {
+        Vue.set(state, 'endstops', endstops)
     },
 
-    setEndstopStatus(state, payload) {
-        delete payload.requestParams
+    clearScrewsTiltAdjust(state): void {
+        if (!state.screws_tilt_adjust) return
 
-        Vue.set(state, 'endstops', payload)
-    },
-
-    removeBedMeshProfile(state, payload) {
-        if ('bed_mesh ' + payload.name in state.configfile.config) {
-            Object.assign(state.configfile.config['bed_mesh ' + payload.name], { deleted: true })
-        }
-    },
-
-    clearScrewsTiltAdjust(state) {
-        Vue.set(state.screws_tilt_adjust, 'error', false)
-        Vue.set(state.screws_tilt_adjust, 'results', {})
+        Vue.set(state, 'screws_tilt_adjust', { ...state.screws_tilt_adjust, error: false, results: {} })
     },
 }

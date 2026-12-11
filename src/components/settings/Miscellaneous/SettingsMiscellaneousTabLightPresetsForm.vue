@@ -90,10 +90,12 @@
         <v-card-actions>
             <v-spacer />
             <v-btn text @click="close">{{ $t('Buttons.Cancel') }}</v-btn>
-            <v-btn v-if="presetId !== null" text color="primary" @click="updatePreset">
+            <v-btn v-if="presetId !== null" text color="primary" :loading="loading" @click="updatePreset">
                 {{ $t('Settings.Update') }}
             </v-btn>
-            <v-btn v-else text color="primary" @click="storePreset">{{ $t('Settings.Store') }}</v-btn>
+            <v-btn v-else text color="primary" :loading="loading" @click="storePreset">
+                {{ $t('Settings.Store') }}
+            </v-btn>
         </v-card-actions>
     </div>
 </template>
@@ -108,6 +110,7 @@ import { ColorPickerProps } from '@jaames/iro/dist/ColorPicker'
 import iro from '@jaames/iro'
 import { Debounce } from 'vue-debounce-decorator'
 import { IroColor } from '@irojs/iro-core'
+import type { LedSettings } from '@/types/klipper/settings'
 
 interface ColorData {
     red: number | null
@@ -126,6 +129,7 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
     green: number | null = null
     blue: number | null = null
     white: number | null = null
+    loading = false
 
     rules = {
         required: (value: string) => value !== '' || 'required',
@@ -144,11 +148,13 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
         return this.$t('Settings.MiscellaneousTab.CreatePreset')
     }
 
-    get settings() {
-        if (!this.type || !this.name) return null
+    get settings(): Partial<LedSettings> {
+        if (!this.type || !this.name) return {}
 
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return this.$store.state.printer?.configfile?.settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get colorOrder() {
@@ -377,53 +383,64 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
         this.green = this.preset?.green ?? null
         this.blue = this.preset?.blue ?? null
         this.white = this.preset?.white ?? null
+        this.loading = false
     }
 
     close() {
         this.$emit('close')
     }
 
-    storePreset() {
-        this.$store.dispatch('gui/miscellaneous/storePreset', {
-            type: this.type,
-            name: this.name,
-            preset: {
-                name: this.presetname,
-                // parseInt & toString is just to force a integer
-                red: this.red !== null ? parseInt(this.red.toString(), 10) : 0,
-                green: this.green !== null ? parseInt(this.green.toString(), 10) : 0,
-                blue: this.blue !== null ? parseInt(this.blue.toString(), 10) : 0,
-                white: this.white !== null ? parseInt(this.white.toString(), 10) : 0,
-            },
-        })
+    async storePreset(): Promise<void> {
+        this.loading = true
+        const preset: GuiMiscellaneousStateEntryPreset = {
+            name: this.presetname,
+            // parseInt & toString is just to force a integer
+            red: this.red !== null ? parseInt(this.red.toString(), 10) : 0,
+            green: this.green !== null ? parseInt(this.green.toString(), 10) : 0,
+            blue: this.blue !== null ? parseInt(this.blue.toString(), 10) : 0,
+            white: this.white !== null ? parseInt(this.white.toString(), 10) : 0,
+        }
+
+        try {
+            await this.$store.dispatch('gui/miscellaneous/storePreset', {
+                type: this.type,
+                name: this.name,
+                preset,
+            })
+        } finally {
+            this.loading = false
+        }
 
         this.close()
     }
 
-    updatePreset() {
-        this.$store.dispatch('gui/miscellaneous/updatePreset', {
-            type: this.type,
-            name: this.name,
-            presetId: this.presetId,
-            preset: {
-                name: this.presetname,
-                // parseInt & toString is just to force a integer
-                red: this.red !== null ? parseInt(this.red.toString(), 10) : 0,
-                green: this.green !== null ? parseInt(this.green.toString(), 10) : 0,
-                blue: this.blue !== null ? parseInt(this.blue.toString(), 10) : 0,
-                white: this.white !== null ? parseInt(this.white.toString(), 10) : 0,
-            },
-        })
+    async updatePreset(): Promise<void> {
+        this.loading = true
+        const preset: GuiMiscellaneousStateEntryPreset = {
+            name: this.presetname,
+            // parseInt & toString is just to force a integer
+            red: this.red !== null ? parseInt(this.red.toString(), 10) : 0,
+            green: this.green !== null ? parseInt(this.green.toString(), 10) : 0,
+            blue: this.blue !== null ? parseInt(this.blue.toString(), 10) : 0,
+            white: this.white !== null ? parseInt(this.white.toString(), 10) : 0,
+        }
+
+        try {
+            await this.$store.dispatch('gui/miscellaneous/updatePreset', {
+                type: this.type,
+                name: this.name,
+                presetId: this.presetId,
+                preset,
+            })
+        } finally {
+            this.loading = false
+        }
 
         this.close()
     }
 
     existsPresetName(name: string) {
-        return (
-            this.presets.findIndex(
-                (preset: GuiMiscellaneousStateEntryPreset) => preset.name === name && preset.id !== this.presetId
-            ) >= 0
-        )
+        return this.presets.findIndex((preset) => preset.name === name && preset.id !== this.presetId) >= 0
     }
 }
 </script>

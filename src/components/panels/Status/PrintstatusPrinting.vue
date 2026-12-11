@@ -138,6 +138,7 @@ import BaseMixin from '@/components/mixins/base'
 import StatusPanelFilesJobqueue from '@/components/panels/Status/Jobqueue.vue'
 import StatusPanelFilesGcodes from '@/components/panels/Status/Gcodefiles.vue'
 import AfcMixin from '@/components/mixins/afc'
+import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
 
 @Component({
     components: {
@@ -148,12 +149,15 @@ import AfcMixin from '@/components/mixins/afc'
 export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, AfcMixin) {
     private maxFlow: number = 0
 
-    get current_file() {
+    get current_file(): Partial<GcodeMetadata> {
         return this.$store.state.printer.current_file ?? {}
     }
 
-    get live_velocity() {
-        return Math.abs(this.$store.state.printer.motion_report?.live_velocity?.toFixed(0)) ?? null
+    get live_velocity(): number | null {
+        const velocity = this.$store.state.printer.motion_report?.live_velocity
+        if (velocity === undefined) return null
+
+        return Math.abs(Math.round(velocity))
     }
 
     get live_extruder_velocity() {
@@ -190,31 +194,31 @@ export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, Af
     }
 
     get max_layers() {
-        return this.$store.getters['printer/getPrintMaxLayers'] ?? 0
+        return this.$store.getters['printer/printMaxLayers'] ?? 0
     }
 
     get current_layer() {
-        return this.$store.getters['printer/getPrintCurrentLayer'] ?? 0
+        return this.$store.getters['printer/printCurrentLayer'] ?? 0
     }
 
     get estimated_time_file() {
-        return this.$store.getters['printer/getEstimatedTimeFile']
+        return this.$store.getters['printer/estimatedTimeFile']
     }
 
     get estimated_time_filament() {
-        return this.$store.getters['printer/getEstimatedTimeFilament']
+        return this.$store.getters['printer/estimatedTimeFilament']
     }
 
     get estimated_time_slicer() {
-        return this.$store.getters['printer/getEstimatedTimeSlicer']
+        return this.$store.getters['printer/estimatedTimeSlicer']
     }
 
     get estimated_time_avg() {
-        return this.$store.getters['printer/getEstimatedTimeAvg']
+        return this.$store.getters['printer/estimatedTimeAvg']
     }
 
     get eta() {
-        return this.$store.getters['printer/getEstimatedTimeETAFormat']
+        return this.$store.getters['printer/estimatedTimeEtaFormatted']
     }
 
     get filament_diameter() {
@@ -234,7 +238,11 @@ export default class StatusPanelPrintstatusPrinting extends Mixins(BaseMixin, Af
     }
 
     get showToolchange() {
-        return this.afcExists && this.current_file.filament_change_count > 10 && this.afcCurrentToolchange !== undefined
+        return (
+            this.afcExists &&
+            (this.current_file.filament_change_count ?? 0) > 10 &&
+            this.afcCurrentToolchange !== undefined
+        )
     }
 
     get outputFilamentTitle() {

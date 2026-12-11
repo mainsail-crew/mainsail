@@ -7,6 +7,7 @@ import History from '../pages/History.vue'
 import Timelapse from '../pages/Timelapse.vue'
 import Machine from '../pages/Machine.vue'
 import { AsyncComponent, Component } from 'vue'
+import { ROUTE_PATHS } from './paths'
 
 import {
     mdiMonitorDashboard,
@@ -24,7 +25,7 @@ const routes: AppRoute[] = [
     {
         name: 'dashboard',
         title: 'Dashboard',
-        path: '/',
+        path: ROUTE_PATHS.dashboard,
         icon: mdiMonitorDashboard,
         component: Dashboard,
         alwaysShow: true,
@@ -34,7 +35,7 @@ const routes: AppRoute[] = [
     {
         name: 'farm',
         title: 'Printers',
-        path: '/allPrinters',
+        path: ROUTE_PATHS.farm,
         component: Farm,
         alwaysShow: false,
         showInNavi: false,
@@ -42,7 +43,7 @@ const routes: AppRoute[] = [
     {
         name: 'webcam',
         title: 'Webcam',
-        path: '/cam',
+        path: ROUTE_PATHS.webcam,
         icon: mdiWebcam,
         component: Webcam,
         alwaysShow: true,
@@ -53,7 +54,7 @@ const routes: AppRoute[] = [
     {
         name: 'console',
         title: 'Console',
-        path: '/console',
+        path: ROUTE_PATHS.console,
         icon: mdiConsoleLine,
         component: Console,
         alwaysShow: true,
@@ -64,7 +65,7 @@ const routes: AppRoute[] = [
     {
         name: 'heightmap',
         title: 'Heightmap',
-        path: '/heightmap',
+        path: ROUTE_PATHS.heightmap,
         icon: mdiGrid,
         component: () => import('../pages/Heightmap.vue'),
         alwaysShow: false,
@@ -75,7 +76,7 @@ const routes: AppRoute[] = [
     {
         name: 'gcodefiles',
         title: 'G-Code Files',
-        path: '/files',
+        path: ROUTE_PATHS.gcodefiles,
         icon: mdiFileDocumentMultipleOutline,
         component: Files,
         alwaysShow: true,
@@ -87,7 +88,7 @@ const routes: AppRoute[] = [
     {
         name: 'gcodeviewer',
         title: 'G-Code Viewer',
-        path: '/viewer',
+        path: ROUTE_PATHS.gcodeviewer,
         icon: mdiVideo3d,
         component: () => import('../pages/Viewer.vue'),
         alwaysShow: true,
@@ -98,7 +99,7 @@ const routes: AppRoute[] = [
     {
         name: 'history',
         title: 'History',
-        path: '/history',
+        path: ROUTE_PATHS.history,
         icon: mdiHistory,
         component: History,
         alwaysShow: true,
@@ -109,7 +110,7 @@ const routes: AppRoute[] = [
     {
         name: 'timelapse',
         title: 'Timelapse',
-        path: '/timelapse',
+        path: ROUTE_PATHS.timelapse,
         icon: mdiTimelapse,
         component: Timelapse,
         alwaysShow: true,
@@ -120,7 +121,7 @@ const routes: AppRoute[] = [
     {
         name: 'machine',
         title: 'Machine',
-        path: '/config',
+        path: ROUTE_PATHS.machine,
         icon: mdiWrench,
         component: Machine,
         alwaysShow: true,
@@ -128,12 +129,14 @@ const routes: AppRoute[] = [
         position: 90,
     },
     {
+        name: 'embed',
         title: null,
-        component: null,
-        alwaysShow: false,
+        path: ROUTE_PATHS.embed,
+        component: () => import('../pages/Embed.vue'),
+        alwaysShow: true,
         showInNavi: false,
-        path: '/settings/machine',
-        redirect: '/config',
+        fullscreen: true,
+        noPadding: true,
     },
 ]
 
@@ -142,8 +145,7 @@ export default routes
 export interface AppRoute {
     name?: string
     title: string | null
-    path: string
-    redirect?: string
+    path: (typeof ROUTE_PATHS)[keyof typeof ROUTE_PATHS]
     icon?: string
     component: Component | AsyncComponent | null
     alwaysShow: boolean
@@ -155,4 +157,5 @@ export interface AppRoute {
     children?: AppRoute[]
     position?: number
     fullscreen?: boolean
+    noPadding?: boolean
 }

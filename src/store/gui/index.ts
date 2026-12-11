@@ -27,6 +27,7 @@ import { heightmap } from '@/store/gui/heightmap'
 
 export const getDefaultState = (): GuiState => {
     return {
+        initVersion: null,
         general: {
             printername: '',
             language: 'en',
@@ -152,7 +153,7 @@ export const getDefaultState = (): GuiState => {
                 axis_minimum: null,
                 axis_maximum: null,
             },
-            showGCodePanel: false,
+            showGCode: false,
             cncMode: false,
         },
         navigation: {
@@ -200,7 +201,6 @@ export const getDefaultState = (): GuiState => {
                 showUnitIcons: true,
                 showTd1Color: true,
             },
-            blockFileUpload: false,
             configfiles: {
                 countPerPage: 10,
                 sortBy: 'filename',

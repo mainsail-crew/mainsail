@@ -16,7 +16,8 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { MmuMachineUnit } from '@/components/mixins/mmu'
+import MmuMixin from '@/components/mixins/mmu'
+import type { MmuMachineUnit } from '@/types/klipper/happyHare'
 import MmuUnitFooterClimate from '@/components/panels/Mmu/MmuUnitFooterClimate.vue'
 import {
     mmuIcon3MS,

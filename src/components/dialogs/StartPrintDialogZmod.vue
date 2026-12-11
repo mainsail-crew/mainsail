@@ -34,8 +34,7 @@ export default class StartPrintDialogZmod extends Mixins(BaseMixin) {
 
     save(name: string, value: boolean) {
         const script = `SAVE_VARIABLE VARIABLE=${name} VALUE=${value ? 1 : 0}`
-        this.$store.dispatch('server/addEvent', { message: script, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script })
+        this.$store.dispatch('printer/sendGcode', script)
     }
 }
 </script>

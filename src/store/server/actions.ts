@@ -1,307 +1,402 @@
 import Vue from 'vue'
+import { v4 as uuidv4 } from 'uuid'
 import router from '@/plugins/router'
 import { ActionTree } from 'vuex'
 import { ServerState, ServerStateEvent } from '@/store/server/types'
-import { camelize, formatConsoleMessage } from '@/plugins/helpers'
+import { camelize, capitalize, formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
-import { initableServerComponents } from '@/store/variables'
+import { initableServerComponents, maxEventHistory } from '@/store/variables'
+import i18n from '@/plugins/i18n'
+import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
+import type { ProcStatUpdateNotification } from '@/types/moonraker/MachineRPC'
+import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
+
+const LOG_PREFIX = '[Server]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
+const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
+
+const KLIPPY_POLLING_INTERVAL = 1000
+
+interface KlippyPolling {
+    /** Timer of the next check, null while a check is running */
+    timer: number | null
+}
+
+/** The running Klippy polling. A check that finishes after its polling was stopped or replaced is ignored */
+let klippyPolling: KlippyPolling | null = null
+
+interface RawGcodeEvent {
+    message: string
+    type: string
+    time?: number
+}
+type ConsoleEventPayload = string | { message: string; type?: string }
+
+function formatGcodeEvent(event: RawGcodeEvent): ServerStateEvent {
+    let type = event.type
+    if (type === 'response') {
+        if (event.message.startsWith('// action:')) type = 'action'
+        else if (event.message.startsWith('// debug:')) type = 'debug'
+    }
+
+    const formatted = formatConsoleMessage(event.message)
+    const formatMessage = event.type === 'command' ? `<a class="command text--blue">${formatted}</a>` : formatted
+
+    return {
+        id: uuidv4(),
+        date: event.time ? new Date(event.time * 1000) : new Date(),
+        message: event.message,
+        formatMessage,
+        type,
+    }
+}
 
 export const actions: ActionTree<ServerState, RootState> = {
-    reset({ commit, dispatch }) {
-        dispatch('stopKlippyConnectedInterval')
-        dispatch('stopKlippyStateInterval')
+    reset({ commit, dispatch }): void {
+        dispatch('stopKlippyPolling')
 
         commit('reset')
+        dispatch('announcements/reset')
+        dispatch('history/reset')
+        dispatch('jobQueue/reset')
         dispatch('power/reset')
+        dispatch('sensor/reset')
+        dispatch('spoolman/reset')
+        dispatch('timelapse/reset')
         dispatch('updateManager/reset')
     },
 
-    async init({ commit, dispatch, rootState }) {
-        window.console.debug('init Server')
+    async init({ state, dispatch }): Promise<void> {
+        logDebug('init')
 
-        // identify client
+        // The new Moonraker connection has no printer subscription from the previous one.
+        dispatch('stopKlippyPolling')
+        dispatch('printer/invalidateInit', null, { root: true })
+
         try {
-            const connection = await Vue.$socket.emitAndWait('server.connection.identify', {
-                client_name: 'mainsail',
-                version: rootState.packageVersion,
-                type: 'web',
-                url: 'https://github.com/mainsail-crew/mainsail',
-            })
-            commit('setConnectionId', connection.connection_id)
-        } catch (e: unknown) {
-            const message = e instanceof Error ? e.message : String(e)
-            if (message === 'Unauthorized') {
-                this.dispatch('socket/setConnectionFailed', message)
-            }
+            await dispatch('initIdentifyClient')
+            await dispatch('initServerData')
+            // GUI defaults may come from the theme directory loaded by files/init.
+            await dispatch('files/init', state.registered_directories, { root: true })
+            await dispatch('gui/init', null, { root: true })
 
-            window.console.error('Error while identifying client: ' + message)
+            await dispatch('initGcodeStore')
+            await dispatch('initServerComponents', state.components)
+            await dispatch('initKlippyConnection')
+
+            dispatch('socket/setInitializationStep', null, { root: true })
+        } catch (e) {
+            dispatch('initFailed', e)
+        }
+    },
+
+    /**
+     * Shows a failed init in the connection dialog, where the user can restart it. This is the end of all
+     * init errors, that can't propagate any further (server init, notifications, timers).
+     */
+    initFailed({ dispatch, rootState }, error: unknown): void {
+        const message = (error instanceof Error || isJsonRpcError(error) ? error.message : '') || 'Unknown error'
+        if (message === 'Unauthorized') {
+            dispatch('socket/setConnectionFailed', message, { root: true })
             return
         }
 
-        dispatch('socket/addInitModule', 'server/info', { root: true })
-        dispatch('socket/addInitModule', 'server/config', { root: true })
-        dispatch('socket/addInitModule', 'server/systemInfo', { root: true })
-        dispatch('socket/addInitModule', 'server/procStats', { root: true })
-        dispatch('socket/addInitModule', 'server/databaseList', { root: true })
+        // connection lost during init -> auto-reconnect restarts the init process
+        if (!rootState.socket?.isConnected) return
 
-        Vue.$socket.emit('server.info', {}, { action: 'server/initServerInfo' })
-        Vue.$socket.emit('server.config', {}, { action: 'server/initServerConfig' })
-        Vue.$socket.emit('machine.system_info', {}, { action: 'server/initSystemInfo' })
-        Vue.$socket.emit('machine.proc_stats', {}, { action: 'server/initProcStats' })
-        Vue.$socket.emit('server.database.list', { root: 'config' }, { action: 'server/checkDatabases' })
-
-        await dispatch('socket/removeInitModule', 'server', { root: true })
+        logError('init failed:', message, error)
+        dispatch('socket/setInitializationError', message, { root: true })
     },
 
-    checkDatabases({ dispatch, commit }, payload) {
-        if (payload.namespaces?.includes('mainsail')) {
-            dispatch('socket/addInitModule', 'gui/init', { root: true })
-            dispatch('gui/init', null, { root: true })
-        } else dispatch('gui/initDb', null, { root: true })
-        if (payload.namespaces?.includes('maintenance')) {
-            dispatch('socket/addInitModule', 'gui/maintenance/init', { root: true })
-            dispatch('gui/maintenance/init', null, { root: true })
-        } else dispatch('gui/maintenance/initDb', null, { root: true })
-
-        // init webcams
-        dispatch('socket/addInitModule', 'gui/webcam/init', { root: true })
-        dispatch('gui/webcams/init', null, { root: true })
-
-        commit('saveDbNamespaces', payload.namespaces)
-
-        Vue.$socket.emit('server.info', {}, { action: 'server/checkKlippyConnected' })
-        dispatch('socket/removeInitModule', 'server/databaseList', { root: true })
-    },
-
-    initServerInfo({ dispatch, commit }, payload) {
-        // delete old plugin entries
-        if ('plugins' in payload) delete payload.plugins
-        if ('failed_plugins' in payload) delete payload.failed_plugins
-
-        if (payload.components?.length) {
-            for (let component of payload.components) {
-                component = camelize(component)
-                if (initableServerComponents.includes(component)) {
-                    window.console.debug('init server component: ' + component)
-                    dispatch('socket/addInitModule', 'server/' + component + '/init', { root: true })
-                    dispatch('server/' + component + '/init', {}, { root: true })
-                }
-            }
-        }
-
-        if (payload.registered_directories?.length) {
-            dispatch('files/initRootDirs', payload.registered_directories, { root: true })
-        }
-
-        commit('setData', payload)
-        dispatch('socket/removeInitModule', 'server/info', { root: true })
-    },
-
-    initServerConfig({ commit, dispatch }, payload) {
-        commit('setConfig', payload)
-        dispatch('socket/removeInitModule', 'server/config', { root: true })
-    },
-
-    initSystemInfo({ commit, dispatch }, payload) {
-        commit('setSystemInfo', payload.system_info)
-        dispatch('socket/removeInitModule', 'server/systemInfo', { root: true })
-    },
-
-    initProcStats({ commit, dispatch }, payload) {
-        if (payload.throttled_state !== null) {
-            commit('setThrottledState', payload.throttled_state)
-        }
-
-        if (payload.system_uptime) {
-            const system_boot_at = new Date(new Date().getTime() - payload.system_uptime * 1000)
-            commit('setSystemBootAt', system_boot_at)
-        }
-
-        dispatch('socket/removeInitModule', 'server/procStats', { root: true })
-    },
-
-    updateProcStats({ commit }, payload) {
-        if ('cpu_temp' in payload) commit('setCpuTemp', payload.cpu_temp)
-        if ('moonraker_stats' in payload) commit('setMoonrakerStats', payload.moonraker_stats)
-        if ('network' in payload) commit('setNetworkStats', payload.network)
-        if ('system_cpu_usage' in payload) commit('setCpuStats', payload.system_cpu_usage)
-    },
-
-    setKlippyReady({ dispatch }) {
-        dispatch('stopKlippyConnectedInterval')
-        dispatch('stopKlippyStateInterval')
-        dispatch('printer/reset', null, { root: true })
-        dispatch('printer/init', null, { root: true })
-    },
-
-    setKlippyDisconnected({ commit, dispatch }) {
-        commit('setKlippyDisconnected', null)
-        dispatch('stopKlippyStateInterval')
-        dispatch('startKlippyConnectedInterval')
-    },
-
-    setKlippyShutdown({ commit, dispatch }) {
-        commit('setKlippyShutdown', null)
-        dispatch('stopKlippyStateInterval')
-        dispatch('startKlippyConnectedInterval')
-    },
-
-    startKlippyConnectedInterval({ commit, state }) {
-        if (state.klippy_connected_timer) return
-
-        const timer = setInterval(() => {
-            Vue.$socket.emit('server.info', {}, { action: 'server/checkKlippyConnected' })
-        }, 2000)
-        commit('setKlippyConnectedTimer', timer)
-    },
-
-    stopKlippyConnectedInterval({ commit, state }) {
-        if (state.klippy_connected_timer === null) return
-
-        clearInterval(state.klippy_connected_timer)
-        commit('setKlippyConnectedTimer', null)
-    },
-
-    checkKlippyConnected({ commit, dispatch }, payload) {
-        if (!payload.klippy_connected) {
-            dispatch('startKlippyConnectedInterval')
-
-            return
-        }
-
-        dispatch('stopKlippyConnectedInterval')
-        commit('setKlippyConnected')
-        dispatch('printer/initGcodes', null, { root: true })
-        dispatch('checkKlippyState', { state: payload.klippy_state, state_message: null })
-    },
-
-    startKlippyStateInterval({ commit, state }) {
-        if (state.klippy_state_timer) return
-
-        const timer = setInterval(() => {
-            Vue.$socket.emit('printer.info', {}, { action: 'server/checkKlippyState' })
-        }, 2000)
-        commit('setKlippyStateTimer', timer)
-    },
-
-    stopKlippyStateInterval({ commit, state }) {
-        if (state.klippy_state_timer === null) return
-
-        clearInterval(state.klippy_state_timer)
-        commit('setKlippyStateTimer', null)
-    },
-
-    checkKlippyState({ commit, dispatch }, payload: { state: string; state_message: string | null }) {
-        commit('setKlippyState', payload.state)
-        commit('setKlippyMessage', payload.state_message)
-
-        if (payload.state !== 'ready') {
-            dispatch('startKlippyStateInterval')
-            return
-        }
-
-        dispatch('stopKlippyConnectedInterval')
-        dispatch('stopKlippyStateInterval')
-        dispatch('printer/init', null, { root: true })
-    },
-
-    getData({ commit }, payload) {
-        commit('setData', payload)
-    },
-
-    getGcodeStore({ commit, dispatch, rootGetters }, payload) {
-        commit('clearGcodeStore')
-
-        let events: ServerStateEvent[] = payload.gcode_store
-        const filters = rootGetters['gui/console/getConsolefilterRules']
-        filters.forEach((filter: string) => {
-            try {
-                const regex = new RegExp(filter)
-                events = events.filter((event) => !regex.test(event.message))
-            } catch {
-                window.console.error("Custom console filter '" + filter + "' doesn't work")
-            }
+    async initIdentifyClient({ commit, dispatch, rootState }): Promise<void> {
+        dispatch('socket/setInitializationStep', i18n.t('ConnectionDialog.IdentifyingClient').toString(), {
+            root: true,
         })
 
-        const cleared_since = rootGetters['gui/console/getConsoleClearedSince']
+        const connection = await Vue.$socket.request('server.connection.identify', {
+            client_name: 'mainsail',
+            version: rootState.packageVersion,
+            type: 'web',
+            url: 'https://github.com/mainsail-crew/mainsail',
+        })
+        commit('setData', connection)
+    },
 
-        events = events.filter((event) => {
-            if (!cleared_since) {
-                return true
-            }
+    async initServerData({ dispatch }): Promise<void> {
+        dispatch('socket/setInitializationStepComponent', 'ServerInfo', { root: true })
+        // Apply each snapshot as it arrives: a slow sibling must not overwrite newer live notifications.
+        await Promise.all([
+            dispatch('initServerInfo'),
+            dispatch('initServerConfig'),
+            dispatch('initSystemInfo'),
+            dispatch('initProcStats'),
+            dispatch('initDatabases'),
+        ])
+    },
 
-            if (event.time && event.time * 1000 < cleared_since) {
+    async initServerInfo({ commit }): Promise<void> {
+        const info = await Vue.$socket.request('server.info')
+        commit('setData', { ...info, failed_init_components: [] } satisfies Partial<ServerState>)
+    },
+
+    async initServerConfig({ commit }): Promise<void> {
+        const config = await Vue.$socket.request('server.config')
+        commit('setData', { config })
+    },
+
+    async initSystemInfo({ commit }): Promise<void> {
+        const { system_info } = await Vue.$socket.request('machine.system_info')
+        commit('setData', { system_info })
+    },
+
+    async initProcStats({ commit }): Promise<void> {
+        const stats = await Vue.$socket.request('machine.proc_stats')
+        commit('setThrottledState', stats.throttled_state)
+        commit('setData', {
+            cpu_temp: stats.cpu_temp,
+            system_boot_at: new Date(Date.now() - stats.system_uptime * 1000),
+            system_cpu_usage: stats.system_cpu_usage,
+            network_stats: stats.network,
+            moonraker_stats: stats.moonraker_stats.at(-1) ?? null,
+        } satisfies Partial<ServerState>)
+    },
+
+    async initDatabases({ commit }): Promise<void> {
+        const { namespaces } = await Vue.$socket.request('server.database.list')
+        commit('setData', { dbNamespaces: namespaces })
+    },
+
+    async initServerComponents({ dispatch }, serverComponents: string[]): Promise<void> {
+        const pending = new Set(
+            serverComponents.map(camelize).filter((name) => initableServerComponents.includes(name))
+        )
+        const total = pending.size
+        if (!total) return
+
+        const updateProgress = (): void => {
+            dispatch('socket/setInitializationProgress', Math.round(100 * (1 - pending.size / total)), { root: true })
+            const [next] = pending
+            if (next) dispatch('socket/setInitializationStepComponent', capitalize(next), { root: true })
+        }
+        updateProgress()
+        await Promise.all(
+            Array.from(pending, async (component) => {
+                await dispatch(component + '/init')
+                pending.delete(component)
+                updateProgress()
+            })
+        )
+    },
+
+    async initGcodeStore({ commit, dispatch, rootGetters, rootState }): Promise<void> {
+        dispatch('socket/setInitializationStepComponent', 'GcodeStore', { root: true })
+
+        commit('clearGcodeStore')
+
+        const { gcode_store } = await Vue.$socket.request('server.gcode_store')
+        const cleared_since = rootState.gui?.console?.cleared_since
+        const filters = rootGetters['gui/console/getConsolefilterRules'] as string[]
+        const regexFilters = filters
+            .map((filter) => {
+                try {
+                    return new RegExp(filter)
+                } catch {
+                    logError('invalid console filter:', filter)
+                    return null
+                }
+            })
+            .filter((r): r is RegExp => r !== null)
+
+        let events = gcode_store.filter((event) => {
+            if (cleared_since && event.time && event.time * 1000 < cleared_since) return false
+            return !regexFilters.some((regex) => regex.test(event.message))
+        })
+
+        if (events.length > maxEventHistory) {
+            events = events.slice(-maxEventHistory)
+        }
+
+        commit('setGcodeStore', events.map(formatGcodeEvent))
+    },
+
+    async initKlippyConnection({ dispatch }): Promise<void> {
+        dispatch('socket/setInitializationStep', i18n.t('ConnectionDialog.CheckingKlipper').toString(), {
+            root: true,
+        })
+        dispatch('socket/setInitializationProgress', null, { root: true })
+
+        await dispatch('startKlippyPolling')
+    },
+
+    async checkAndUpdateKlippyState({ state, commit, dispatch, rootState }, polling?: KlippyPolling): Promise<boolean> {
+        const isObsolete = () => polling !== undefined && polling !== klippyPolling
+        const serverInfo = await Vue.$socket.request('server.info')
+        if (isObsolete()) return false
+
+        if (!serverInfo.klippy_connected) {
+            commit('setKlippyDisconnected')
+            return false
+        }
+
+        commit('setKlippyConnected')
+
+        try {
+            const printerInfo = await Vue.$socket.request('printer.info', undefined, { timeout: 2000 })
+            if (isObsolete()) return false
+
+            if (printerInfo.state !== 'ready') {
+                commit('setKlippyState', printerInfo.state)
+                commit('setKlippyMessage', printerInfo.state_message)
+
+                // just load commands, if no command is loaded yet. this is necessary to have autocomplete working in the
+                // console right after the first load, but klippy is not ready yet
+                const commands = rootState.printer?.gcode?.commands ?? {}
+                if (Object.keys(commands).length === 0) {
+                    dispatch('printer/initGcodes', null, { root: true })
+                }
+
                 return false
             }
 
-            return !(event.date && new Date(event.date).valueOf() < cleared_since)
-        })
+            // printer/init sets the Klippy state after the printer objects are loaded. Klippy can be shut down
+            // in the meantime, so the result is the state at the end of the init
+            await dispatch('printer/init', null, { root: true })
+            return state.klippy_state === 'ready'
+        } catch (e) {
+            if (isObsolete()) return false
+            if (e instanceof WebSocketTimeoutError) {
+                logDebug('printer.info timed out, klippy might be shutting down')
+                commit('setKlippyState', serverInfo.klippy_state)
+                commit('setKlippyMessage', 'Klippy not responding')
+                return false
+            }
 
-        commit('setGcodeStore', events)
-        dispatch('socket/removeInitModule', 'server/gcode_store', { root: true })
-    },
+            // Klippy was disconnected since the server info was loaded, so it isn't ready anymore. The Klippy
+            // state is set by the notification of Moonraker. All other errors propagate.
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                logDebug('klippy was disconnected while checking its state:', e.message)
+                return false
+            }
 
-    addRootDirectory({ commit, state }, data) {
-        if (!state.registered_directories.includes(data.item.root)) {
-            commit('addRootDirectory', { name: data.item.root })
+            throw e
         }
     },
 
-    addEvent({ commit, rootGetters }, payload) {
-        let message = payload
-        let type = 'response'
-
-        if (typeof payload === 'object' && 'type' in payload) type = payload.type
-
-        if ('message' in payload) message = payload.message
-        else if ('result' in payload) message = payload.result
-        else if ('error' in payload) message = message.error.message
-
-        let formatMessage = formatConsoleMessage(message)
-        if (type === 'response') {
-            if (message.startsWith('// action:')) type = 'action'
-            else if (message.startsWith('// debug:')) type = 'debug'
+    notifyProcStatUpdate({ commit }, payload: Partial<ProcStatUpdateNotification>): void {
+        const update: Partial<ServerState> = {
+            cpu_temp: payload.cpu_temp,
+            moonraker_stats: payload.moonraker_stats,
+            network_stats: payload.network,
+            system_cpu_usage: payload.system_cpu_usage,
+            websocket_count: payload.websocket_connections,
         }
+        // a notification may omit values, these must not overwrite the previous ones
+        commit('setData', Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined)))
+    },
 
-        const filters = rootGetters['gui/console/getConsolefilterRules']
-        let boolImport = true
-        filters.every((filter: string) => {
+    async notifyKlippyReady({ commit, dispatch }): Promise<void> {
+        dispatch('stopKlippyPolling')
+        commit('setKlippyConnected')
+
+        try {
+            await dispatch('printer/init', null, { root: true })
+        } catch (e) {
+            // Klippy was disconnected again during the init, so it is polled until it is back
+            if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
+                dispatch('startKlippyPolling')
+                return
+            }
+
+            // this action is started by a notification, so the error can't propagate
+            dispatch('initFailed', e)
+        }
+    },
+
+    notifyKlippyDisconnected({ commit, dispatch }): void {
+        commit('setKlippyDisconnected')
+        dispatch('printer/invalidateInit', null, { root: true })
+        dispatch('stopKlippyPolling')
+        dispatch('startKlippyPolling')
+    },
+
+    notifyKlippyShutdown({ commit, dispatch }): void {
+        commit('setKlippyShutdown')
+        dispatch('startKlippyPolling')
+    },
+
+    /**
+     * Checks the Klippy state every second and inits the printer as soon as Klippy is ready. The polling ends
+     * when Klippy is ready, when it is stopped or when a check fails. Resolves after the first check.
+     */
+    async startKlippyPolling({ dispatch }): Promise<void> {
+        if (klippyPolling) return
+
+        const polling: KlippyPolling = { timer: null }
+        klippyPolling = polling
+
+        const poll = async (): Promise<void> => {
+            polling.timer = null
+
+            let isReady: boolean
             try {
-                const regex = new RegExp(filter)
-                if (regex.test(formatMessage)) boolImport = false
-            } catch {
-                window.console.error("Custom console filter '" + filter + "' doesn't work!")
+                isReady = await dispatch('checkAndUpdateKlippyState', polling)
+            } catch (e) {
+                // a stopped polling was replaced by a newer init, so its error is outdated
+                if (klippyPolling !== polling) return
+
+                // the polling runs in the background (notifications, timer), so the error can't propagate
+                klippyPolling = null
+                dispatch('initFailed', e)
+                return
             }
 
-            return boolImport
-        })
+            // the polling was stopped while the Klippy state was checked
+            if (klippyPolling !== polling) return
 
-        if (boolImport) {
-            if (payload.type === 'command') formatMessage = '<a class="command text--blue">' + formatMessage + '</a>'
-
-            commit('addEvent', {
-                date: new Date(),
-                message: message,
-                formatMessage: formatMessage,
-                type: type,
-            })
-
-            if (
-                ['error', 'response'].includes(type) &&
-                !['/', '/console'].includes(router.currentRoute.path) &&
-                message.startsWith('!! ')
-            ) {
-                Vue.$toast.error(formatMessage)
+            if (isReady) {
+                klippyPolling = null
+                return
             }
+
+            polling.timer = window.setTimeout(poll, KLIPPY_POLLING_INTERVAL)
         }
+
+        await poll()
     },
 
-    serviceStateChanged({ commit }, payload) {
-        commit('updateServiceState', payload)
+    stopKlippyPolling(): void {
+        if (klippyPolling && klippyPolling.timer !== null) clearTimeout(klippyPolling.timer)
+        klippyPolling = null
     },
 
-    addFailedInitComponent({ commit }, payload) {
-        commit('removeComponent', payload)
+    addEvent({ commit, rootGetters }, payload: ConsoleEventPayload): void {
+        const { message, type = 'response' } = typeof payload === 'string' ? { message: payload } : payload
+
+        const filters = rootGetters['gui/console/getConsolefilterRules'] as string[]
+        const isFiltered = filters.some((filter) => {
+            try {
+                return new RegExp(filter).test(message)
+            } catch {
+                logError('invalid console filter:', filter)
+                return false
+            }
+        })
+        if (isFiltered) return
+
+        const event = formatGcodeEvent({ message, type })
+        commit('addEvent', event)
+
+        const isErrorMessage = ['error', 'response'].includes(event.type) && message.startsWith('!! ')
+        const isOnConsolePage = ['/', '/console'].includes(router.currentRoute.path)
+        if (isErrorMessage && !isOnConsolePage) Vue.$toast.error(event.formatMessage)
+    },
+
+    clearGcodeStore({ commit }): void {
+        commit('setData', { console_cleared_this_session: true })
+        commit('clearGcodeStore')
+    },
+
+    addFailedInitComponent({ commit }, payload: string): void {
         commit('addFailedInitComponent', payload)
     },
 }

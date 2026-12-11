@@ -2,38 +2,34 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { SocketState } from '@/store/socket/types'
 import { RootState } from '@/store/types'
+import i18n from '@/plugins/i18n'
+import { convertName } from '@/plugins/helpers'
 
 export const actions: ActionTree<SocketState, RootState> = {
     reset({ commit }) {
         commit('setDisconnected')
         commit('clearLoadings')
-        commit('reset')
     },
 
     setData({ commit }, payload) {
         commit('setData', payload)
     },
 
-    setSocket({ commit, state }, payload) {
+    setSocket({ commit, getters }, payload: { hostname: string; port: number; path: string }): void {
         commit('setData', payload)
 
-        const normPath = payload.path.replaceAll(/(^\/*)|(\/*$)/g, '')
-        const path = normPath.length > 0 ? `/${normPath}` : ''
-
         Vue.$socket.close()
-        Vue.$socket.setUrl(state.protocol + '://' + payload.hostname + ':' + payload.port + path + '/websocket')
+        Vue.$socket.setUrl(getters.getWebsocketUrl)
         Vue.$socket.reconnect()
     },
 
-    onOpen({ commit, dispatch, rootState }) {
+    onOpen({ commit, dispatch }) {
         //set socket connection to connected
         commit('setConnected')
+        commit('resetInitialization')
 
         // init server
         dispatch('server/init', null, { root: true })
-
-        if (!rootState?.server?.updateManager?.updateResponse.complete)
-            commit('server/updateManager/setStatus', { busy: false }, { root: true })
     },
 
     onClose({ commit }) {
@@ -43,32 +39,27 @@ export const actions: ActionTree<SocketState, RootState> = {
     onMessage({ commit, dispatch }, payload) {
         switch (payload.method) {
             case 'notify_status_update':
-                dispatch('printer/getData', payload.params[0], { root: true })
+                dispatch('printer/notifyStatusUpdate', payload.params[0], { root: true })
                 break
 
             case 'notify_gcode_response':
-                dispatch('server/addEvent', Object.assign({ result: payload.params[0] }, { send: false }), {
-                    root: true,
-                })
+                dispatch('server/addEvent', payload.params[0], { root: true })
                 break
 
             case 'notify_klippy_ready':
-                commit('server/setKlippyConnected', null, { root: true })
-                dispatch('server/stopKlippyConnectedInterval', null, { root: true })
-                dispatch('server/stopKlippyStateInterval', null, { root: true })
-                dispatch('printer/init', null, { root: true })
+                dispatch('server/notifyKlippyReady', null, { root: true })
                 break
 
             case 'notify_klippy_disconnected':
-                dispatch('server/setKlippyDisconnected', null, { root: true })
+                dispatch('server/notifyKlippyDisconnected', null, { root: true })
                 break
 
             case 'notify_klippy_shutdown':
-                dispatch('server/setKlippyShutdown', null, { root: true })
+                dispatch('server/notifyKlippyShutdown', null, { root: true })
                 break
 
             case 'notify_proc_stat_update':
-                dispatch('server/updateProcStats', payload.params[0], { root: true })
+                dispatch('server/notifyProcStatUpdate', payload.params[0], { root: true })
                 break
 
             case 'notify_cpu_throttled':
@@ -76,63 +67,63 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_filelist_changed':
-                dispatch('files/filelist_changed', payload.params[0], { root: true })
-                break
-
-            case 'notify_metadata_update':
-                commit('files/setMetadata', payload.params[0], { root: true })
+                dispatch('files/onFilelistChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_power_changed':
-                commit('server/power/setStatus', payload.params[0], { root: true })
+                dispatch('server/power/notifyPowerChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_update_response':
-                commit('server/updateManager/addUpdateResponse', payload.params[0], { root: true })
+                dispatch('server/updateManager/notifyUpdateResponse', payload.params[0], { root: true })
                 break
 
             case 'notify_update_refreshed':
-                dispatch('server/updateManager/onUpdateStatus', payload.params[0], { root: true })
+                dispatch('server/updateManager/notifyUpdateRefreshed', payload.params[0], { root: true })
                 break
 
             case 'notify_history_changed':
-                dispatch('server/history/getChanged', payload.params[0], { root: true })
+                dispatch('server/history/notifyHistoryChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_service_state_changed':
-                dispatch('server/serviceStateChanged', payload.params[0], { root: true })
+                commit('server/updateServiceState', payload.params[0], { root: true })
                 break
 
             case 'notify_timelapse_event':
-                dispatch('server/timelapse/getEvent', payload.params[0], { root: true })
+                dispatch('server/timelapse/notifyTimelapseEvent', payload.params[0], { root: true })
                 break
 
             case 'notify_job_queue_changed':
-                dispatch('server/jobQueue/getEvent', payload.params[0], { root: true })
+                dispatch('server/jobQueue/notifyJobQueueChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_announcement_update':
-                dispatch('server/announcements/getList', payload.params[0], { root: true })
+                dispatch('server/announcements/notifyAnnouncementUpdate', payload.params[0], { root: true })
                 break
 
             case 'notify_announcement_dismissed':
-                dispatch('server/announcements/getDismissed', payload.params[0], { root: true })
+                dispatch('server/announcements/notifyAnnouncementDismissed', payload.params[0], { root: true })
                 break
 
             case 'notify_announcement_wake':
-                dispatch('server/announcements/getWaked', payload.params[0], { root: true })
+                dispatch('server/announcements/notifyAnnouncementWake', payload.params[0], { root: true })
                 break
 
             case 'notify_webcams_changed':
-                dispatch('gui/webcams/initStore', payload.params[0], { root: true })
+                dispatch('gui/webcams/notifyWebcamsChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_active_spool_set':
-                dispatch('server/spoolman/getActiveSpoolId', payload.params[0], { root: true })
+                dispatch('server/spoolman/notifyActiveSpoolSet', payload.params[0], { root: true })
+                break
+
+            case 'notify_spoolman_status_changed':
+                dispatch('server/spoolman/notifySpoolmanStatusChanged', payload.params[0], { root: true })
                 break
 
             case 'notify_sensor_update':
-                dispatch('server/sensor/updateSensors', payload.params[0], { root: true })
+                dispatch('server/sensor/notifySensorUpdate', payload.params[0], { root: true })
                 break
 
             default:
@@ -152,25 +143,39 @@ export const actions: ActionTree<SocketState, RootState> = {
         commit('clearLoadings')
     },
 
-    addInitModule({ commit }, payload: string) {
-        commit('addInitModule', payload)
-    },
-
-    // remove only one module from init component like 'server/spoolman/getActiveSpoolId'
-    removeInitModule({ commit }, payload: string) {
-        commit('removeInitModule', payload)
-    },
-
-    // remove a complete init component like 'server/spoolman'
-    removeInitComponent({ commit }, payload: string) {
-        commit('removeInitComponent', payload)
-    },
-
     reportDebug(_, payload) {
         window.console.log(payload)
     },
 
     setConnectionFailed({ commit }, payload) {
         commit('setDisconnected', payload)
+    },
+
+    setInitializationStep({ commit }, payload: string | null) {
+        commit('setInitializationStep', payload)
+    },
+
+    setInitializationStepComponent({ commit }, component: string) {
+        const translationKey = `ConnectionDialog.InitComponents.${component}`
+        let componentName = convertName(component)
+        if (i18n.te(translationKey)) {
+            componentName = i18n.t(translationKey).toString()
+        }
+
+        const output = i18n.t('ConnectionDialog.LoadingComponent', { component: componentName }).toString()
+
+        commit('setInitializationStep', output)
+    },
+
+    setInitializationProgress({ commit }, payload: number | null) {
+        commit('setInitializationProgress', payload)
+    },
+
+    setInitializationError({ commit }, payload: string | null) {
+        commit('setInitializationError', payload)
+    },
+
+    resetInitialization({ commit }) {
+        commit('resetInitialization')
     },
 }

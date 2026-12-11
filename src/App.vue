@@ -11,6 +11,7 @@
             <the-service-worker />
             <the-update-dialog />
             <the-editor />
+            <the-editor-transfer-snackbar />
             <the-timelapse-rendering-snackbar />
             <the-fullscreen-upload />
             <the-upload-snackbar />
@@ -31,11 +32,12 @@ import BaseMixin from '@/components/mixins/base'
 import ThemeMixin from './components/mixins/theme'
 import TheTopbar from '@/components/TheTopbar.vue'
 import { Mixins, Watch } from 'vue-property-decorator'
+import TheEditorTransferSnackbar from '@/components/TheEditorTransferSnackbar.vue'
 import TheUpdateDialog from '@/components/TheUpdateDialog.vue'
 import TheConnectingDialog from '@/components/TheConnectingDialog.vue'
 import TheSelectPrinterDialog from '@/components/TheSelectPrinterDialog.vue'
 import TheEditor from '@/components/TheEditor.vue'
-import { panelToolbarHeight, topbarHeight, navigationItemHeight } from '@/store/variables'
+import { panelToolbarHeight, topbarHeight, navigationItemHeight, spoolmanRefreshInterval } from '@/store/variables'
 import TheTimelapseRenderingSnackbar from '@/components/TheTimelapseRenderingSnackbar.vue'
 import TheFullscreenUpload from '@/components/TheFullscreenUpload.vue'
 import TheUploadSnackbar from '@/components/TheUploadSnackbar.vue'
@@ -51,6 +53,7 @@ import { AppRoute } from '@/routes'
         TheMacroPrompt,
         TheTimelapseRenderingSnackbar,
         TheEditor,
+        TheEditorTransferSnackbar,
         TheSelectPrinterDialog,
         TheConnectingDialog,
         TheUpdateDialog,
@@ -64,6 +67,8 @@ import { AppRoute } from '@/routes'
     },
 })
 export default class App extends Mixins(BaseMixin, ThemeMixin) {
+    spoolmanRefreshTimer: number | null = null
+
     get title(): string {
         let title = this.$store.getters['getTitle']
 
@@ -72,7 +77,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         return title
     }
 
-    get naviDrawer(): boolean {
+    get naviDrawer(): boolean | null {
         return this.$store.state.naviDrawer
     }
 
@@ -98,12 +103,12 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         return style
     }
 
-    get customStylesheet() {
-        return this.$store.getters['files/getCustomStylesheet']
+    get customStylesheet(): string | null {
+        return this.$store.getters['files/customStylesheetUrl']
     }
 
-    get customFavicons(): string | null {
-        return this.$store.getters['files/getCustomFavicons'] ?? null
+    get customFavicons(): [string, string] | null {
+        return this.$store.getters['files/customFaviconUrls']
     }
 
     get language(): string {
@@ -158,7 +163,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get print_percent(): number {
-        return Math.floor(this.$store.getters['printer/getPrintPercent'] * 100)
+        return Math.floor(this.$store.getters['printer/printPercent'] * 100)
     }
 
     get containerClasses() {
@@ -166,10 +171,13 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
             (route) => route.name === this.$route.name
         ) as AppRoute
 
+        const noPadding = currentRouteOptions?.noPadding ?? false
+
         return {
-            'px-3': true,
-            'px-sm-6': true,
-            'py-sm-6': true,
+            'px-3': !noPadding,
+            'px-sm-6': !noPadding,
+            'py-sm-6': !noPadding,
+            'pa-0': noPadding,
             'mx-auto': true,
             fullscreen: currentRouteOptions?.fullscreen ?? false,
         }
@@ -208,7 +216,8 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     current_fileChanged(newVal: string): void {
         if (newVal === '') return
 
-        this.$socket.emit('server.files.metadata', { filename: newVal }, { action: 'files/getMetadataCurrentFile' })
+        // the metadata of the printed file is also stored as printer.current_file
+        this.$store.dispatch('files/fetchMetadata', newVal)
     }
 
     @Watch('primaryColor')
@@ -366,7 +375,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     @Watch('print_percent')
     print_percentChanged(newVal: number): void {
         this.drawFavicon(newVal)
-        this.refreshSpoolman()
     }
 
     @Watch('printerIsPrinting')
@@ -374,9 +382,35 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         this.drawFavicon(this.print_percent)
     }
 
-    refreshSpoolman(): void {
-        if (this.moonrakerComponents.includes('spoolman')) {
-            this.$store.dispatch('server/spoolman/refreshActiveSpool', null, { root: true })
+    @Watch('printerIsPrintingOnly', { immediate: true })
+    printerIsPrintingOnlyChanged(newVal: boolean, oldVal?: boolean): void {
+        this.stopSpoolmanRefresh()
+
+        if (newVal) {
+            this.spoolmanRefreshTimer = window.setInterval(() => this.refreshSpoolman(), spoolmanRefreshInterval)
+            return
+        }
+
+        // load the usage since the last refresh, when the print is paused or finished
+        if (oldVal) this.refreshSpoolman()
+    }
+
+    stopSpoolmanRefresh(): void {
+        if (this.spoolmanRefreshTimer === null) return
+
+        window.clearInterval(this.spoolmanRefreshTimer)
+        this.spoolmanRefreshTimer = null
+    }
+
+    async refreshSpoolman(): Promise<void> {
+        if (!this.moonrakerComponents.includes('spoolman')) return
+        // the active spool is refreshed when the connection to Spoolman is established again
+        if (!this.$store.state.server.spoolman?.connected) return
+
+        try {
+            await this.$store.dispatch('server/spoolman/refreshActiveSpool')
+        } catch (e) {
+            window.console.error('[App] Failed to refresh the active spool', e)
         }
     }
 
@@ -392,6 +426,10 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         this.appHeight()
         window.addEventListener('resize', this.appHeight)
         window.addEventListener('orientationchange', this.appHeight)
+    }
+
+    beforeDestroy(): void {
+        this.stopSpoolmanRefresh()
     }
 }
 </script>

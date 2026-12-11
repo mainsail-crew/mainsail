@@ -26,7 +26,7 @@
                             icon
                             color="primary"
                             :aria-label="$t('Dialogs.StartPrint.Afc.AutoMap')"
-                            :disabled="printerIsPrinting || !klipperReadyForGui || !file.filament_weights?.length"
+                            :disabled="afcAutoMapDisabled"
                             v-bind="attrs"
                             @click="afcAutoMap(file)"
                             v-on="on">
@@ -55,7 +55,7 @@ import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile } from '@/store/files/types'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiAutoFix, mdiPrinter3d } from '@mdi/js'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 import AfcMixin from '@/components/mixins/afc'
 
 @Component({
@@ -85,7 +85,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.afcExists || this.existsSpoolman || this.existsTimelapse
     }
 
-    get active_spool(): ServerSpoolmanStateSpool | null {
+    get afcAutoMapDisabled() {
+        if (this.printerIsPrinting || !this.klipperReadyForGui) return true
+
+        return !this.file.filament_weights?.some((weight) => weight > 0)
+    }
+
+    get active_spool(): SpoolmanSpool | null {
         return this.$store.state.server.spoolman.active_spool ?? null
     }
 
@@ -98,7 +104,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.$t('Dialogs.StartPrint.DoYouWantToStartFilename', { filename: this.file?.filename ?? 'unknown' })
     }
 
-    startPrint(filename = '') {
+    async startPrint(filename = '') {
         if (!filename.includes('/')) {
             filename = `${this.currentPath}/${filename}`
         }
@@ -109,11 +115,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
 
         const tools = this.zmodTools()
         this.closeDialog()
-        this.$socket.emit(
-            'printer.print.start',
-            { filename, ...(tools ? { tools } : {}) },
-            { action: 'switchToDashboard' }
-        )
+
+        try {
+            await this.$socket.request('printer.print.start', { filename, ...(tools ? { tools } : {}) })
+            await this.$store.dispatch('switchToDashboard')
+        } catch (e) {
+            window.console.error(`[StartPrintDialog] Failed to start the print "${filename}"`, e)
+        }
     }
 
     // Z-Mod: slot per used tool from lane.map ("2,,1"), passed to printer.print.start as tools
@@ -127,7 +135,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         for (const tool of used) {
             const lane = this.afcLanes.find((lane) => {
                 const map = this.getAfcLaneObject(lane).map
-                const tools: string[] = Array.isArray(map) ? map : [map]
+                const tools = Array.isArray(map) ? map : [map]
                 return tools.some((t) => t?.toLowerCase() === `t${tool}`)
             })
             slots[tool] = lane?.replace(/\D/g, '') ?? ''
@@ -141,12 +149,9 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
 
     @Watch('showDialog')
     onShowDialogChanged(newVal: boolean) {
-        if (!newVal || !this.file || this.file.metadataPulled || this.file.metadataRequested) return
+        if (!newVal || !this.file || this.file.hasMetadata) return
 
-        const fullPath = ['gcodes']
-        if (this.currentPath) fullPath.push(this.currentPath.replace(/^\/+/, ''))
-        fullPath.push(this.file.filename)
-        this.$store.dispatch('files/requestMetadata', [{ filename: fullPath.join('/') }])
+        this.$store.dispatch('files/fetchMetadata', this.file.full_filename)
     }
 }
 </script>

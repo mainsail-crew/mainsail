@@ -74,7 +74,7 @@ export default class MmuControlsButton extends Mixins(BaseMixin, MmuMixin) {
     }
 
     sendCommand() {
-        this.doSend(this.command, this.command.toLowerCase())
+        this.doSendWithSharedLoading(this.command, this.command.toLowerCase())
     }
 
     @Watch('largeFilamentStatus')

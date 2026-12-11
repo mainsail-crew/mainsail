@@ -1,55 +1,49 @@
 import { getDefaultState } from './index'
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
-import { PrinterTempHistoryState, PrinterTempHistoryStateSerie } from '@/store/printer/tempHistory/types'
+import {
+    PrinterTempHistoryState,
+    PrinterTempHistoryStateSerie,
+    PrinterTempHistoryStateSourceEntry,
+} from '@/store/printer/tempHistory/types'
+import { recolorSerie } from '@/store/printer/tempHistory/helpers'
 
 export const mutations: MutationTree<PrinterTempHistoryState> = {
-    reset(state) {
+    reset(state): void {
         Object.assign(state, getDefaultState())
     },
 
-    setInitSource(state, payload) {
-        Vue.set(state, 'source', payload)
+    setSource(state, source: PrinterTempHistoryStateSourceEntry[]): void {
+        Vue.set(state, 'source', source)
     },
 
-    setInitSeries(state, payload) {
-        Vue.set(state, 'series', payload)
+    setSeries(state, series: PrinterTempHistoryStateSerie[]): void {
+        Vue.set(state, 'series', series)
     },
 
-    addToSource(state, payload) {
-        const newSource = [...state.source]
-        newSource.push(payload.data)
-        while (newSource.length > payload.maxHistory) newSource.splice(0, 1)
-
-        Vue.set(state, 'source', newSource)
+    /** Appends an entry and drops the oldest entries, so the source never exceeds maxHistory */
+    addToSource(state, payload: { entry: PrinterTempHistoryStateSourceEntry; maxHistory: number }): void {
+        // slice(-0) would keep everything, so a temperature_store_size of 0 needs its own case
+        const source = payload.maxHistory > 0 ? [...state.source, payload.entry].slice(-payload.maxHistory) : []
+        Vue.set(state, 'source', source)
     },
 
-    // function for debugging tempchart update interval (browser sleep)
-    saveLastDate(state, payload) {
-        Vue.set(state, 'timeLastUpdate', payload)
+    setUpdateSourceInterval(state, interval: ReturnType<typeof setInterval> | null): void {
+        Vue.set(state, 'updateSourceInterval', interval)
     },
 
-    setUpdateSourceInterval(state, payload) {
-        Vue.set(state, 'updateSourceInterval', payload)
+    setPendingRequestId(state, requestId: number | null): void {
+        Vue.set(state, 'pendingRequestId', requestId)
     },
 
-    setColor(state, payload) {
-        state.series
-            .filter((serie: PrinterTempHistoryStateSerie) => {
-                return payload.name === serie.name || serie.name.startsWith(payload.name + '-')
-            })
-            .forEach((serie: PrinterTempHistoryStateSerie) => {
-                serie.color = payload.value
-                serie.lineStyle.color = payload.value
-                serie.emphasis.lineStyle.color = payload.value
+    /** Changes the color of all series of an object (e.g. `extruder-temperature`, `extruder-target`) */
+    setColor(state, payload: { name: string; color: string }): void {
+        const series = state.series.map((serie) => {
+            if (serie.name !== payload.name && !serie.name.startsWith(`${payload.name}-`)) return serie
 
-                if (serie.name.endsWith('-target')) {
-                    const areaStyle = serie.areaStyle
-                    if (areaStyle) areaStyle.color = payload.value
+            return recolorSerie(serie, payload.color)
+        })
 
-                    const areaStyle2 = serie.emphasis?.areaStyle
-                    if (areaStyle2) areaStyle2.color = payload.value
-                }
-            })
+        Vue.set(state, 'series', series)
     },
 }

@@ -18,6 +18,7 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Responsive from '@/components/ui/Responsive.vue'
 import { capitalize } from '@/plugins/helpers'
+import type { ExtruderStepperStatus } from '@/types/klipper/status'
 
 @Component({
     components: { Responsive },
@@ -37,8 +38,8 @@ export default class ExtruderStepperPressureAdvanceSettings extends Mixins(BaseM
         return capitalize(this.name)
     }
 
-    get extruderStepperObject() {
-        return this.$store.state.printer?.[this.extruderStepper] ?? undefined
+    get extruderStepperObject(): ExtruderStepperStatus | undefined {
+        return this.$store.state.printer[this.extruderStepper] as ExtruderStepperStatus | undefined
     }
 
     get motionQueue() {

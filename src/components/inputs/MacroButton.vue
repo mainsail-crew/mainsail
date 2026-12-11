@@ -6,7 +6,7 @@
                     small
                     :color="color"
                     :class="paramArray.length ? 'macroWithParameters' : ''"
-                    :loading="loadings.includes('macro_' + macro.name)"
+                    :loading="loading"
                     :disabled="disabled"
                     class="flex-grow-1"
                     v-bind="attrs"
@@ -16,7 +16,7 @@
                     {{ alias ? alias : macro.name.replace(/_/g, ' ') }}
                 </v-btn>
             </template>
-            <span>{{ klipperMacro.description }}</span>
+            <span>{{ klipperMacro?.description }}</span>
         </v-tooltip>
         <template v-if="paramArray.length">
             <v-menu v-if="!isMobile" offset-y :close-on-content-click="false">
@@ -139,6 +139,7 @@ export default class MacroButton extends Mixins(BaseMixin) {
     paramArray: string[] = []
     params: params = {}
     paramsDialog = false
+    loading = false
 
     @Prop({ required: true })
     declare readonly macro: GuiMacrosStateMacrogroupMacro | PrinterStateMacro
@@ -155,7 +156,7 @@ export default class MacroButton extends Mixins(BaseMixin) {
     @Prop({ default: null })
     declare readonly icon: string | null
 
-    get klipperMacro() {
+    get klipperMacro(): PrinterStateMacro | null {
         return this.$store.getters['printer/getMacro'](this.macro.name)
     }
 
@@ -182,7 +183,9 @@ export default class MacroButton extends Mixins(BaseMixin) {
     }
 
     get hasDescription(): boolean {
-        return this.klipperMacro.description && this.klipperMacro.description !== this.DEFAULT_DESC
+        const description = this.klipperMacro?.description ?? ''
+
+        return description !== '' && description !== this.DEFAULT_DESC
     }
 
     @Watch('klipperMacro')
@@ -194,13 +197,14 @@ export default class MacroButton extends Mixins(BaseMixin) {
         this.paramArray.splice(0, this.paramArray.length)
         this.params = {}
 
-        if (this.klipperMacro?.params !== null) {
-            Object.keys(this.klipperMacro.params).forEach((name: string) => {
+        const params = this.klipperMacro?.params ?? null
+        if (params !== null) {
+            Object.keys(params).forEach((name: string) => {
                 if (!name.startsWith('_')) {
                     this.paramArray.push(name)
                     this.params[name] = {
-                        type: this.klipperMacro.params[name].type,
-                        default: this.klipperMacro.params[name].default,
+                        type: params[name].type,
+                        default: params[name].default,
                         value: '',
                     }
                 }
@@ -208,12 +212,10 @@ export default class MacroButton extends Mixins(BaseMixin) {
         }
     }
 
-    doSendMacro(gcode: string) {
-        this.$store.dispatch('server/addEvent', {
-            message: gcode,
-            type: 'command',
-        })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'macro_' + gcode })
+    async doSendMacro(gcode: string) {
+        this.loading = true
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        this.loading = false
     }
 
     sendWithParams() {

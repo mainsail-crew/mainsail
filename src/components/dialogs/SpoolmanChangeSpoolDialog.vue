@@ -31,7 +31,7 @@
                 <v-btn
                     :title="$t('Panels.SpoolmanPanel.Refresh')"
                     class="px-2 minwidth-0 ml-3"
-                    :loading="loadings.includes('refreshSpools')"
+                    :loading="isRefreshing"
                     @click="refreshSpools">
                     <v-icon>{{ mdiRefresh }}</v-icon>
                 </v-btn>
@@ -78,7 +78,7 @@ import { Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiCloseThick, mdiAdjust, mdiDatabase, mdiMagnify, mdiRefresh, mdiEject } from '@mdi/js'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 import SpoolmanChangeSpoolDialogRow from '@/components/dialogs/SpoolmanChangeSpoolDialogRow.vue'
 @Component({
     components: { SpoolmanChangeSpoolDialogRow, Panel },
@@ -97,14 +97,15 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
     @Prop({ required: false, default: true }) declare readonly setActiveSpool?: boolean
 
     search = ''
+    isRefreshing = false
 
-    get spools(): ServerSpoolmanStateSpool[] {
+    get spools(): SpoolmanSpool[] {
         return this.$store.state.server.spoolman.spools ?? []
     }
 
     get max_spool_id_digits(): number {
         const max_id = this.$store.state.server.spoolman.spools.reduce(
-            (x: number, s: ServerSpoolmanStateSpool) => Math.max(x, s.id),
+            (x: number, s: SpoolmanSpool) => Math.max(x, s.id),
             0
         )
 
@@ -152,19 +153,24 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
         window.open(this.spoolManagerUrl, '_blank')
     }
 
-    refresh() {
-        this.$store.dispatch('server/spoolman/refreshSpools')
-    }
-
     close() {
         this.showDialog = false
     }
 
-    refreshSpools() {
-        this.$store.dispatch('server/spoolman/refreshSpools')
+    async refreshSpools() {
+        this.isRefreshing = true
+
+        try {
+            await this.$store.dispatch('server/spoolman/refreshSpools')
+        } catch (e) {
+            window.console.error('[SpoolmanChangeSpoolDialog] Failed to load the spools', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.isRefreshing = false
+        }
     }
 
-    customFilter(_value: unknown, search: string, item: ServerSpoolmanStateSpool): boolean {
+    customFilter(_value: unknown, search: string, item: SpoolmanSpool): boolean {
         if (search.trim().startsWith('web+spoolman:s-')) {
             const spoolId = parseInt(search.split('-')[1] ?? -1)
             return item.id === spoolId
@@ -189,7 +195,7 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
         return true
     }
 
-    setSpool(spool: ServerSpoolmanStateSpool) {
+    async setSpool(spool: SpoolmanSpool) {
         // If dialog is used for selection only, bypass setting of active spool and propogate event
         if (!this.setActiveSpool) {
             this.$emit('select-spool', spool)
@@ -211,30 +217,37 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
         if (this.tool) {
             // more infos can be found in the orcaslicer repo:
             // https://github.com/OrcaSlicer/OrcaSlicer/blob/e700113b39f39b837175c680929538aa9655a9f9/src/slic3r/Utils/MoonrakerPrinterAgent.cpp#L727
-            this.$socket.emit('server.database.post_item', {
-                namespace: 'lane_data',
-                key: this.tool,
-                value: {
-                    // must be a string for orcaslicer and this will be the filament slot number
-                    lane: this.tool.substring(1),
-                    color: spool.filament.color_hex,
-                    material: spool.filament.material,
-                    bed_temp: spool.filament.settings_bed_temp,
-                    nozzle_temp: spool.filament.settings_extruder_temp,
-                },
-            })
+            this.$socket
+                .request('server.database.post_item', {
+                    namespace: 'lane_data',
+                    key: this.tool,
+                    value: {
+                        // must be a string for orcaslicer and this will be the filament slot number
+                        lane: this.tool.substring(1),
+                        color: spool.filament.color_hex,
+                        material: spool.filament.material,
+                        bed_temp: spool.filament.settings_bed_temp,
+                        nozzle_temp: spool.filament.settings_extruder_temp,
+                    },
+                })
+                .catch((e) => window.console.error('[SpoolmanChangeSpoolDialog] Failed to save the lane data', e))
 
             this.setMacroVariable(spool)
             this.close()
             return
         }
 
-        this.$store.dispatch('server/spoolman/setActiveSpool', spool.id)
-
         this.close()
+
+        try {
+            await this.$store.dispatch('server/spoolman/setActiveSpool', spool.id)
+        } catch (e) {
+            window.console.error(`[SpoolmanChangeSpoolDialog] Failed to set the active spool ${spool.id}`, e)
+            this.$toast.error((e as Error).message)
+        }
     }
 
-    setMacroVariable(spool: ServerSpoolmanStateSpool) {
+    setMacroVariable(spool: SpoolmanSpool) {
         // Set spool_id for tool
         this.sendGcode(`SET_GCODE_VARIABLE MACRO=${this.tool} VARIABLE=spool_id VALUE=${spool.id}`)
 
@@ -249,8 +262,7 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
     }
 
     sendGcode(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     ejectSpool() {
@@ -262,7 +274,7 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
     onShowDialogChanged(newVal: boolean) {
         if (!newVal) return
 
-        this.refresh()
+        this.refreshSpools()
         this.search = ''
     }
 }

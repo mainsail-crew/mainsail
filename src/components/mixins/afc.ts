@@ -1,33 +1,35 @@
-import Vue from 'vue'
 import Component from 'vue-class-component'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { Mixins } from 'vue-property-decorator'
+import BaseMixin from '@/components/mixins/base'
+import { SpoolmanSpool } from '@/types/spoolman'
 import { FileStateGcodefile } from '@/store/files/types'
-import { TinyColor } from '@ctrl/tinycolor'
 import { convertStringToArray, getFileFilamentColors } from '@/plugins/helpers'
+import { autoMap, AutoMapLane, AutoMapTool } from '@/plugins/afcAutoMap'
+import type {
+    AfcBufferStatus,
+    AfcExtruderSettings,
+    AfcExtruderStatus,
+    AfcHubStatus,
+    AfcLaneSettings,
+    AfcLaneStatus,
+    AfcState,
+    AfcStatus,
+} from '@/types/klipper/afc'
 
-// sRGB hex -> CIE Lab (D65), used for perceptual color distance
-const hexToLab = (hex: string): [number, number, number] => {
-    const { r, g, b } = new TinyColor(hex).toRgb()
-    const lin = (c: number) => ((c /= 255) > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92)
-    const [lr, lg, lb] = [lin(r), lin(g), lin(b)]
-    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
-    const x = f((lr * 0.4124 + lg * 0.3576 + lb * 0.1805) / 0.95047)
-    const y = f(lr * 0.2126 + lg * 0.7152 + lb * 0.0722)
-    const z = f((lr * 0.0193 + lg * 0.1192 + lb * 0.9505) / 1.08883)
-    return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
-}
+// AFC's default full-spool weight (g) when no initial_weight is tracked (e.g. no Spoolman spool)
+const AFC_DEFAULT_SPOOL_WEIGHT = 1000
 
 @Component
-export default class AfcMixin extends Vue {
-    get afcExists() {
+export default class AfcMixin extends Mixins(BaseMixin) {
+    get afcExists(): boolean {
         return 'AFC' in this.$store.state.printer
     }
 
-    get afc() {
+    get afc(): Partial<AfcStatus> {
         return this.$store.state.printer.AFC ?? {}
     }
 
-    // Z-Mod AFC emulation: no lane mapping header and infinite spool button, lane name instead
+    // Z-Mod: AFC emulation uses slot labels instead of the lane mapping header.
     get afcZmod(): boolean {
         return this.$store.state.printer.zmod_color != null
     }
@@ -52,13 +54,13 @@ export default class AfcMixin extends Vue {
         return this.afc.lanes ?? []
     }
 
-    get afcLoadedSpools() {
+    get afcLoadedSpools(): { lane: string; spoolId: number }[] {
         if (this.afcLanes.length === 0) return []
 
         const spoolIds: { lane: string; spoolId: number }[] = []
         this.afcLanes.forEach((name) => {
             const lane = this.getAfcLaneObject(name)
-            if (!lane || !lane.spool_id) return
+            if (!lane.spool_id) return
 
             spoolIds.push({
                 lane: name,
@@ -69,25 +71,25 @@ export default class AfcMixin extends Vue {
         return spoolIds
     }
 
-    get afcErrorState() {
+    get afcErrorState(): boolean {
         return this.afc.error_state ?? false
     }
 
-    get afcCurrentLane() {
+    get afcCurrentLane(): Partial<AfcLaneStatus> | null {
         const current = this.afc.current_load ?? this.afc.current_lane ?? null
         if (current === null) return null
 
         return this.getAfcLaneObject(current)
     }
 
-    get afcCurrentBuffer() {
+    get afcCurrentBuffer(): Partial<AfcBufferStatus> | null {
         const name = this.afcCurrentLane?.buffer ?? null
         if (name === null) return null
 
         return this.getAfcBufferObject(name)
     }
 
-    get afcCurrentState() {
+    get afcCurrentState(): AfcState | '' {
         return this.afc.current_state ?? ''
     }
 
@@ -108,7 +110,7 @@ export default class AfcMixin extends Vue {
         return [...seen].sort((a, b) => a.localeCompare(b))
     }
 
-    get afcExistsSpoolman() {
+    get afcExistsSpoolman(): boolean {
         return this.$store.state.server.components.includes('spoolman')
     }
 
@@ -132,114 +134,191 @@ export default class AfcMixin extends Vue {
         return this.$store.state.gui.view.afc?.hiddenUnits ?? []
     }
 
-    get afcCurrentToolchange() {
+    get afcCurrentToolchange(): number | undefined {
         return this.afc.current_toolchange ?? undefined
     }
 
-    getPrinterObject(key: string) {
-        const printer = this.$store.state.printer ?? {}
-        return printer[key] ?? null
+    getPrinterObject<T>(key: string): Partial<T> | null {
+        return (this.$store.state.printer[key] as Partial<T> | undefined) ?? null
     }
 
-    getPrinterSettings(key: string) {
+    getPrinterSettings<T>(key: string): Partial<T> | null {
         const settings = this.$store.state.printer.configfile?.settings ?? {}
 
-        return settings[key.toLowerCase()] ?? null
+        return (settings[key.toLowerCase()] as Partial<T> | undefined) ?? null
     }
 
-    getAfcLaneObject(lane: string) {
+    getAfcLaneObject(lane: string): Partial<AfcLaneStatus> {
         const key_stepper = `AFC_stepper ${lane}`
         const key_lane = `AFC_lane ${lane}`
-        return this.getPrinterObject(key_stepper) ?? this.getPrinterObject(key_lane) ?? {}
+        return this.getPrinterObject<AfcLaneStatus>(key_stepper) ?? this.getPrinterObject<AfcLaneStatus>(key_lane) ?? {}
     }
 
-    getAfcLaneSettings(lane: string) {
+    getAfcLaneSettings(lane: string): Partial<AfcLaneSettings> {
         const key_stepper = `AFC_stepper ${lane}`
         const key_lane = `AFC_lane ${lane}`
-        return this.getPrinterSettings(key_stepper) ?? this.getPrinterSettings(key_lane) ?? {}
+        return (
+            this.getPrinterSettings<AfcLaneSettings>(key_stepper) ??
+            this.getPrinterSettings<AfcLaneSettings>(key_lane) ??
+            {}
+        )
     }
 
-    getAfcLaneFilament(laneName: string) {
+    getAfcLaneFilament(laneName: string): { color: string; name: string; type: string; weight: number } {
         const lane = this.getAfcLaneObject(laneName)
-        const spoolId = lane?.spool_id ?? 0
-        const spools = this.$store.state.server.spoolman?.spools || []
-        const spool = spools.find((spool: ServerSpoolmanStateSpool) => spool.id === spoolId) || null
+        const spoolId = lane.spool_id ?? 0
+        const spool: SpoolmanSpool | null = this.$store.getters['server/spoolman/getSpool'](spoolId)
 
         return {
-            color: lane?.color ?? '#000000',
+            color: lane.color ?? '#000000',
             name: spool?.filament?.name ?? '--',
-            type: lane?.material ?? '--',
-            weight: lane?.weight ?? 0,
+            type: lane.material ?? '--',
+            weight: lane.weight ?? 0,
         }
     }
 
-    // Map each used tool to the closest loaded lane: same material first, then by color.
-    // Lanes are assigned once, so the resulting SET_MAP sequence is order independent.
+    getAfcSpool(spoolId: number | undefined): SpoolmanSpool | null {
+        if (!spoolId) return null
+
+        return this.$store.getters['server/spoolman/getSpool'](spoolId)
+    }
+
+    // Link to the spool in Spoolman. spoolManagerUrl swaps a localhost/loopback host
+    // for the printer's hostname so remote browsers can reach it
+    getAfcSpoolUrl(spoolId: number | undefined): string | undefined {
+        if (!this.spoolManagerUrl || !spoolId) return undefined
+
+        return `${this.spoolManagerUrl.replace(/\/$/, '')}/spool/show/${spoolId}`
+    }
+
+    // Color decision order: td1_color (when enabled) -> spoolman color_hex -> lane color from AFC
+    getAfcLaneColor(laneName: string, spool: SpoolmanSpool | null): string {
+        const lane = this.getAfcLaneObject(laneName)
+        const afcShowTd1Color: boolean = this.$store.state.gui.view.afc?.showTd1Color ?? false
+
+        if (this.afc?.td1_present && lane?.td1_color && afcShowTd1Color) return `#${lane.td1_color}`
+        if (spool?.filament?.color_hex) return `#${spool.filament.color_hex.replace(/^#/, '')}`
+
+        return lane?.color || ''
+    }
+
+    // Full weight prefers the spoolman value, then the AFC lane value, then AFC's default spool weight
+    getAfcLaneFullWeight(laneName: string, spool: SpoolmanSpool | null): number {
+        const lane = this.getAfcLaneObject(laneName)
+
+        return spool?.initial_weight ?? lane?.initial_weight ?? AFC_DEFAULT_SPOOL_WEIGHT
+    }
+
+    getAfcSpoolPercent(remainingWeight: number | undefined, fullWeight: number): number {
+        if (remainingWeight === undefined || fullWeight <= 0) return 100
+
+        // Clamping to 100 just in case remainingWeight is greater than fullWeight
+        // as this could exceed 100
+        return Math.min(100, Math.round((remainingWeight / fullWeight) * 100))
+    }
+
+    // Map used tools to loaded lanes with the lowest total cost (see plugins/afcAutoMap)
     afcAutoMap(file: FileStateGcodefile) {
         const fileColors = getFileFilamentColors(file)
         const fileTypes = convertStringToArray(file.filament_type ?? '')
         const usedTools = (file.filament_weights ?? []).flatMap((weight, tool) => (weight > 0 ? [tool] : []))
+        if (!usedTools.length) return
 
-        const lanes = this.afcLanes
-            .map((lane) => ({ lane, object: this.getAfcLaneObject(lane) }))
-            .filter(({ object }) => object.load && object.prep && object.color)
-
-        const pairs = usedTools
-            .flatMap((tool) => {
-                const color = fileColors[tool]
-                if (!color) return []
-                const type = (fileTypes[tool] ?? '').toLowerCase()
-                const [l1, a1, b1] = hexToLab(color)
-
-                return lanes.map(({ lane, object }) => {
-                    const [l2, a2, b2] = hexToLab(object.color)
-                    const mismatch = type && (object.material ?? '').toLowerCase() !== type ? 1 : 0
-                    return { tool, lane, mismatch, distance: Math.hypot(l1 - l2, a1 - a2, b1 - b2) }
-                })
-            })
-            .sort((a, b) => a.mismatch - b.mismatch || a.distance - b.distance)
-
-        const usedLanes = new Set<string>()
-        const mapped = new Set<number>()
-        const gcode: string[] = []
-
-        for (const { tool, lane } of pairs) {
-            if (mapped.has(tool) || usedLanes.has(lane)) continue
-            mapped.add(tool)
-            usedLanes.add(lane)
-
+        const isMapped = (lane: string, tool: number) => {
             const map = this.getAfcLaneObject(lane).map
-            const toolName = `T${tool}`
-            const tools: string[] = Array.isArray(map) ? map : [map]
-            if (!tools.some((t) => t?.toLowerCase() === toolName.toLowerCase())) {
-                gcode.push(`SET_MAP LANE=${lane} MAP=${toolName}`)
-            }
+            const tools = Array.isArray(map) ? map : [map]
+            return tools.some((t) => t?.toLowerCase() === `t${tool}`)
         }
 
-        if (gcode.length === 0) return
+        const tools: AutoMapTool[] = usedTools.map((tool) => ({
+            tool,
+            color: fileColors[tool],
+            material: fileTypes[tool],
+            weight: file.filament_weights?.[tool],
+        }))
 
-        const script = gcode.join('\n')
-        this.$store.dispatch('server/addEvent', { message: script, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script })
+        const lanes: AutoMapLane[] = this.afcLanes
+            .map((lane) => ({ lane, object: this.getAfcLaneObject(lane) }))
+            .filter(({ object }) => object.load && object.prep)
+            .map(({ lane, object }) => ({
+                lane,
+                color: object.color,
+                material: object.material,
+                weight: object.weight,
+                current: usedTools.reduce<boolean[]>((acc, tool) => {
+                    acc[tool] = isMapped(lane, tool)
+                    return acc
+                }, []),
+            }))
+
+        if (!lanes.length) {
+            this.$toast.warning(this.$t('Dialogs.StartPrint.Afc.AutoMapNoLanes').toString())
+            return
+        }
+
+        const mapping = autoMap(tools, lanes)
+        const unmapped = tools.filter(({ tool }) => !mapping.has(tool)).map(({ tool }) => `T${tool}`)
+
+        const gcode = [...mapping]
+            .filter(([tool, lane]) => !isMapped(lane, tool))
+            .map(([tool, lane]) => `SET_MAP LANE=${lane} MAP=T${tool}`)
+
+        if (gcode.length) {
+            this.$store.dispatch('printer/sendGcode', gcode.join('\n'))
+        }
+
+        if (unmapped.length) {
+            this.$toast.warning(
+                this.$t('Dialogs.StartPrint.Afc.AutoMapUnmapped', { tools: unmapped.join(', ') }).toString()
+            )
+        } else if (!gcode.length) {
+            this.$toast.success(this.$t('Dialogs.StartPrint.Afc.AutoMapUnchanged').toString())
+        }
     }
 
-    getAfcExtruderObject(extruder: string) {
-        const key_extruder = `AFC_extruder ${extruder}`
-        return this.getPrinterObject(key_extruder) ?? {}
+    getAfcExtruderObject(extruder: string): Partial<AfcExtruderStatus> {
+        return this.getPrinterObject<AfcExtruderStatus>(`AFC_extruder ${extruder}`) ?? {}
     }
 
-    getAfcExtruderSettings(extruder: string) {
-        const key = `AFC_extruder ${extruder}`
-        return this.getPrinterSettings(key) ?? {}
+    getAfcExtruderSettings(extruder: string): Partial<AfcExtruderSettings> {
+        return this.getPrinterSettings<AfcExtruderSettings>(`AFC_extruder ${extruder}`) ?? {}
     }
 
-    getAfcBufferObject(buffer: string) {
-        const key_buffer = `AFC_buffer ${buffer}`
-        return this.getPrinterObject(key_buffer)
+    getAfcBufferObject(buffer: string): Partial<AfcBufferStatus> | null {
+        return this.getPrinterObject<AfcBufferStatus>(`AFC_buffer ${buffer}`)
     }
 
-    getAfcHubObject(hub: string) {
-        const key = `AFC_hub ${hub}`
-        return this.getPrinterObject(key) ?? {}
+    getAfcHubObject(hub: string): Partial<AfcHubStatus> {
+        return this.getPrinterObject<AfcHubStatus>(`AFC_hub ${hub}`) ?? {}
+    }
+
+    // Builds "material | extruder temp | bed temp" display string, skipping missing temps
+    buildAfcMaterialDetails(material: string, extruderTemp: number | undefined, bedTemp: number | undefined): string {
+        const parts = [material || '--']
+        if (extruderTemp !== undefined) parts.push(`${extruderTemp}°C`)
+        if (bedTemp !== undefined) parts.push(`${bedTemp}°C`)
+
+        return parts.join(' | ')
+    }
+
+    // Builds translated "remaining | used" weight display string, or undefined when remaining weight is unknown
+    buildAfcWeightsOutput(remainingWeight: number | undefined, usedWeight: number | undefined): string | undefined {
+        if (remainingWeight === undefined) return undefined
+
+        const parts = [
+            this.$t('Panels.AfcPanel.WeightRemaining', {
+                weight: Math.round(remainingWeight),
+            }).toString(),
+        ]
+
+        if (usedWeight !== undefined) {
+            parts.push(
+                this.$t('Panels.AfcPanel.WeightUsed', {
+                    weight: Math.round(usedWeight),
+                }).toString()
+            )
+        }
+
+        return parts.join(' | ')
     }
 }
