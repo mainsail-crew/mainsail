@@ -1,8 +1,11 @@
 name: PR Title
 
 on:
-  pull_request_target:
-    types: [opened, reopened, edited]
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  pull-requests: read
 
 jobs:
   validate:
