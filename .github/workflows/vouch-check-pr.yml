@@ -22,7 +22,7 @@ jobs:
        contains(github.event.comment.body, '/recheck'))
     steps:
       - name: Checkout Repo for Vouch Templates
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Execute Vouch Check PR Action
         id: vouch
