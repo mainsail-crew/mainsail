@@ -257,9 +257,21 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
             if (objectName in this.$store.state.printer) return true
         })
 
-        if (!additionalSensorName) return null
+        if (additionalSensorName) return `${additionalSensorName} ${this.name}`
 
-        return `${additionalSensorName} ${this.name}`
+        // Look up companion object from sensor_type setting
+        const settings = this.printerObjectSettings
+        const sensorType = (settings.sensor_type ?? '').toLowerCase()
+
+        if (sensorType) {
+            const companionObjectName = `${sensorType} ${this.name}`
+
+            if (companionObjectName in this.$store.state.printer) {
+                return companionObjectName
+            }
+        }
+
+        return null
     }
 
     get rpm(): number | null {
