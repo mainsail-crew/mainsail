@@ -221,3 +221,5 @@ export const klipperRepos: KlipperRepos = {
         url: 'https://docs.kalico.gg/',
     },
 }
+
+export const docsUrlThumbnail = 'https://docs.mainsail.xyz/features/thumbnails/'

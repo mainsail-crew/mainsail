@@ -60,12 +60,7 @@
                     :title="$t('Settings.UiSettingsTab.GcodeThumbnails')"
                     :sub-title="$t('Settings.UiSettingsTab.GcodeThumbnailsDescription')"
                     :dynamic-slot-width="true">
-                    <v-btn
-                        outlined
-                        small
-                        color="primary"
-                        href="https://docs.mainsail.xyz/overview/features/thumbnails"
-                        target="_blank">
+                    <v-btn outlined small color="primary" :href="docsUrlThumbnail" target="_blank">
                         {{ $t('Settings.UiSettingsTab.Guide') }}
                     </v-btn>
                 </settings-row>
@@ -339,7 +334,13 @@ import Component from 'vue-class-component'
 import { Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { defaultLogoColor, defaultPrimaryColor, defaultBigThumbnailBackground, themes } from '@/store/variables'
+import {
+    defaultLogoColor,
+    defaultPrimaryColor,
+    defaultBigThumbnailBackground,
+    themes,
+    docsUrlThumbnail,
+} from '@/store/variables'
 import { Debounce } from 'vue-debounce-decorator'
 import { mdiRestart, mdiTimerOutline } from '@mdi/js'
 import type { PowerDevice } from '@/types/moonraker/DevicesRPC'
@@ -354,6 +355,7 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     mdiTimerOutline = mdiTimerOutline
 
     defaultBigThumbnailBackground = defaultBigThumbnailBackground
+    docsUrlThumbnail = docsUrlThumbnail
 
     get mode() {
         return this.$store.state.gui.uiSettings.mode
