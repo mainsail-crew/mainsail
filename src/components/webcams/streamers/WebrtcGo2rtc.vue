@@ -35,6 +35,7 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
 
     @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
     @Ref() readonly video!: HTMLVideoElement
 
     mounted() {
@@ -118,11 +119,13 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     get expanded(): boolean {
+        if (this.page !== 'dashboard') return true
+
         return this.$store.getters['gui/getPanelExpand']('webcam-panel', this.viewport) ?? false
     }
 
-    // start or stop the video when the expand state changes
-    @Watch('expanded', { immediate: true })
+    // start or stop the video when the expand state changes, the initial start happens in mounted()
+    @Watch('expanded')
     expandChanged(newExpanded: boolean): void {
         if (!newExpanded) {
             this.terminate()
@@ -145,6 +148,8 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     // adapted from https://github.com/AlexxIT/go2rtc/blob/master/www/webrtc.html
 
     start() {
+        if (!this.expanded) return
+
         if (!this.video) {
             this.scheduleRestart()
             return
