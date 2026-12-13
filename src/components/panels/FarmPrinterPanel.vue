@@ -51,7 +51,11 @@
                                 'service' in currentWebcam
                             "
                             class="webcamContainer">
-                            <webcam-wrapper :webcam="currentWebcam" :printer-url="webUrl" :show-fps="false" />
+                            <webcam-wrapper
+                                :webcam="currentWebcam"
+                                :printer-url="webUrl"
+                                :show-fps="false"
+                                page="farm" />
                         </div>
                         <v-card-title
                             class="white--text py-2"
