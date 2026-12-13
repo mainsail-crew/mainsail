@@ -8,7 +8,8 @@
             autoplay
             muted
             playsinline
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
         <webcam-nozzle-crosshair v-if="nozzleCrosshair" :webcam="camSettings" />
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
@@ -274,7 +275,7 @@ export default class WebrtcCameraStreamer extends Mixins(BaseMixin, WebcamMixin)
         }, delay)
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.stream)
     }
 

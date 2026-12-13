@@ -7,7 +7,8 @@
             muted
             :style="webcamStyle"
             class="webcamImage"
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
     </div>
 </template>
 
@@ -55,7 +56,7 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.play()
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 
