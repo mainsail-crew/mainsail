@@ -2,10 +2,27 @@ import Component from 'vue-class-component'
 import { W3C_COLORS } from '@/plugins/w3c'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import type { MmuAction, MmuDirection, MmuMachineStatus, MmuMachineUnit, MmuStatus } from '@/types/klipper/happyHare'
+import type {
+    MmuAction,
+    MmuActiveFilament,
+    MmuDirection,
+    MmuMachineStatus,
+    MmuMachineUnit,
+    MmuStatus,
+} from '@/types/klipper/happyHare'
+import type { SpoolmanSpool } from '@/types/spoolman'
 
 type MmuUnitGateMenuDisabled = boolean | ((gate: number) => boolean)
 type MmuUnitGateMenuAction = { kind: 'gcode'; command: string } | { kind: 'call'; fn: (gate: number) => void }
+
+export interface MmuGateFilament {
+    name: string | null
+    material: string | null
+    vendor: string | null
+    color: string | null
+    spoolId: number
+    temperature: number
+}
 
 export interface MmuUnitGateContextMenuItem {
     icon: string
@@ -165,6 +182,12 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return this.mmu?.filament_pos ?? FILAMENT_POS_UNKNOWN
     }
 
+    get mmuBypassFilament(): MmuActiveFilament | null {
+        if (this.mmuGate !== TOOL_GATE_BYPASS) return null
+
+        return this.mmu?.active_filament ?? null
+    }
+
     get mmuSyncDrive() {
         return this.mmu?.sync_drive ?? false
     }
@@ -203,6 +226,67 @@ export default class MmuMixin extends Mixins(BaseMixin) {
 
     getMmuMachineUnit(unitIndex: number): MmuMachineUnit | undefined {
         return (this.mmuMachine?.[`unit_${unitIndex}`] as MmuMachineUnit) ?? undefined
+    }
+
+    getMmuGateStatus(gateIndex: number): number {
+        if (gateIndex === TOOL_GATE_BYPASS) {
+            // the bypass has no gate status, so we use the filament position
+            if (this.mmuGate === TOOL_GATE_BYPASS && this.mmuFilamentPos === FILAMENT_POS_LOADED) return GATE_AVAILABLE
+
+            return GATE_EMPTY
+        }
+
+        return this.mmu?.gate_status?.[gateIndex] ?? GATE_EMPTY
+    }
+
+    getMmuGateFilament(gateIndex: number): MmuGateFilament {
+        if (gateIndex === TOOL_GATE_BYPASS) {
+            const filament = this.mmuBypassFilament
+            const spoolId = filament?.spool_id ?? -1
+
+            return {
+                name: filament?.filament_name || null,
+                material: filament?.material || null,
+                vendor: filament?.vendor || null,
+                color: filament?.color || null,
+                spoolId: spoolId > 0 ? spoolId : -1,
+                temperature: filament?.temperature || -1,
+            }
+        }
+
+        const spoolId = this.mmu?.gate_spool_id?.[gateIndex] ?? -1
+
+        return {
+            name: this.mmu?.gate_filament_name?.[gateIndex] || null,
+            material: this.mmu?.gate_material?.[gateIndex] || null,
+            vendor: null,
+            color: this.mmu?.gate_color?.[gateIndex] || null,
+            spoolId: spoolId > 0 ? spoolId : -1,
+            temperature: this.mmu?.gate_temperature?.[gateIndex] || -1,
+        }
+    }
+
+    /**
+     * Color of the gate (or bypass): Happy Hare color first, then the color of the assigned Spoolman spool.
+     */
+    getMmuGateColor(gateIndex: number): string | null {
+        const filament = this.getMmuGateFilament(gateIndex)
+        if (filament.color) return filament.color
+        if (filament.spoolId < 0) return null
+
+        const spool: SpoolmanSpool | null = this.$store.getters['server/spoolman/getSpool'](filament.spoolId)
+
+        return spool?.filament?.color_hex || null
+    }
+
+    /**
+     * True, if Happy Hare publishes identifying metadata for the bypass. A measurement only (e.g. `td`)
+     * doesn't identify the filament.
+     */
+    get hasMmuBypassFilamentIdentity(): boolean {
+        const filament = this.getMmuGateFilament(TOOL_GATE_BYPASS)
+
+        return !!(filament.name || filament.material || filament.vendor || filament.color || filament.spoolId > 0)
     }
 
     hasMmuSensor(sensorName: keyof MmuStatus['sensors']) {

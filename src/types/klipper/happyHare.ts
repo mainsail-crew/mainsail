@@ -29,6 +29,16 @@ export type MmuAction =
 
 export type MmuEspoolerState = 'rewind' | 'assist' | 'off'
 
+export interface MmuActiveFilament {
+    filament_name?: string
+    material?: string
+    vendor?: string
+    color?: string
+    spool_id?: number
+    temperature?: number
+    td?: number | null
+}
+
 /** Status of the `mmu` object */
 export interface MmuStatus {
     enabled: boolean
@@ -41,13 +51,7 @@ export interface MmuStatus {
     unit: number
     tool: number
     gate: number
-    active_filament: {
-        filament_name: string
-        material: string
-        color: string
-        spool_id: number
-        temperature: number
-    }
+    active_filament?: MmuActiveFilament
     num_toolchanges: number
     last_tool: number
     next_tool: number
