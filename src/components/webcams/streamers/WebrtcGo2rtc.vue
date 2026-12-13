@@ -127,6 +127,9 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     get enableAudio() {
+        // the farm card overlay covers the mute button and several printers could play at once
+        if (this.page === 'farm') return false
+
         return this.camSettings.extra_data?.enableAudio ?? false
     }
 
