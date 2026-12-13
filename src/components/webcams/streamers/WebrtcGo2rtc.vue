@@ -244,7 +244,7 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
 
         this.terminate()
 
-        this.restartTimeout = window.setTimeout(() => {
+        this.restartTimeout = setTimeout(() => {
             this.restartTimeout = null
             this.start()
         }, this.restartPause)
