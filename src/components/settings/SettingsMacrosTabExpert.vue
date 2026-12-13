@@ -397,17 +397,20 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
         return colors
     }
 
-    get allMacros() {
-        const search = (this.searchMacros ?? '').toLowerCase()
-        const macros = this.$store.getters['printer/macros'] ?? []
+    get allMacros(): PrinterStateMacro[] {
+        return this.$store.getters['printer/macros'] ?? []
+    }
 
-        return macros.filter((macro: PrinterStateMacro) => {
+    get filteredMacros() {
+        const search = (this.searchMacros ?? '').toLowerCase()
+
+        return this.allMacros.filter((macro: PrinterStateMacro) => {
             return macro.name.toLowerCase().includes(search) || macro.description?.toLowerCase().includes(search)
         })
     }
 
     get availableMacros() {
-        return this.allMacros.filter((m: GuiMacrosStateMacrogroupMacro) => !this.editGroupUsedMacros.includes(m.name))
+        return this.filteredMacros.filter((m: PrinterStateMacro) => !this.editGroupUsedMacros.includes(m.name))
     }
 
     get groups() {
