@@ -109,13 +109,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, {
-    FILAMENT_POS_LOADED,
-    GATE_AVAILABLE,
-    GATE_EMPTY,
-    NO_FILAMENT_COLOR,
-    TOOL_GATE_BYPASS,
-} from '@/components/mixins/mmu'
+import MmuMixin, { GATE_EMPTY, NO_FILAMENT_COLOR } from '@/components/mixins/mmu'
 import { filamentTextColor } from '@/plugins/helpers'
 import { SpoolmanSpool } from '@/types/spoolman'
 
@@ -135,11 +129,11 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get status() {
-        if (this.gateIndex === TOOL_GATE_BYPASS) {
-            if (this.mmuFilamentPos === FILAMENT_POS_LOADED) return GATE_AVAILABLE
-            return GATE_EMPTY
-        }
-        return this.mmu?.gate_status?.[this.gateIndex] ?? GATE_EMPTY
+        return this.getMmuGateStatus(this.gateIndex)
+    }
+
+    get gateFilament() {
+        return this.getMmuGateFilament(this.gateIndex)
     }
 
     get isNotEmpty() {
@@ -161,7 +155,7 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get spoolId() {
-        return this.mmu?.gate_spool_id?.[this.gateIndex] ?? -1
+        return this.gateFilament.spoolId
     }
 
     get spool(): SpoolmanSpool | null {
@@ -169,21 +163,21 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get spoolName() {
-        const mmuSpoolName = this.mmu?.gate_filament_name?.[this.gateIndex]
-
-        return this.spool?.filament.name || mmuSpoolName || this.$t('Panels.MmuPanel.Unknown').toString()
+        return this.spool?.filament.name || this.gateFilament.name || this.$t('Panels.MmuPanel.Unknown').toString()
     }
 
     get filamentColor() {
-        return this.formColorString(this.mmu?.gate_color?.[this.gateIndex] ?? null)
+        return this.formColorString(this.getMmuGateColor(this.gateIndex))
     }
 
     get filamentMaterial() {
-        return this.mmu?.gate_material?.[this.gateIndex] || this.$t('Panels.MmuPanel.Unknown').toString()
+        return (
+            this.gateFilament.material || this.spool?.filament.material || this.$t('Panels.MmuPanel.Unknown').toString()
+        )
     }
 
     get filamentTemperature() {
-        return this.mmu?.gate_temperature?.[this.gateIndex] ?? -1
+        return this.gateFilament.temperature
     }
 
     get filamentTransformScale1() {
