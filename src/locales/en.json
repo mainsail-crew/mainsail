@@ -234,7 +234,7 @@
         "FileStructure": "File Structure",
         "GoBack": "Go back",
         "IncludeNotFound": "Unable to find a readable config file at {path}.",
-        "OpenInclude": "Ctrl/Cmd+click an include to open its file.",
+        "OpenInclude": "Open {file} (Ctrl/Cmd+click)",
         "Preview": "Preview",
         "SaveClose": "Save & close",
         "SaveContinue": "Save & Continue",

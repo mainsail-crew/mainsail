@@ -1,10 +1,11 @@
-import { Decoration, EditorView, MatchDecorator, ViewPlugin } from '@codemirror/view'
+import { Decoration, EditorView, MatchDecorator, ViewPlugin, hoverTooltip } from '@codemirror/view'
 import { Prec } from '@codemirror/state'
+import i18n from '@/plugins/i18n'
 import { includePattern, resolveIncludePath } from './configIncludes'
+import { klipperDocsBaseTheme } from './KlipperDocsTooltip'
 
 export function KlipperIncludeLinks(
     open: (path: string) => void,
-    title: string,
     directory: string,
     availableFiles: ReadonlySet<string>
 ) {
@@ -20,10 +21,40 @@ export function KlipperIncludeLinks(
                 start + path.length,
                 Decoration.mark({
                     class: 'cm-include-link',
-                    attributes: { 'data-include': path, title },
+                    attributes: { 'data-include': path },
                 })
             )
         },
+    })
+    const tooltip = hoverTooltip((view, pos) => {
+        const line = view.state.doc.lineAt(pos)
+        for (const match of line.text.matchAll(includePattern)) {
+            const path = match[1].trim()
+            const resolvedPath = resolveIncludePath(directory, path)
+            if (!resolvedPath || !availableFiles.has(resolvedPath)) continue
+            const start = line.from + match.index + match[0].indexOf(match[1]) + match[1].indexOf(path)
+            if (pos < start || pos > start + path.length) continue
+            return {
+                pos: start,
+                end: start + path.length,
+                above: true,
+                arrow: true,
+                create() {
+                    const div = document.createElement('div')
+                    div.className = 'cm-tooltip-klipper-docs'
+                    div.innerHTML = i18n.t('Editor.OpenInclude', { file: '<a></a>' }).toString()
+                    const anchor = div.querySelector('a') ?? div.appendChild(document.createElement('a'))
+                    anchor.textContent = path
+                    anchor.addEventListener('mousedown', (event) => event.preventDefault())
+                    anchor.addEventListener('click', (event) => {
+                        event.preventDefault()
+                        open(path)
+                    })
+                    return { dom: div }
+                },
+            }
+        }
+        return null
     })
     const link = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>('.cm-include-link')
     return [
@@ -54,6 +85,8 @@ export function KlipperIncludeLinks(
                 },
             })
         ),
+        tooltip,
+        Prec.highest(klipperDocsBaseTheme),
         EditorView.baseTheme({ '.cm-include-link': { textDecoration: 'underline' } }),
     ]
 }

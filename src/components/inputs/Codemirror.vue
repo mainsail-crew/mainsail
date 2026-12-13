@@ -79,7 +79,6 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
         if (!this.includeNavigation) return []
         return KlipperIncludeLinks(
             (path) => this.$emit('openInclude', path),
-            this.$t('Editor.OpenInclude').toString(),
             this.includeDirectory,
             new Set(this.includeFiles)
         )
