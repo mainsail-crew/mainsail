@@ -1085,8 +1085,11 @@
             "ErrorWhileConnecting": "Error while connecting to {url}",
             "FPS": "FPS",
             "Headline": "Webcam",
+            "Mute": "Mute",
             "NoWebcam": "No webcam available. Add a webcam under \"Interface Settings\" -> \"Webcams\".",
-            "UnknownWebcamService": "Unknown Webcam Service"
+            "Play": "Play",
+            "UnknownWebcamService": "Unknown Webcam Service",
+            "Unmute": "Unmute"
         },
         "ZoffsetPanel": {
             "Clear": "Clear",
