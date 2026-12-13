@@ -11,7 +11,7 @@ import buildVersion from './src/plugins/build-version.ts'
 import buildReleaseInfo from './src/plugins/build-release_info.ts'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import postcssNesting from 'postcss-nesting'
-import { ROUTE_PATHS } from './src/routes/paths'
+import { ROUTE_PATHS } from './src/routes/paths.ts'
 
 const routeSegments = Object.values(ROUTE_PATHS)
     // strip dynamic segments (e.g. /embed/:slug -> /embed); subpaths are matched by the regex below
