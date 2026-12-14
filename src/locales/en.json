@@ -928,6 +928,7 @@
             "ToolTip": {
                 "Color": "Color",
                 "Empty": "Empty",
+                "NoSpoolId": "No spool ID",
                 "SpoolId": "Spool ID"
             },
             "TtgMapDialog": {
