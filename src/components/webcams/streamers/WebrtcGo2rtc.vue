@@ -12,7 +12,7 @@
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
-                <span class="mt-3">{{ status }}</span>
+                <span class="mt-3">{{ statusOutput }}</span>
             </v-col>
         </v-row>
     </div>
@@ -23,6 +23,7 @@ import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
+import { capitalize } from '@/plugins/helpers.ts'
 
 @Component
 export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
@@ -103,6 +104,12 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         return this.camSettings.extra_data?.enableAudio ?? false
     }
 
+    get statusOutput() {
+        if (this.status === 'unsupported') return this.$t('Panels.WebcamPanel.BrowserNotSupported')
+
+        return capitalize(this.status)
+    }
+
     // stop and restart the video if the url changes
     @Watch('url')
     changedUrl() {
@@ -149,6 +156,12 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         this.clearRestartTimeout()
         this.terminate()
         if (this.isDestroyed || !this.expanded) return
+
+        if (!this.webrtcSupported) {
+            this.log('WebRTC is not supported by this browser')
+            this.status = 'unsupported'
+            return
+        }
 
         if (!this.video) {
             this.scheduleRestart()

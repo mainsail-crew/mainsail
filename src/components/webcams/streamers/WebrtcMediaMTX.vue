@@ -12,7 +12,7 @@
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
-                <span class="mt-3">{{ capitalize(status) }}</span>
+                <span class="mt-3">{{ statusOutput }}</span>
             </v-col>
         </v-row>
     </div>
@@ -37,13 +37,6 @@ interface RTCIceServerWithCredentialType extends RTCIceServer {
 
 @Component
 export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
-    capitalize = capitalize
-
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
-    @Prop({ type: String, default: null }) readonly page!: string | null
-    @Ref() readonly video!: HTMLVideoElement
-
     pc: RTCPeerConnection | null = null
     restartTimeout: ReturnType<typeof setTimeout> | null = null
     status: string = 'connecting'
@@ -60,6 +53,11 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
     // incremented on every terminate, so pending async steps of an old connection attempt can detect that they are stale
     connectionId = 0
     isDestroyed = false
+
+    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
+    @Ref() readonly video!: HTMLVideoElement
 
     // stop the video and close the streams if the component is going to be destroyed so we don't leave hanging streams
     beforeDestroy() {
@@ -100,6 +98,12 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
         if (this.page !== 'dashboard') return true
 
         return this.$store.getters['gui/getPanelExpand']('webcam-panel', this.viewport) ?? false
+    }
+
+    get statusOutput() {
+        if (this.status === 'unsupported') return this.$t('Panels.WebcamPanel.BrowserNotSupported')
+
+        return capitalize(this.status)
     }
 
     // start or stop the video when the expanded state changes
@@ -207,6 +211,12 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
         this.clearRestartTimeout()
         this.terminate()
         if (this.isDestroyed || !this.expanded) return
+
+        if (!this.webrtcSupported) {
+            this.log('WebRTC is not supported by this browser')
+            this.status = 'unsupported'
+            return
+        }
 
         const connectionId = this.connectionId
         const url = this.url
