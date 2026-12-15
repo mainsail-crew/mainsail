@@ -14,15 +14,6 @@
             @keydown.meta.s.prevent="save(null)">
             <panel card-class="editor-dialog" :icon="editorIcon" :title="title">
                 <template #buttons>
-                    <v-btn
-                        v-if="includeHistory.length"
-                        icon
-                        tile
-                        :title="$t('Editor.GoBack').toString()"
-                        :disabled="navigating || loaderBool"
-                        @click="goBack">
-                        <v-icon>{{ mdiArrowLeft }}</v-icon>
-                    </v-btn>
                     <v-btn v-if="!markdownPreview" text tile class="d-none d-md-flex" @click="dialogDevices = true">
                         <v-icon small class="mr-1">{{ mdiUsb }}</v-icon>
                         {{ $t('Editor.DeviceDialog') }}
@@ -168,7 +159,6 @@ import Panel from '@/components/ui/Panel.vue'
 import CodemirrorAsync from '@/components/inputs/CodemirrorAsync'
 import type Codemirror from '@/components/inputs/Codemirror.vue'
 import {
-    mdiArrowLeft,
     mdiCloseThick,
     mdiContentSave,
     mdiFileDocumentOutline,
@@ -193,11 +183,6 @@ interface IncludeFile {
     size?: number
 }
 
-interface IncludeNavigation {
-    path: string
-    back: boolean
-}
-
 const INCLUDE_REQUEST_TIMEOUT = 30_000
 
 const editorPositions = new EditorPositionMemory()
@@ -212,9 +197,8 @@ const editorPositions = new EditorPositionMemory()
 })
 export default class TheEditor extends Mixins(BaseMixin) {
     navigating = false
-    pendingInclude: IncludeNavigation | null = null
+    pendingInclude: string | null = null
     includeFiles: string[] = []
-    includeHistory: string[] = []
 
     dialogConfirmChange = false
     dialogDevices = false
@@ -230,7 +214,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
      * Icons
      */
     mdiCloseThick = mdiCloseThick
-    mdiArrowLeft = mdiArrowLeft
     mdiHelp = mdiHelp
     mdiContentSave = mdiContentSave
     mdiRestart = mdiRestart
@@ -449,26 +432,21 @@ export default class TheEditor extends Mixins(BaseMixin) {
     openInclude(include: string) {
         if (!this.includeNavigation) return
         const path = resolveIncludePath(this.filepath, include)
-        if (path) this.requestNavigation({ path, back: false })
+        if (path) this.requestNavigation(path)
     }
 
-    goBack() {
-        const path = this.includeHistory[this.includeHistory.length - 1]
-        if (path) this.requestNavigation({ path, back: true })
-    }
-
-    requestNavigation(target: IncludeNavigation) {
+    requestNavigation(path: string) {
         if (this.navigating || this.loaderBool || this.dialogConfirmChange) return
-        if (target.path === [this.filepath, this.filename].filter(Boolean).join('/')) return
+        if (path === [this.filepath, this.filename].filter(Boolean).join('/')) return
         if (this.confirmUnsavedChanges && this.changed && this.isWriteable) {
-            this.pendingInclude = target
+            this.pendingInclude = path
             this.dialogConfirmChange = true
             return
         }
-        void this.navigateInclude(target)
+        void this.navigateInclude(path)
     }
 
-    async navigateInclude(target: IncludeNavigation, save = false) {
+    async navigateInclude(path: string, save = false) {
         if (this.navigating || this.loaderBool) return
         this.navigating = true
         try {
@@ -477,9 +455,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
             await this.$nextTick()
             const files = await this.loadIncludeFiles()
             if (!files) return
-            const file = files.find((file) => file.path === target.path)
+            const file = files.find((file) => file.path === path)
             if (!file) {
-                this.$toast.error(this.$t('Editor.IncludeNotFound', { path: target.path }).toString())
+                this.$toast.error(this.$t('Editor.IncludeNotFound', { path }).toString())
                 return
             }
             if (save) {
@@ -490,7 +468,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
                 })
                 if (!saved) return
             }
-            const previousPath = [this.filepath, this.filename].filter(Boolean).join('/')
             const separator = file.path.lastIndexOf('/')
             const opened = await this.$store.dispatch('editor/openFile', {
                 root: 'config',
@@ -501,8 +478,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
                 timeout: INCLUDE_REQUEST_TIMEOUT,
             })
             if (!opened) return
-            if (target.back) this.includeHistory.pop()
-            else this.includeHistory.push(previousPath)
             this.cancelConfirmation()
             this.structureActive = []
             this.structureOpen = []
@@ -510,7 +485,7 @@ export default class TheEditor extends Mixins(BaseMixin) {
             const nextView = this.editor?.cminstance
             if (nextView && this.fileroot === 'config') editorPositions.restore(nextView, this.editorPositionKey)
         } catch {
-            this.$toast.error(this.$t('Editor.FailedLoad', { filename: target.path }).toString())
+            this.$toast.error(this.$t('Editor.FailedLoad', { filename: path }).toString())
         } finally {
             this.navigating = false
         }
@@ -638,7 +613,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
         this.includeFilesRequest++
         this.cancelConfirmation()
         this.includeFiles = []
-        this.includeHistory = []
     }
 }
 </script>
