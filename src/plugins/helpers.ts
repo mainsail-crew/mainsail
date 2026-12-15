@@ -259,6 +259,12 @@ export const sortFiles = <T extends FileStateFile>(items: T[] | null, sortBy: st
 
         // Then make sure directories come first
         items.sort((a: T, b: T) => (a.isDirectory === b.isDirectory ? 0 : a.isDirectory ? -1 : 1))
+
+        items.sort((a: T, b: T) => {
+            const aPinned = Boolean((a as FileStateFile & { isPinned?: boolean }).isPinned)
+            const bPinned = Boolean((b as FileStateFile & { isPinned?: boolean }).isPinned)
+            return aPinned === bPinned ? 0 : aPinned ? -1 : 1
+        })
     }
 
     return items ?? []

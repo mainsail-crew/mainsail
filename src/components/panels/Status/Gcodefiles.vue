@@ -63,7 +63,13 @@ export default class StatusPanelGcodefiles extends Mixins(BaseMixin, ControlMixi
             })
         }
 
-        return [...gcodes].sort((a, b) => b.modified.getTime() - a.modified.getTime()).slice(0, this.filesLimit)
+        return [...gcodes]
+            .sort((a, b) => {
+                if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1
+
+                return b.modified.getTime() - a.modified.getTime()
+            })
+            .slice(0, this.filesLimit)
     }
 
     mounted() {

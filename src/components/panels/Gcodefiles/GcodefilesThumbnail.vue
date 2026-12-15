@@ -1,40 +1,45 @@
 <template>
-    <v-icon v-if="item.isDirectory">{{ mdiFolder }}</v-icon>
-    <v-tooltip
-        v-else-if="smallThumbnailUrl"
-        top
-        content-class="tooltip__content-opacity1"
-        :color="bigThumbnailTooltipColor"
-        :disabled="!bigThumbnailUrl">
-        <template #activator="{ on, attrs }">
-            <vue-load-image>
-                <img
-                    slot="image"
-                    :src="smallThumbnailUrl"
-                    width="32"
-                    height="32"
-                    :alt="item.filename"
-                    v-bind="attrs"
-                    v-on="on" />
-                <div slot="preloader">
-                    <v-progress-circular indeterminate color="primary" />
-                </div>
-                <div slot="error">
-                    <v-icon>{{ mdiFile }}</v-icon>
-                </div>
-            </vue-load-image>
-        </template>
-        <span>
-            <img :src="bigThumbnailUrl" width="250" :alt="item.filename" />
+    <div :class="{ 'fileicon-container': showPinOverlay }">
+        <v-icon v-if="item.isDirectory">{{ mdiFolder }}</v-icon>
+        <v-tooltip
+            v-else-if="smallThumbnailUrl"
+            top
+            content-class="tooltip__content-opacity1"
+            :color="bigThumbnailTooltipColor"
+            :disabled="!bigThumbnailUrl">
+            <template #activator="{ on, attrs }">
+                <vue-load-image>
+                    <img
+                        slot="image"
+                        :src="smallThumbnailUrl"
+                        width="32"
+                        height="32"
+                        :alt="item.filename"
+                        v-bind="attrs"
+                        v-on="on" />
+                    <div slot="preloader">
+                        <v-progress-circular indeterminate color="primary" />
+                    </div>
+                    <div slot="error">
+                        <v-icon>{{ mdiFile }}</v-icon>
+                    </div>
+                </vue-load-image>
+            </template>
+            <span>
+                <img :src="bigThumbnailUrl" width="250" :alt="item.filename" />
+            </span>
+        </v-tooltip>
+        <v-icon v-else>{{ mdiFile }}</v-icon>
+        <span v-if="showPinOverlay" class="pin">
+            <v-icon small>{{ mdiPin }}</v-icon>
         </span>
-    </v-tooltip>
-    <v-icon v-else>{{ mdiFile }}</v-icon>
+    </div>
 </template>
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile } from '@/store/files/types'
-import { mdiFile, mdiFolder } from '@mdi/js'
+import { mdiFile, mdiFolder, mdiPin } from '@mdi/js'
 import { defaultBigThumbnailBackground, thumbnailBigMin, thumbnailSmallMax, thumbnailSmallMin } from '@/store/variables'
 import { escapePath } from '@/plugins/helpers'
 import { ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
@@ -44,8 +49,13 @@ import type { GcodeThumbnail } from '@/types/moonraker/FileManagerRPC'
 export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
     mdiFile = mdiFile
     mdiFolder = mdiFolder
+    mdiPin = mdiPin
 
     @Prop({ type: Object }) declare readonly item: FileStateGcodefile | ServerJobQueueStateJob
+
+    get showPinOverlay(): boolean {
+        return !this.item.isDirectory && 'isPinned' in this.item && Boolean(this.item.isPinned)
+    }
 
     get bigThumbnailBackground() {
         return this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground
@@ -60,7 +70,6 @@ export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
     }
 
     get file(): FileStateGcodefile | null {
-        // job queue entries contain the gcode file as metadata
         if ('time_added' in this.item) return this.item.metadata ?? null
 
         return this.item
@@ -122,3 +131,16 @@ export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
     }
 }
 </script>
+<style scoped>
+.fileicon-container {
+    position: relative;
+    display: inline-flex;
+}
+
+.pin {
+    position: absolute;
+    top: 0;
+    right: 0;
+    filter: drop-shadow(0 0 4px black);
+}
+</style>

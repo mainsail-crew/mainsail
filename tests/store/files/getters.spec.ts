@@ -57,8 +57,15 @@ const createState = (): FileState => {
     return state
 }
 
-const createGetters = (state: FileState, jobs: ServerHistoryStateJob[] = []) => {
-    const rootState = { printer: { gcode: { commands: { M104: {}, M140: {} } } } } as unknown as RootState
+const createGetters = (
+    state: FileState,
+    jobs: ServerHistoryStateJob[] = [],
+    pinnedFiles: string[] = []
+) => {
+    const rootState = {
+        printer: { gcode: { commands: { M104: {}, M140: {} } } },
+        gui: { view: { gcodefiles: { pinnedFiles } } },
+    } as unknown as RootState
     const getPrintJobs = vi.fn((file: ServerHistoryFileReference) =>
         jobs.filter((job) => job.metadata.uuid === file.uuid)
     )
@@ -150,6 +157,13 @@ describe('files/getters', () => {
         expect(subFiles[0].filename).toBe('b.gcode')
         expect(subFiles[0].full_filename).toBe('sub/b.gcode')
         expect(subFiles[0].hasMetadata).toBe(false)
+    })
+
+    it('marks pinned gcode files', () => {
+        const { getters } = createGetters(createState(), [], ['a.gcode'])
+
+        expect(getters.getGcodeFile('a.gcode')?.isPinned).toBe(true)
+        expect(getters.getGcodeFile('sub/b.gcode')?.isPinned).toBe(false)
     })
 
     it('merges metadata, preheat gcode and print history', () => {
