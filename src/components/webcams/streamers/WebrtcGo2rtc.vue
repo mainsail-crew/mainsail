@@ -241,9 +241,14 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         }
 
         if (msg.type === 'webrtc/candidate') {
+            // a single invalid candidate is not fatal, the connection can still use the other ones
             pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(onError)
         } else if (msg.type === 'webrtc/answer') {
-            pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(onError)
+            // a rejected answer leaves the connection in 'new' state forever, so restart it
+            pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch((err: unknown) => {
+                onError(err)
+                if (this.pc === pc) this.scheduleRestart()
+            })
         }
     }
 
