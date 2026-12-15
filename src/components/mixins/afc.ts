@@ -208,11 +208,19 @@ export default class AfcMixin extends Mixins(BaseMixin) {
         return Math.min(100, Math.round((remainingWeight / fullWeight) * 100))
     }
 
+    // Prefer referenced_tools, because filament_weights can round small usages down to 0
+    afcGetUsedTools(file: FileStateGcodefile): number[] {
+        const referencedTools = file.referenced_tools ?? []
+        if (referencedTools.length > 0) return [...referencedTools].sort((a, b) => a - b)
+
+        return (file.filament_weights ?? []).flatMap((weight, tool) => (weight > 0 ? [tool] : []))
+    }
+
     // Map used tools to loaded lanes with the lowest total cost (see plugins/afcAutoMap)
     afcAutoMap(file: FileStateGcodefile) {
         const fileColors = getFileFilamentColors(file)
         const fileTypes = convertStringToArray(file.filament_type ?? '')
-        const usedTools = (file.filament_weights ?? []).flatMap((weight, tool) => (weight > 0 ? [tool] : []))
+        const usedTools = this.afcGetUsedTools(file)
         if (!usedTools.length) return
 
         const isMapped = (lane: string, tool: number) => {
