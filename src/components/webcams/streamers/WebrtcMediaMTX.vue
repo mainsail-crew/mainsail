@@ -12,7 +12,7 @@
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
-                <span class="mt-3">{{ capitalize(status) }}</span>
+                <span class="mt-3">{{ statusOutput }}</span>
             </v-col>
         </v-row>
     </div>
@@ -37,18 +37,11 @@ interface RTCIceServerWithCredentialType extends RTCIceServer {
 
 @Component
 export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
-    capitalize = capitalize
-
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
-    @Prop({ type: String, default: null }) readonly page!: string | null
-    @Ref() readonly video!: HTMLVideoElement
-
     pc: RTCPeerConnection | null = null
     restartTimeout: ReturnType<typeof setTimeout> | null = null
     status: string = 'connecting'
     eTag: string | null = null
-    sessionUuid: string | null = null
+    sessionUrl: string | null = null
     queuedCandidates: RTCIceCandidate[] = []
     offerData: OfferData = {
         iceUfrag: '',
@@ -57,13 +50,19 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
     }
     RESTART_PAUSE = 2000
     aspectRatio: number | null = null
+    // incremented on every terminate, so pending async steps of an old connection attempt can detect that they are stale
+    connectionId = 0
+    isDestroyed = false
+
+    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
+    @Ref() readonly video!: HTMLVideoElement
 
     // stop the video and close the streams if the component is going to be destroyed so we don't leave hanging streams
     beforeDestroy() {
-        this.terminate()
-
-        // clear any potentially open restart timeout
-        if (this.restartTimeout) clearTimeout(this.restartTimeout)
+        this.isDestroyed = true
+        this.stop()
     }
 
     get wrapperStyle() {
@@ -92,7 +91,6 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
     // stop and restart the video if the url changes
     @Watch('url')
     changedUrl() {
-        this.terminate()
         this.start()
     }
 
@@ -102,11 +100,17 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
         return this.$store.getters['gui/getPanelExpand']('webcam-panel', this.viewport) ?? false
     }
 
+    get statusOutput() {
+        if (this.status === 'unsupported') return this.$t('Panels.WebcamPanel.BrowserNotSupported')
+
+        return capitalize(this.status)
+    }
+
     // start or stop the video when the expanded state changes
     @Watch('expanded', { immediate: true })
     expandChanged(newExpanded: boolean): void {
         if (!newExpanded) {
-            this.terminate()
+            this.stop()
             return
         }
 
@@ -203,154 +207,147 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     async start() {
-        // clear any potentially open restart timeout
-        if (this.restartTimeout !== null) {
-            clearTimeout(this.restartTimeout)
-            this.restartTimeout = null
-        }
+        // close any existing connection and cancel pending restarts before starting a new one
+        this.clearRestartTimeout()
+        this.terminate()
+        if (this.isDestroyed || !this.expanded) return
 
-        // stop if url is not valid
-        if (this.url === null) {
-            this.log('invalid url')
-
-            this.scheduleRestart()
+        if (!this.webrtcSupported) {
+            this.log('WebRTC is not supported by this browser')
+            this.status = 'unsupported'
             return
         }
 
-        this.log('requesting ICE servers from ' + this.url)
+        const connectionId = this.connectionId
+        const url = this.url
+        this.status = 'connecting'
+        this.log('requesting ICE servers from ' + url)
 
         try {
-            const res = await fetch(this.url, { method: 'OPTIONS' })
+            const res = await fetch(url, { method: 'OPTIONS' })
+            if (connectionId !== this.connectionId) return
+
             if (res.status !== 204) {
                 this.log('error: Received bad status code:', res.status)
                 this.scheduleRestart()
                 return
             }
 
-            await this.onIceServers(res)
-        } catch {
-            this.log('error: Cannot connect to backend')
+            await this.onIceServers(res, url, connectionId)
+        } catch (err: unknown) {
+            if (connectionId !== this.connectionId) return
+
+            const message = err instanceof Error ? err.message : String(err ?? 'unknown error')
+            this.log('error: ' + message)
             this.scheduleRestart()
         }
     }
 
-    async onIceServers(res: Response) {
+    async onIceServers(res: Response, url: string, connectionId: number) {
         const iceServers = this.linkToIceServers(res.headers.get('Link'))
         this.log('ice servers:', iceServers)
 
         // https://webrtc.org/getting-started/unified-plan-transition-guide
-        this.pc = new RTCPeerConnection({
+        const pc = new RTCPeerConnection({
             iceServers,
             sdpSemantics: 'unified-plan',
         } as RTCConfiguration & { sdpSemantics?: string })
+        this.pc = pc
 
         const direction = 'sendrecv'
-        this.pc.addTransceiver('video', { direction })
-        this.pc.addTransceiver('audio', { direction })
+        pc.addTransceiver('video', { direction })
+        pc.addTransceiver('audio', { direction })
 
-        this.pc.onicecandidate = (evt: RTCPeerConnectionIceEvent) => this.onLocalCandidate(evt)
-        this.pc.oniceconnectionstatechange = () => this.onConnectionState()
+        pc.onicecandidate = (evt: RTCPeerConnectionIceEvent) => this.onLocalCandidate(evt, connectionId)
+        pc.oniceconnectionstatechange = () => this.onConnectionState(pc)
 
-        this.pc.ontrack = (evt) => {
+        pc.ontrack = (evt) => {
+            if (this.pc !== pc) return
+
             this.log('new track:', evt.track.kind)
             this.video.srcObject = evt.streams[0]
         }
 
-        const offer = await this.pc.createOffer()
-        await this.onLocalOffer(offer)
+        const offer = await pc.createOffer()
+        if (connectionId !== this.connectionId) return
+
+        await this.onLocalOffer(pc, offer, url, connectionId)
     }
 
-    async onLocalOffer(offer: RTCSessionDescriptionInit) {
-        try {
-            const res = await fetch(this.url ?? '', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/sdp' },
-                body: offer.sdp,
-            })
+    async onLocalOffer(pc: RTCPeerConnection, offer: RTCSessionDescriptionInit, url: string, connectionId: number) {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/sdp' },
+            body: offer.sdp,
+        })
 
-            if (res.status !== 201) {
-                this.log('error: Received bad status code:', res.status)
-                this.scheduleRestart()
-                return
-            }
+        const location = res.headers.get('Location') ?? ''
+        const sessionUrl = location !== '' ? `${url}/${location.substring(location.lastIndexOf('/') + 1)}` : null
 
-            this.offerData = this.parseOffer(offer.sdp ?? '')
-            this.pc?.setLocalDescription(offer)
-
-            this.eTag = res.headers.get('ETag')
-            const location = res.headers.get('Location') ?? ''
-            this.sessionUuid = location?.substring(location.lastIndexOf('/') + 1) ?? null
-
-            // fallback for MediaMTX v1.0.x with broken ETag header
-            if (res.headers.has('E-Tag')) this.eTag = res.headers.get('E-Tag')
-
-            const sdp = await res.text()
-            this.onRemoteAnswer(
-                new RTCSessionDescription({
-                    type: 'answer',
-                    sdp,
-                })
-            )
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : String(err ?? 'unknown error')
-            this.log(message)
-            this.scheduleRestart()
+        // this connection attempt is outdated, remove the session which was just created on the server
+        if (connectionId !== this.connectionId) {
+            if (res.status === 201 && sessionUrl !== null) this.deleteSession(sessionUrl)
+            return
         }
-    }
 
-    onRemoteAnswer(answer: RTCSessionDescription) {
-        if (this.restartTimeout !== null) return
-
-        try {
-            this.pc?.setRemoteDescription(answer)
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : String(err)
-            this.log(message)
+        if (res.status !== 201) {
+            this.log('error: Received bad status code:', res.status)
             this.scheduleRestart()
+            return
         }
+
+        this.sessionUrl = sessionUrl
+        this.eTag = res.headers.get('ETag')
+        // fallback for MediaMTX v1.0.x with broken ETag header
+        if (res.headers.has('E-Tag')) this.eTag = res.headers.get('E-Tag')
+
+        this.offerData = this.parseOffer(offer.sdp ?? '')
+        await pc.setLocalDescription(offer)
+        if (connectionId !== this.connectionId) return
+
+        const sdp = await res.text()
+        if (connectionId !== this.connectionId) return
+
+        await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp }))
+        if (connectionId !== this.connectionId) return
 
         if (this.queuedCandidates.length !== 0) {
-            this.sendLocalCandidates(this.queuedCandidates)
+            this.sendLocalCandidates(this.queuedCandidates, connectionId)
             this.queuedCandidates = []
         }
     }
 
-    onConnectionState() {
-        if (this.restartTimeout !== null) return
+    onConnectionState(pc: RTCPeerConnection) {
+        if (this.pc !== pc || this.restartTimeout !== null) return
 
-        this.status = this.pc?.iceConnectionState ?? ''
+        this.status = pc.iceConnectionState
         this.log('peer connection state:', this.status)
 
-        switch (this.status) {
-            case 'disconnected':
-                this.scheduleRestart()
-        }
+        if (['disconnected', 'failed'].includes(this.status)) this.scheduleRestart()
     }
 
-    onLocalCandidate(evt: RTCPeerConnectionIceEvent) {
-        if (this.restartTimeout !== null) return
+    onLocalCandidate(evt: RTCPeerConnectionIceEvent, connectionId: number) {
+        if (connectionId !== this.connectionId || this.restartTimeout !== null) return
+        if (evt.candidate === null) return
 
-        if (evt.candidate !== null) {
-            if (this.eTag === '') {
-                this.queuedCandidates.push(evt.candidate)
-                return
-            }
-
-            this.sendLocalCandidates([evt.candidate])
-        }
-    }
-
-    async sendLocalCandidates(candidates: RTCIceCandidate[]) {
-        if (this.sessionUuid === null) {
-            this.log('Session-UUID is null')
-            this.scheduleRestart()
-
+        // queue candidates until the session is established
+        if (this.sessionUrl === null) {
+            this.queuedCandidates.push(evt.candidate)
             return
         }
 
-        const url = (this.url ?? '') + '/' + this.sessionUuid
+        this.sendLocalCandidates([evt.candidate], connectionId)
+    }
+
+    async sendLocalCandidates(candidates: RTCIceCandidate[], connectionId: number) {
+        if (this.sessionUrl === null) {
+            this.log('Session-URL is null')
+            this.scheduleRestart()
+            return
+        }
+
         try {
-            const res = await fetch(url, {
+            const res = await fetch(this.sessionUrl, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/trickle-ice-sdpfrag',
@@ -358,6 +355,7 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
                 } as HeadersInit,
                 body: this.generateSdpFragment(this.offerData, candidates),
             })
+            if (connectionId !== this.connectionId) return
 
             if (res.status === 204) return
 
@@ -370,23 +368,57 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
             this.log(`bad status code ${res.status}`)
             this.scheduleRestart()
         } catch (err: unknown) {
+            if (connectionId !== this.connectionId) return
+
             const message = err instanceof Error ? err.message : String(err)
             this.log(message)
             this.scheduleRestart()
         }
     }
 
+    // remove the WHEP session on the server, so it doesn't stay open until it times out
+    deleteSession(sessionUrl: string) {
+        fetch(sessionUrl, { method: 'DELETE' }).catch(() => {
+            // ignore errors, older MediaMTX versions don't support this
+        })
+    }
+
+    // close the current connection and invalidate all pending async steps of it
     terminate() {
-        this.log('terminating')
+        this.connectionId++
 
         if (this.pc !== null) {
+            this.log('terminating')
             this.pc.close()
             this.pc = null
         }
+
+        if (this.sessionUrl !== null) {
+            this.deleteSession(this.sessionUrl)
+            this.sessionUrl = null
+        }
+
+        if (this.video) this.video.srcObject = null
+
+        this.eTag = null
+        this.queuedCandidates = []
+    }
+
+    // stop the stream completely, without scheduling a restart
+    stop() {
+        this.clearRestartTimeout()
+        this.terminate()
+    }
+
+    clearRestartTimeout() {
+        if (this.restartTimeout === null) return
+
+        clearTimeout(this.restartTimeout)
+        this.restartTimeout = null
     }
 
     scheduleRestart() {
-        if (this.restartTimeout !== null) return
+        if (this.restartTimeout !== null || this.isDestroyed) return
 
         this.terminate()
 
@@ -395,9 +427,6 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
             this.restartTimeout = null
             this.start()
         }, this.RESTART_PAUSE)
-
-        this.eTag = ''
-        this.queuedCandidates = []
     }
 
     onLoadedMetadata() {

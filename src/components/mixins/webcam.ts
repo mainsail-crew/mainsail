@@ -14,6 +14,11 @@ import BaseMixin from '@/components/mixins/base'
 
 @Component
 export default class WebcamMixin extends Mixins(BaseMixin) {
+    // some browsers (e.g. WebKitGTK in slicers on Linux) don't provide WebRTC at all
+    get webrtcSupported(): boolean {
+        return typeof RTCPeerConnection !== 'undefined'
+    }
+
     convertUrl(baseUrl: string, printerUrl: string | null) {
         let url = new URL(baseUrl, this.hostUrl.toString())
 
