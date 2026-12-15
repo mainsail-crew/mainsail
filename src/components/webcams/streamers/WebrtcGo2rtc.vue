@@ -8,7 +8,8 @@
             autoplay
             playsinline
             muted
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
@@ -245,7 +246,7 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         }, this.restartPause)
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 }
