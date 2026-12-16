@@ -450,9 +450,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
         if (this.navigating || this.loaderBool) return
         this.navigating = true
         try {
-            const view = this.editor?.cminstance
-            if (view && this.fileroot === 'config') editorPositions.remember(view, this.editorPositionKey)
-            await this.$nextTick()
             const files = await this.loadIncludeFiles()
             if (!files) return
             const file = files.find((file) => file.path === path)
@@ -481,9 +478,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
             this.cancelConfirmation()
             this.structureActive = []
             this.structureOpen = []
-            await this.$nextTick()
-            const nextView = this.editor?.cminstance
-            if (nextView && this.fileroot === 'config') editorPositions.restore(nextView, this.editorPositionKey)
         } catch {
             this.$toast.error(this.$t('Editor.FailedLoad', { filename: path }).toString())
         } finally {
@@ -521,11 +515,8 @@ export default class TheEditor extends Mixins(BaseMixin) {
 
         if (this.fileroot !== 'config') return
 
-        editorPositions.restore(view, this.editorPositionKey)
-    }
-
-    get editorPositionKey() {
-        return JSON.stringify([this.$store.getters['socket/getUrl'], this.fileroot, this.filepath, this.filename])
+        const key = JSON.stringify([this.$store.getters['socket/getUrl'], this.fileroot, this.filepath, this.filename])
+        editorPositions.restore(view, key)
     }
 
     escClose() {
