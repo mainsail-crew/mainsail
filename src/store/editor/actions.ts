@@ -70,9 +70,14 @@ export const actions: ActionTree<EditorState, RootState> = {
 
     async saveFile(
         { state, commit, dispatch, rootGetters, rootState },
-        payload: { content: string; restartServiceName: string | null; timeout?: number }
+        payload: {
+            content: string
+            restartServiceName: string | null
+            timeout?: number
+            target?: Pick<EditorState, 'filename' | 'fileroot' | 'filepath'>
+        }
     ): Promise<boolean> {
-        const { filename, fileroot, filepath } = state
+        const { filename, fileroot, filepath } = payload.target ?? state
 
         const content = new Blob([payload.content], { type: 'text/plain' })
         const formData = new FormData()

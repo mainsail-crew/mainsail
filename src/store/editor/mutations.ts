@@ -41,6 +41,14 @@ export const mutations: MutationTree<EditorState> = {
         Vue.set(state, 'bool', true)
     },
 
+    restoreTab(
+        state,
+        payload: Pick<EditorState, 'filename' | 'fileroot' | 'filepath' | 'permissions' | 'sourcecode' | 'loadedHash'>
+    ): void {
+        Object.assign(state, payload)
+        Vue.set(state, 'changed', hashEditorContent(payload.sourcecode) !== payload.loadedHash)
+    },
+
     updateSourcecode(state, sourcecode: string): void {
         Vue.set(state, 'sourcecode', sourcecode)
 
