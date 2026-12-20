@@ -22,8 +22,10 @@ export type GuiWebcamStateWebcamService =
     | 'webrtc-go2rtc'
     | 'webrtc-janus'
     | 'webrtc-mediamtx'
+    | 'esp32-cam'
 
 export interface GuiWebcamStateWebcamExtraData {
+    control_url?: string
     enableAudio?: boolean
     hideFps?: boolean
     nozzleCrosshair?: boolean
