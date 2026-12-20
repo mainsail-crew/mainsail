@@ -26,6 +26,7 @@ import WebcamMixin from '@/components/mixins/webcam'
 @Component
 export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
     jmuxer: JMuxer | null = null
+    ws: WebSocket | null = null
     status: string = 'connecting'
     aspectRatio: number | null = null
 
@@ -58,7 +59,7 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
 
     play() {
         this.status = 'connecting'
-        this.jmuxer?.destroy()
+        this.stop()
 
         // Only websocket streams supported
         if (!this.url.startsWith('ws://') && !this.url.startsWith('wss://')) {
@@ -86,21 +87,34 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
         })
 
         const ws = new WebSocket(this.url)
+        this.ws = ws
         ws.binaryType = 'arraybuffer'
         ws.addEventListener('message', (event) => {
+            if (this.ws !== ws) return
+
             this.jmuxer?.feed({
                 video: new Uint8Array(event.data),
             })
         })
 
         ws.addEventListener('error', (event) => {
+            // ignore errors of an already replaced socket (e.g. closed while still connecting)
+            if (this.ws !== ws) return
+
             this.status = 'error'
             console.log('jmuxer ws error:', event)
         })
     }
 
-    beforeUnmount() {
+    stop() {
+        this.ws?.close()
+        this.ws = null
         this.jmuxer?.destroy()
+        this.jmuxer = null
+    }
+
+    beforeDestroy() {
+        this.stop()
     }
 
     @Watch('camSettings', { deep: true })

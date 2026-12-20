@@ -24,6 +24,7 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
     aspectRatio: null | number = null
     isVisible = true
     hls: Hls | null = null
+    playbackRequestId = 0
 
     @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ default: null }) readonly printerUrl!: string | null
@@ -66,6 +67,8 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     play() {
+        const requestId = ++this.playbackRequestId
+
         if (Hls.isSupported()) {
             this.hls?.destroy()
 
@@ -83,14 +86,20 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
                 this.video.play()
             })
         } else if (this.video.canPlayType('application/vnd.apple.mpegurl')) {
-            fetch(this.url).then(() => {
+            // the fetch only orders the request; load errors are reported by the video element itself
+            const startNativePlayback = () => {
+                // ignore requests that were superseded by a newer play() or by destroying the component
+                if (requestId !== this.playbackRequestId) return
+
                 this.video.src = this.url
                 this.video.play()
-            })
+            }
+            fetch(this.url).then(startNativePlayback, startNativePlayback)
         }
     }
 
-    beforeUnmount() {
+    beforeDestroy() {
+        this.playbackRequestId++
         this.hls?.destroy()
     }
 }
