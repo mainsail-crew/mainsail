@@ -6,7 +6,8 @@
             autoplay
             :style="webcamStyle"
             class="webcamImage"
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
     </div>
 </template>
 
@@ -43,7 +44,7 @@ export default class HtmlVideo extends Mixins(BaseMixin, WebcamMixin) {
         }
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 }

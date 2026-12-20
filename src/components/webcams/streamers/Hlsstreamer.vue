@@ -7,12 +7,13 @@
             muted
             :style="webcamStyle"
             class="webcamImage"
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
     </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop, Ref } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Hls from 'hls.js'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
@@ -55,11 +56,12 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.play()
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 
-    updated() {
+    @Watch('url')
+    onUrlChanged() {
         this.play()
     }
 
