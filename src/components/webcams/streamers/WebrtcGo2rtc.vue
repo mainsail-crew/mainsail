@@ -5,11 +5,27 @@
             ref="video"
             :style="webcamStyle"
             class="webcamImage"
-            autoplay
             playsinline
-            muted
             @loadedmetadata="onVideoDimensionsChange"
             @resize="onVideoDimensionsChange" />
+        <v-btn
+            v-if="enableAudio && status === 'connected'"
+            icon
+            small
+            class="webcamMuteButton"
+            :title="muted ? $t('Panels.WebcamPanel.Unmute') : $t('Panels.WebcamPanel.Mute')"
+            @click.stop="toggleMute">
+            <v-icon small>{{ muted ? mdiVolumeOff : mdiVolumeHigh }}</v-icon>
+        </v-btn>
+        <v-btn
+            v-if="playbackBlocked && status === 'connected'"
+            icon
+            x-large
+            class="webcamPlayButton"
+            :title="$t('Panels.WebcamPanel.Play')"
+            @click.stop="resumePlayback">
+            <v-icon x-large>{{ mdiPlay }}</v-icon>
+        </v-btn>
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
@@ -25,9 +41,16 @@ import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
 import { capitalize } from '@/plugins/helpers.ts'
+import { mdiPlay, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js'
+
+const INTERACTION_EVENTS = ['click', 'keydown']
 
 @Component
 export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
+    mdiPlay = mdiPlay
+    mdiVolumeHigh = mdiVolumeHigh
+    mdiVolumeOff = mdiVolumeOff
+
     pc: RTCPeerConnection | null = null
     ws: WebSocket | null = null
     restartPause = 2000
@@ -35,6 +58,9 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     status: string = 'connecting'
     aspectRatio: number | null = null
     isDestroyed = false
+    muted = true
+    userMuted = false
+    playbackBlocked = false
 
     @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ default: null }) readonly printerUrl!: string | null
@@ -102,6 +128,9 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     get enableAudio() {
+        // the farm card overlay covers the mute button and several printers could play at once
+        if (this.page === 'farm') return false
+
         return this.camSettings.extra_data?.enableAudio ?? false
     }
 
@@ -184,6 +213,7 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
             if (track) localTracks.push(track)
         })
         this.video.srcObject = new MediaStream(localTracks)
+        this.playVideo()
 
         const ws = new WebSocket(this.url)
         this.ws = ws
@@ -263,6 +293,9 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     terminate() {
+        this.removeInteractionListeners()
+        this.playbackBlocked = false
+
         if (this.pc !== null) {
             this.log('terminating')
             this.pc.onicecandidate = null
@@ -310,10 +343,97 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
+
+    async playVideo(): Promise<void> {
+        const muted = !this.enableAudio || this.userMuted
+        this.playbackBlocked = false
+
+        if (await this.tryPlay(muted)) return
+
+        // the browser autoplay policy requires a user activation, retry on the next one
+        this.addInteractionListeners()
+
+        if (!muted && (await this.tryPlay(true))) {
+            this.log('autoplay with sound blocked, playing muted until the next user interaction')
+            return
+        }
+
+        this.log('autoplay blocked, waiting for user interaction')
+        this.playbackBlocked = true
+    }
+
+    // returns false, if the browser autoplay policy blocked the playback
+    async tryPlay(muted: boolean): Promise<boolean> {
+        this.setMuted(muted)
+
+        try {
+            await this.video.play()
+            return true
+        } catch (error) {
+            if (!(error instanceof DOMException)) throw error
+            if (error.name === 'NotAllowedError') return false
+            // a restart replaced the stream before playback started, the new stream handles its own playback
+            if (error.name === 'AbortError') return true
+
+            throw error
+        }
+    }
+
+    setMuted(muted: boolean) {
+        this.muted = muted
+        if (this.video) this.video.muted = muted
+    }
+
+    toggleMute() {
+        this.userMuted = !this.muted
+        this.resumePlayback()
+    }
+
+    resumePlayback() {
+        this.removeInteractionListeners()
+        this.playVideo()
+    }
+
+    onUserInteraction() {
+        // only activation triggering events lift the autoplay restriction (e.g. Escape does not)
+        const activation = navigator.userActivation as UserActivation | undefined
+        if (activation && !activation.isActive) return
+
+        this.resumePlayback()
+    }
+
+    addInteractionListeners() {
+        INTERACTION_EVENTS.forEach((event) => document.addEventListener(event, this.onUserInteraction))
+    }
+
+    removeInteractionListeners() {
+        INTERACTION_EVENTS.forEach((event) => document.removeEventListener(event, this.onUserInteraction))
+    }
 }
 </script>
 
 <style scoped>
+.webcamMuteButton {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 0 5px 0 0;
+}
+
+.webcamPlayButton {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+}
+
+html.theme--light .webcamMuteButton,
+html.theme--light .webcamPlayButton {
+    background: rgba(255, 255, 255, 0.7);
+}
+
 ._webcam_webrtc_output {
     aspect-ratio: calc(3 / 2);
 }
