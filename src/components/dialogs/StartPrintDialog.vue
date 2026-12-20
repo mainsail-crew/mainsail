@@ -87,7 +87,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
     get afcAutoMapDisabled() {
         if (this.printerIsPrinting || !this.klipperReadyForGui) return true
 
-        return !this.file.filament_weights?.some((weight) => weight > 0)
+        return !this.afcGetUsedTools(this.file).length
     }
 
     get active_spool(): SpoolmanSpool | null {
