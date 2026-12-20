@@ -378,9 +378,11 @@ export default class WebrtcMediaMTX extends Mixins(BaseMixin, WebcamMixin) {
 
     // remove the WHEP session on the server, so it doesn't stay open until it times out
     deleteSession(sessionUrl: string) {
-        fetch(sessionUrl, { method: 'DELETE' }).catch(() => {
-            // ignore errors, older MediaMTX versions don't support this
-        })
+        fetch(sessionUrl, { method: 'DELETE' })
+            .then((res) => {
+                if (!res.ok) this.log(`failed to delete WHEP session: bad status code ${res.status}`)
+            })
+            .catch((err) => this.log('failed to delete WHEP session', err))
     }
 
     // close the current connection and invalidate all pending async steps of it
