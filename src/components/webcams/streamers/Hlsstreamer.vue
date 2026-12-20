@@ -81,10 +81,12 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
                 this.video.play()
             })
         } else if (this.video.canPlayType('application/vnd.apple.mpegurl')) {
-            fetch(this.url).then(() => {
+            // the fetch only orders the request; load errors are reported by the video element itself
+            const startNativePlayback = () => {
                 this.video.src = this.url
                 this.video.play()
-            })
+            }
+            fetch(this.url).then(startNativePlayback, startNativePlayback)
         }
     }
 
