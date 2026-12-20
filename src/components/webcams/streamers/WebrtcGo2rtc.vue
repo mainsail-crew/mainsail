@@ -12,7 +12,7 @@
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
-                <span class="mt-3">{{ status }}</span>
+                <span class="mt-3">{{ statusOutput }}</span>
             </v-col>
         </v-row>
     </div>
@@ -23,6 +23,7 @@ import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
+import { capitalize } from '@/plugins/helpers.ts'
 
 @Component
 export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
@@ -32,9 +33,11 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     restartTimeout: ReturnType<typeof setTimeout> | null = null
     status: string = 'connecting'
     aspectRatio: number | null = null
+    isDestroyed = false
 
     @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
     @Ref() readonly video!: HTMLVideoElement
 
     mounted() {
@@ -43,10 +46,8 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
 
     // stop the video and close the streams if the component is going to be destroyed so we don't leave hanging streams
     beforeDestroy() {
-        this.terminate()
-
-        // clear any potentially open restart timeout
-        if (this.restartTimeout) clearTimeout(this.restartTimeout)
+        this.isDestroyed = true
+        this.stop()
     }
 
     get wrapperStyle() {
@@ -103,29 +104,35 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         return this.camSettings.extra_data?.enableAudio ?? false
     }
 
+    get statusOutput() {
+        if (this.status === 'unsupported') return this.$t('Panels.WebcamPanel.BrowserNotSupported')
+
+        return capitalize(this.status)
+    }
+
     // stop and restart the video if the url changes
     @Watch('url')
     changedUrl() {
-        this.terminate()
         this.start()
     }
 
     // stop and restart the video if enableAudio changes
     @Watch('enableAudio')
     changedEnableAudio() {
-        this.terminate()
         this.start()
     }
 
     get expanded(): boolean {
+        if (this.page !== 'dashboard') return true
+
         return this.$store.getters['gui/getPanelExpand']('webcam-panel', this.viewport) ?? false
     }
 
-    // start or stop the video when the expand state changes
-    @Watch('expanded', { immediate: true })
+    // start or stop the video when the expand state changes (initial start happens in mounted)
+    @Watch('expanded')
     expandChanged(newExpanded: boolean): void {
         if (!newExpanded) {
-            this.terminate()
+            this.stop()
             return
         }
 
@@ -145,6 +152,17 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     // adapted from https://github.com/AlexxIT/go2rtc/blob/master/www/webrtc.html
 
     start() {
+        // close any existing connection and cancel pending restarts before starting a new one
+        this.clearRestartTimeout()
+        this.terminate()
+        if (this.isDestroyed || !this.expanded) return
+
+        if (!this.webrtcSupported) {
+            this.log('WebRTC is not supported by this browser')
+            this.status = 'unsupported'
+            return
+        }
+
         if (!this.video) {
             this.scheduleRestart()
             return
@@ -153,67 +171,90 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
         this.log('connecting to ' + this.url)
         this.status = 'connecting'
 
-        this.pc = new RTCPeerConnection({
+        const pc = new RTCPeerConnection({
             iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
         })
+        this.pc = pc
 
         const localTracks: MediaStreamTrack[] = []
         const kinds = ['video', 'audio']
         kinds.forEach((kind: string) => {
-            const track = this.pc?.addTransceiver(kind, { direction: 'recvonly' }).receiver.track
+            const track = pc.addTransceiver(kind, { direction: 'recvonly' }).receiver.track
             if (track) localTracks.push(track)
         })
         this.video.srcObject = new MediaStream(localTracks)
 
-        this.ws = new WebSocket(this.url)
-        this.ws.addEventListener('open', () => this.onWebSocketOpen())
-        this.ws.addEventListener('message', (ev) => this.onWebSocketMessage(ev))
-        this.ws.addEventListener('close', (ev) => this.onWebSocketClose(ev))
-    }
+        const ws = new WebSocket(this.url)
+        this.ws = ws
 
-    onWebSocketOpen() {
-        this.log('open')
+        pc.onicecandidate = (ev) => {
+            if (this.pc !== pc || !ev.candidate || ws.readyState !== WebSocket.OPEN) return
 
-        if (this.restartTimeout !== null) {
-            clearTimeout(this.restartTimeout)
-            this.restartTimeout = null
+            const msg = { type: 'webrtc/candidate', value: ev.candidate.candidate }
+            ws.send(JSON.stringify(msg))
         }
 
-        this.pc?.addEventListener('icecandidate', (ev) => {
-            if (!ev.candidate) return
-            const msg = { type: 'webrtc/candidate', value: ev.candidate.candidate }
-            this.ws?.send(JSON.stringify(msg))
-        })
+        pc.onconnectionstatechange = () => {
+            if (this.pc !== pc) return
 
-        this.pc?.addEventListener('connectionstatechange', () => {
-            this.status = (this.pc?.connectionState ?? '').toString()
+            this.status = pc.connectionState.toString()
             this.log('connection state changed', this.status)
 
-            if (['failed', 'disconnected'].includes(this.status)) {
-                this.scheduleRestart()
-            }
-        })
+            if (['failed', 'disconnected'].includes(this.status)) this.scheduleRestart()
+        }
 
-        this.pc
-            ?.createOffer()
-            .then((offer) => this.pc?.setLocalDescription(offer))
-            .then(() => {
-                const msg = { type: 'webrtc/offer', value: this.pc?.localDescription?.sdp }
-                this.ws?.send(JSON.stringify(msg))
-            })
+        ws.onopen = () => this.onWebSocketOpen(pc, ws)
+        ws.onmessage = (ev) => this.onWebSocketMessage(pc, ev)
+        ws.onclose = (ev) => this.onWebSocketClose(ws, ev)
     }
 
-    onWebSocketMessage(ev: MessageEvent) {
-        const msg = JSON.parse(ev.data)
+    async onWebSocketOpen(pc: RTCPeerConnection, ws: WebSocket) {
+        if (this.ws !== ws) return
 
-        if (msg.type === 'webrtc/candidate') {
-            this.pc?.addIceCandidate({ candidate: msg.value, sdpMid: '0' })
-        } else if (msg.type === 'webrtc/answer') {
-            this.pc?.setRemoteDescription({ type: 'answer', sdp: msg.value })
+        this.log('open')
+
+        try {
+            const offer = await pc.createOffer()
+            if (this.pc !== pc) return
+
+            await pc.setLocalDescription(offer)
+            if (this.pc !== pc || ws.readyState !== WebSocket.OPEN) return
+
+            const msg = { type: 'webrtc/offer', value: pc.localDescription?.sdp }
+            ws.send(JSON.stringify(msg))
+        } catch (err: unknown) {
+            if (this.pc !== pc) return
+
+            const message = err instanceof Error ? err.message : String(err)
+            this.log('error creating offer: ' + message)
+            this.scheduleRestart()
         }
     }
 
-    onWebSocketClose(ev: CloseEvent) {
+    onWebSocketMessage(pc: RTCPeerConnection, ev: MessageEvent) {
+        if (this.pc !== pc) return
+
+        const msg = JSON.parse(ev.data)
+        const onError = (err: unknown) => {
+            const message = err instanceof Error ? err.message : String(err)
+            this.log(message)
+        }
+
+        if (msg.type === 'webrtc/candidate') {
+            // a single invalid candidate is not fatal, the connection can still use the other ones
+            pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(onError)
+        } else if (msg.type === 'webrtc/answer') {
+            // a rejected answer leaves the connection in 'new' state forever, so restart it
+            pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch((err: unknown) => {
+                onError(err)
+                if (this.pc === pc) this.scheduleRestart()
+            })
+        }
+    }
+
+    onWebSocketClose(ws: WebSocket, ev: CloseEvent) {
+        if (this.ws !== ws) return
+
         this.log('close')
         this.status = 'disconnected'
 
@@ -221,25 +262,45 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     terminate() {
-        this.log('terminating')
-
         if (this.pc !== null) {
+            this.log('terminating')
+            this.pc.onicecandidate = null
+            this.pc.onconnectionstatechange = null
             this.pc.close()
             this.pc = null
         }
 
         if (this.ws !== null) {
+            // remove the handlers first, so the close event of this socket can't trigger a restart
+            this.ws.onopen = null
+            this.ws.onmessage = null
+            this.ws.onclose = null
             this.ws.close()
             this.ws = null
         }
+
+        if (this.video) this.video.srcObject = null
+    }
+
+    // stop the stream completely, without scheduling a restart
+    stop() {
+        this.clearRestartTimeout()
+        this.terminate()
+    }
+
+    clearRestartTimeout() {
+        if (this.restartTimeout === null) return
+
+        clearTimeout(this.restartTimeout)
+        this.restartTimeout = null
     }
 
     scheduleRestart() {
-        if (this.restartTimeout !== null) return
+        if (this.restartTimeout !== null || this.isDestroyed) return
 
         this.terminate()
 
-        this.restartTimeout = window.setTimeout(() => {
+        this.restartTimeout = setTimeout(() => {
             this.restartTimeout = null
             this.start()
         }, this.restartPause)

@@ -13,7 +13,7 @@
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
-                <span class="mt-3">{{ capitalize(status) }}</span>
+                <span class="mt-3">{{ statusOutput }}</span>
             </v-col>
         </v-row>
     </div>
@@ -36,8 +36,6 @@ interface CameraStreamerResponse extends RTCSessionDescriptionInit {
     components: { WebcamNozzleCrosshair },
 })
 export default class WebrtcCameraStreamer extends Mixins(BaseMixin, WebcamMixin) {
-    capitalize = capitalize
-
     pc: RTCPeerConnection | null = null
     useStun = true
     aspectRatio: null | number = null
@@ -78,6 +76,12 @@ export default class WebrtcCameraStreamer extends Mixins(BaseMixin, WebcamMixin)
         return this.$store.getters['gui/getPanelExpand']('webcam-panel', this.viewport) ?? false
     }
 
+    get statusOutput() {
+        if (this.status === 'unsupported') return this.$t('Panels.WebcamPanel.BrowserNotSupported')
+
+        return capitalize(this.status)
+    }
+
     // start or stop the video when the expanded state changes
     @Watch('expanded', { immediate: true })
     expandChanged(newExpanded: boolean): void {
@@ -98,6 +102,12 @@ export default class WebrtcCameraStreamer extends Mixins(BaseMixin, WebcamMixin)
 
         if (!this.expanded) {
             this.log('Not expanded, not starting stream')
+            return
+        }
+
+        if (!this.webrtcSupported) {
+            this.log('WebRTC is not supported by this browser')
+            this.status = 'unsupported'
             return
         }
 
