@@ -10,6 +10,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import { convertName } from '@/plugins/helpers.ts'
 
 @Component
 export default class TemperaturePanelListItemEditAdditionalSensor extends Mixins(BaseMixin) {
@@ -33,7 +34,7 @@ export default class TemperaturePanelListItemEditAdditionalSensor extends Mixins
 
     get label() {
         return this.$t('Panels.TemperaturePanel.ShowNameInList', {
-            name: this.additionalSensor,
+            name: convertName(this.additionalSensor),
         })
     }
 }

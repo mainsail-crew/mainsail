@@ -13,7 +13,6 @@ import BaseMixin from '@/components/mixins/base'
 export default class TemperaturePanelListItemAdditionalSensorValue extends Mixins(BaseMixin) {
     @Prop({ type: Object, required: true }) readonly printerObject!: { [key: string]: number }
     @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: String, required: true }) readonly sensorType!: string
     @Prop({ type: String, required: true }) readonly keyName!: string
 
     get value() {
@@ -32,27 +31,24 @@ export default class TemperaturePanelListItemAdditionalSensorValue extends Mixin
         let unitPrefix: string | null = null
         let unitSuffix: string | null = null
 
-        if (this.keyName === 'gas') {
-            switch (this.sensorType) {
-                case 'sgp40':
-                    unitPrefix = 'VOC'
-                    break
-
-                case 'bme680':
-                    unitPrefix = 'IAQ'
-                    break
-            }
-        }
-
         switch (this.keyName) {
-            case 'pressure':
-                unitSuffix = 'hPa'
+            case 'current_z_adjust':
+                unitSuffix = 'mm'
+                break
+            case 'gas':
+                unitSuffix = 'Ω'
                 break
             case 'humidity':
                 unitSuffix = '%'
                 break
-            case 'current_z_adjust':
-                unitSuffix = 'mm'
+            case 'pressure':
+                unitSuffix = 'hPa'
+                break
+            case 'raw_signal':
+                unitPrefix = 'Raw'
+                break
+            case 'volatile_organic_compounds':
+                unitPrefix = 'VOC'
                 break
         }
 
@@ -66,7 +62,10 @@ export default class TemperaturePanelListItemAdditionalSensorValue extends Mixin
                 unitSuffix = 'μm'
             }
         }
-        if (this.keyName.startsWith('gas') || this.keyName === 'voc') value = this.value?.toFixed(0)
+
+        if (['gas', 'raw_signal', 'volatile_organic_compounds'].includes(this.keyName)) {
+            value = this.value?.toFixed(0)
+        }
 
         if (unitPrefix) output.push(`${unitPrefix}:`)
         output.push(value)
