@@ -7,7 +7,7 @@ import { camelize, capitalize, formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import { initableServerComponents, maxEventHistory } from '@/store/variables'
 import i18n from '@/plugins/i18n'
-import { isJsonRpcError, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
+import { isJsonRpcError, JSON_RPC_METHOD_NOT_FOUND, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
 import type { ProcStatUpdateNotification } from '@/types/moonraker/MachineRPC'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
 
@@ -241,8 +241,18 @@ export const actions: ActionTree<ServerState, RootState> = {
         commit('setKlippyConnected')
 
         try {
-            const printerInfo = await Vue.$socket.request('printer.info', undefined, { timeout: 2000 })
+            const printerInfo = await Vue.$socket
+                .request('printer.info', undefined, { timeout: 2000 })
+                .catch((e: unknown) => {
+                    if (isJsonRpcError(e) && e.code === JSON_RPC_METHOD_NOT_FOUND) return null
+                    throw e
+                })
             if (isObsolete()) return false
+
+            if (printerInfo === null) {
+                logDebug('Moonraker has not registered the klippy endpoints yet')
+                return false
+            }
 
             if (printerInfo.state !== 'ready') {
                 commit('setKlippyState', printerInfo.state)

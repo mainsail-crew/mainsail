@@ -240,8 +240,10 @@ describe('server/actions', () => {
             })
         })
 
-        it('propagates other errors of the printer init', async () => {
-            const error = { code: 400, message: 'Subscription failed' }
+        it.each([
+            { code: 400, message: 'Subscription failed' },
+            { code: -32601, message: 'Method not found' },
+        ])('propagates other errors of the printer init ($code)', async (error) => {
             printerInit = () => {
                 throw error
             }
@@ -349,6 +351,23 @@ describe('server/actions', () => {
 
             await vi.advanceTimersByTimeAsync(5000)
             expect(serverInfoCalls()).toBe(4)
+        })
+
+        it('keeps polling, if Moonraker has not registered the Klippy endpoints yet', async () => {
+            const printerInfo = responders['printer.info']
+            delete responders['printer.info']
+            const store = createStore()
+
+            await store.dispatch('server/startKlippyPolling')
+            await vi.advanceTimersByTimeAsync(1000)
+            expect(serverInfoCalls()).toBe(2)
+            expect(serverState(store).klippy_state).not.toBe('ready')
+
+            responders['printer.info'] = printerInfo
+            await vi.advanceTimersByTimeAsync(1000)
+
+            expect(serverState(store).klippy_state).toBe('ready')
+            expect(setInitializationError).not.toHaveBeenCalled()
         })
 
         it("doesn't start a second polling", async () => {
