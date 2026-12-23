@@ -1,23 +1,44 @@
+# Dependencies
 node_modules
-.DS_Store
-design
-*.log
-packages/test
+
+# Build output
 dist
 dev-dist
-temp
-.vuerc
+components.d.ts
 .version
-.versions
-.changelog
-.idea
-.vscode
-package-lock.json
-*.local
-.env
-.vscode
 
+# Tests & reports
+/coverage/
+cypress/downloads/
 cypress/screenshots/
 cypress/videos/
-components.d.ts
 i18n-extract
+
+# Environment & local config
+.env
+*.local
+
+# Logs, caches & temporary files
+*.log
+.eslintcache
+*.tsbuildinfo
+temp
+
+# Editors & IDEs
+.idea
+.vscode
+*.swp
+
+# AI tools (shared instructions live in AGENTS.md and agent_docs/)
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.opencode/
+.pi/
+CLAUDE.local.md
+
+# Operating system
+.DS_Store
+Thumbs.db
