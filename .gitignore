@@ -1,16 +1,28 @@
+# Dependencies
 node_modules
-.DS_Store
-*.log
+
+# Build output
 dist
 dev-dist
-temp
+components.d.ts
 .version
-.idea
-.vscode
-*.local
-.env
 
+# Tests & reports
 cypress/screenshots/
 cypress/videos/
-components.d.ts
 i18n-extract
+
+# Environment & local config
+.env
+*.local
+
+# Logs, caches & temporary files
+*.log
+temp
+
+# Editors & IDEs
+.idea
+.vscode
+
+# Operating system
+.DS_Store
