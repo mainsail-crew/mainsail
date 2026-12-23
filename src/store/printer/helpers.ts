@@ -143,6 +143,15 @@ export const sortMiscellaneous = (a: PrinterStateMiscellaneous, b: PrinterStateM
     return 0
 }
 
+/**
+ * Calculates the layer number at a Z height, 0 if the layer heights are missing or invalid.
+ */
+export const calcLayerNumber = (z: number, firstLayerHeight?: number, layerHeight?: number): number => {
+    if (firstLayerHeight === undefined || layerHeight === undefined || layerHeight <= 0) return 0
+
+    return Math.max(0, Math.round((z - firstLayerHeight) / layerHeight) + 1)
+}
+
 /** Averages the remaining times, that are selected in the GUI settings and available */
 export const averageTimes = (times: Record<string, number>, selected: string[]): number => {
     const values = selected.map((type) => times[type] ?? 0).filter((time) => time > 0)

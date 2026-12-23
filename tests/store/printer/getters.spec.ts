@@ -191,6 +191,50 @@ describe('printer/getters', () => {
             expect(getter(state, 'printCurrentLayer')).toBe(50)
         })
 
+        it.each([
+            [0.2, 0.2],
+            [0.24, 0.2],
+            [0.2, 0.12],
+            [0.3, 0.3],
+        ])('is not affected by float errors (first layer %s, layer height %s)', (first_layer_height, layer_height) => {
+            for (let layer = 1; layer <= 500; layer++) {
+                const z = Number((first_layer_height + (layer - 1) * layer_height).toFixed(3))
+                const heights = { first_layer_height, layer_height }
+                const state = {
+                    print_stats: { print_duration: 10 },
+                    gcode_move: { gcode_position: [0, 0, z, 0] },
+                }
+
+                expect(getter({ current_file: { ...heights, object_height: z } }, 'printMaxLayers')).toBe(layer)
+                expect(getter({ ...state, current_file: { ...heights, layer_count: 1000 } }, 'printCurrentLayer')).toBe(
+                    layer
+                )
+            }
+        })
+
+        it('stays on the current layer during a small z-hop', () => {
+            const state = {
+                print_stats: { print_duration: 10 },
+                gcode_move: { gcode_position: [0, 0, 1.08, 0] },
+                current_file: { first_layer_height: 0.2, layer_height: 0.2, layer_count: 50 },
+            }
+
+            expect(getter(state, 'printCurrentLayer')).toBe(5)
+        })
+
+        it.each([0, -0.2])('returns 0 with the invalid layer height %s', (layer_height) => {
+            const state = {
+                print_stats: { print_duration: 10 },
+                gcode_move: { gcode_position: [0, 0, 1, 0] },
+                current_file: { first_layer_height: 0.2, layer_height, object_height: 10 },
+            }
+
+            expect(getter(state, 'printMaxLayers')).toBe(0)
+            expect(
+                getter({ ...state, current_file: { ...state.current_file, layer_count: 50 } }, 'printCurrentLayer')
+            ).toBe(0)
+        })
+
         it('returns 0 without layer info', () => {
             expect(getter({}, 'printMaxLayers')).toBe(0)
             expect(getter({}, 'printCurrentLayer')).toBe(0)
