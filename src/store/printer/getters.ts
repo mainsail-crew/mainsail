@@ -13,6 +13,7 @@ import {
 } from '@/store/printer/types'
 import {
     averageTimes,
+    calcLayerNumber,
     CONTROLLABLE_FANS,
     DEFAULT_MAX_TEMP,
     EXTRUDER_SETTINGS,
@@ -111,12 +112,9 @@ export const getters: GetterTree<PrinterState, RootState> = {
 
         const file = state.current_file
         if (file?.layer_count) return file.layer_count
-        if (file?.first_layer_height === undefined || file.layer_height === undefined) return 0
-        if (file.object_height === undefined) return 0
+        if (file?.object_height === undefined) return 0
 
-        const max = Math.ceil((file.object_height - file.first_layer_height) / file.layer_height + 1)
-
-        return max > 0 ? max : 0
+        return calcLayerNumber(file.object_height, file.first_layer_height, file.layer_height)
     },
 
     printCurrentLayer: (state, getters): number => {
@@ -125,13 +123,11 @@ export const getters: GetterTree<PrinterState, RootState> = {
 
         const file = state.current_file
         if ((state.print_stats?.print_duration ?? 0) <= 0) return 0
-        if (file?.first_layer_height === undefined || file.layer_height === undefined) return 0
 
         const gcodePositionZ: number = state.gcode_move?.gcode_position?.[2] ?? 0
-        const layer = Math.ceil((gcodePositionZ - file.first_layer_height) / file.layer_height + 1)
-        if (layer > getters.printMaxLayers) return getters.printMaxLayers
+        const layer = calcLayerNumber(gcodePositionZ, file?.first_layer_height, file?.layer_height)
 
-        return layer > 0 ? layer : 0
+        return Math.min(layer, getters.printMaxLayers)
     },
 
     /** All visible macros: without a leading `_` and without macros, that rename an existing command */
