@@ -8,6 +8,8 @@ components.d.ts
 .version
 
 # Tests & reports
+/coverage/
+cypress/downloads/
 cypress/screenshots/
 cypress/videos/
 i18n-extract
@@ -18,11 +20,14 @@ i18n-extract
 
 # Logs, caches & temporary files
 *.log
+.eslintcache
+*.tsbuildinfo
 temp
 
 # Editors & IDEs
 .idea
 .vscode
+*.swp
 
 # AI tools (shared instructions live in AGENTS.md and agent_docs/)
 .agents/
@@ -36,3 +41,4 @@ CLAUDE.local.md
 
 # Operating system
 .DS_Store
+Thumbs.db
