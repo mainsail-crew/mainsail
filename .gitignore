@@ -24,5 +24,15 @@ temp
 .idea
 .vscode
 
+# AI tools (shared instructions live in AGENTS.md and agent_docs/)
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.opencode/
+.pi/
+CLAUDE.local.md
+
 # Operating system
 .DS_Store
