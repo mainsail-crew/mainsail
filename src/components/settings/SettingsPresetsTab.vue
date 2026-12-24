@@ -8,7 +8,7 @@
         <v-card v-else flat>
             <v-card-text>
                 <h3 class="text-h5 mb-3">{{ $t('Settings.PresetsTab.PreheatPresets') }}</h3>
-                <div v-for="(preset, key) in presets" :key="preset.index">
+                <div v-for="(preset, key) in presets" :key="preset.id">
                     <v-divider v-if="key" class="my-2" />
                     <presets-entry :preset="preset" @edit="edit" />
                 </div>

@@ -19,7 +19,7 @@ const extrapolateRemaining = (printDuration: number, progress: number): number =
     return Math.round(printDuration / progress - printDuration)
 }
 
-export const getters: GetterTree<FarmPrinterState, RootState> = {
+export const getters = {
     /** Protocol-relative base url of Moonraker, e.g. `//printer:7125/path` */
     baseUrl: (state): string => {
         const path = state.socket.path.replace(/^\/+|\/+$/g, '')
@@ -193,4 +193,4 @@ export const getters: GetterTree<FarmPrinterState, RootState> = {
     },
 
     webcams: (state): GuiWebcamStateWebcam[] => state.webcams.filter((webcam) => webcam.enabled),
-}
+} satisfies GetterTree<FarmPrinterState, RootState>

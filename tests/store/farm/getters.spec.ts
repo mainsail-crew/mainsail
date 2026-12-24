@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getters } from '@/store/farm/printer/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/farm/printer/getters'
 import type { FarmPrinterState } from '@/store/farm/printer/types'
 import type { RootState } from '@/store/types'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<FarmPrinterState, RootState> = moduleGetters
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] }
 

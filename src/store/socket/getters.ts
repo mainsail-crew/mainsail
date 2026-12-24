@@ -2,7 +2,7 @@ import { GetterTree } from 'vuex'
 import { SocketState } from '@/store/socket/types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<SocketState, RootState> = {
+export const getters = {
     getUrl: (state) => {
         const port = state.port !== 80 ? ':' + state.port : ''
         let path = '/' + state.path.replace(/^\/|\/$/g, '')
@@ -22,4 +22,4 @@ export const getters: GetterTree<SocketState, RootState> = {
     getWebsocketUrl: (state, getters) => {
         return state.protocol + ':' + getters['getUrl'] + '/websocket'
     },
-}
+} satisfies GetterTree<SocketState, RootState>

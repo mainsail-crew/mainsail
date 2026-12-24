@@ -72,7 +72,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     get title(): string {
         let title = this.$store.getters['getTitle']
 
-        if (this.isPrinterPowerOff) title = this.$t('App.Titles.PrinterOff')
+        if (this.isPrinterPowerOff) title = this.$t('App.Titles.PrinterOff').toString()
 
         return title
     }

@@ -9,8 +9,8 @@
                         <settings-row
                             :title="group.name !== '' ? group.name : '<' + $t('Settings.MacrosTab.UnknownGroup') + '>'"
                             :sub-title="
-                                $tc('Settings.MacrosTab.CountMacros', 'macros' in group ? group.macros.length : 0, {
-                                    count: 'macros' in group ? group.macros.length : 0,
+                                $tc('Settings.MacrosTab.CountMacros', group.macros?.length ?? 0, {
+                                    count: group.macros?.length ?? 0,
                                 })
                             "
                             :dynamic-slot-width="true">

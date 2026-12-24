@@ -8,7 +8,7 @@ import {
 import { RootState } from '@/store/types'
 import { getFileKey, pushToIndex } from '@/store/server/history/helpers'
 
-export const getters: GetterTree<ServerHistoryState, RootState> = {
+export const getters = {
     // the gcode files list looks up the jobs of every file, so the jobs are indexed once
     jobIndex(state): ServerHistoryJobIndex {
         const index: ServerHistoryJobIndex = { byUuid: new Map(), byFile: new Map(), byJobId: new Map() }
@@ -41,4 +41,4 @@ export const getters: GetterTree<ServerHistoryState, RootState> = {
             const job = file.job_id ? index.byJobId.get(file.job_id) : undefined
             return job ? [job] : []
         },
-}
+} satisfies GetterTree<ServerHistoryState, RootState>

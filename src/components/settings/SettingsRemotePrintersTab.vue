@@ -10,8 +10,8 @@
                     <v-divider v-if="index" class="my-2" />
                     <settings-row
                         :title="formatPrinterName(printer)"
-                        :loading="printer.socket.isConnecting"
-                        :icon="printer.socket.isConnected ? mdiCheckboxMarkedCircle : mdiCancel">
+                        :loading="printer.socket?.isConnecting"
+                        :icon="printer.socket?.isConnected ? mdiCheckboxMarkedCircle : mdiCancel">
                         <v-btn small outlined :disabled="!canAddPrinters" @click="editPrinter(printer)">
                             <v-icon left small>{{ mdiPencil }}</v-icon>
                             {{ $t('Settings.Edit') }}

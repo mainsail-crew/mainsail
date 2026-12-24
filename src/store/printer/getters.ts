@@ -59,7 +59,7 @@ import type {
 import { caseInsensitiveSort, formatEta, formatFrequency, getMacroParams } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<PrinterState, RootState> = {
+export const getters = {
     /** Print progress (0 to 1), calculated with the method selected in the GUI settings */
     printPercent: (state, getters, rootState): number => {
         const type = rootState.gui?.general?.calcPrintProgress ?? 'file-relative'
@@ -469,4 +469,4 @@ export const getters: GetterTree<PrinterState, RootState> = {
     hasScrewsTiltAdjust: (state): boolean => 'screws_tilt_adjust' in (state.configfile?.settings ?? {}),
 
     hasFirmwareRetraction: (state): boolean => 'firmware_retraction' in (state.configfile?.settings ?? {}),
-}
+} satisfies GetterTree<PrinterState, RootState>

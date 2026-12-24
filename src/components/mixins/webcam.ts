@@ -20,7 +20,7 @@ export default class WebcamMixin extends Mixins(BaseMixin) {
     }
 
     convertUrl(baseUrl: string, printerUrl: string | null) {
-        let url = new URL(baseUrl, this.hostUrl.toString())
+        let url = new URL(baseUrl, this.hostUrl)
 
         // use printerURL if it exists
         if (printerUrl !== null) url = new URL(baseUrl, printerUrl)
@@ -30,8 +30,8 @@ export default class WebcamMixin extends Mixins(BaseMixin) {
 
         if (baseUrl.startsWith('/')) {
             const ports = [80]
-            ports.push(this.$store.getters['server/getConfigValue']('server', 'port', 7125))
-            ports.push(this.$store.getters['server/getConfigValue']('server', 'ssl_port', 7130))
+            ports.push(this.$store.getters['server/getConfigValue']<number>('server', 'port') ?? 7125)
+            ports.push(this.$store.getters['server/getConfigValue']<number>('server', 'ssl_port') ?? 7130)
 
             if (!ports.includes(this.hostPort)) url.port = this.hostPort.toString()
         }

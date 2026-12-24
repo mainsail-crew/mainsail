@@ -3,7 +3,7 @@ import { ServerState, ServerStateEvent } from '@/store/server/types'
 import { formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<ServerState, RootState> = {
+export const getters = {
     getConsoleEvents:
         (state) =>
         (reverse = true, limit = 500): ServerStateEvent[] => {
@@ -55,4 +55,4 @@ export const getters: GetterTree<ServerState, RootState> = {
                 flag = flag.replace(/[ -]/g, '')
                 return flag.charAt(0).toUpperCase() + flag.slice(1)
             }),
-}
+} satisfies GetterTree<ServerState, RootState>

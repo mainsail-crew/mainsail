@@ -1,15 +1,15 @@
 import { GetterTree } from 'vuex'
-import { GuiPresetsHeaterPreset, GuiPresetsState, GuiPresetsStatePreset } from '@/store/gui/presets/types'
+import { GuiPresetsHeaterPreset, GuiPresetsPreset, GuiPresetsState } from '@/store/gui/presets/types'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiPresetsState, RootState> = {
+export const getters = {
     getCooldownGcode: (state): string => {
         return state.cooldownGcode ?? 'TURN_OFF_HEATERS'
     },
 
-    getPresets: (state): GuiPresetsStatePreset[] => {
-        const presets: GuiPresetsStatePreset[] = Object.entries(state.presets).map(([id, preset]) => ({
+    getPresets: (state): GuiPresetsPreset[] => {
+        const presets: GuiPresetsPreset[] = Object.entries(state.presets).map(([id, preset]) => ({
             ...preset,
             id,
         }))
@@ -45,4 +45,4 @@ export const getters: GetterTree<GuiPresetsState, RootState> = {
                 return 0
             })
         },
-}
+} satisfies GetterTree<GuiPresetsState, RootState>

@@ -99,7 +99,7 @@ export default class HistoryListPanelDetailMaintenance extends Mixins(BaseMixin)
     get history() {
         const array = []
 
-        let latest_entry_id = this.item.id
+        let latest_entry_id: string | null | undefined = this.item.id
         while (latest_entry_id) {
             const entry = this.allEntries.find((entry: GuiMaintenanceStateEntry) => entry.id === latest_entry_id)
             if (!entry) break

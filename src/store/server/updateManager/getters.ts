@@ -4,7 +4,7 @@ import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import { hasUpdate } from '@/store/server/updateManager/helpers'
 
-export const getters: GetterTree<ServerUpdateManagerState, RootState> = {
+export const getters = {
     /** All software updaters, sorted case-insensitively by name */
     sortedSoftware(state): ServerUpdateManagerStateSoftware[] {
         return caseInsensitiveSort([...state.software], 'name')
@@ -18,4 +18,4 @@ export const getters: GetterTree<ServerUpdateManagerState, RootState> = {
     hasSystemUpdater(state): boolean {
         return state.system !== null
     },
-}
+} satisfies GetterTree<ServerUpdateManagerState, RootState>

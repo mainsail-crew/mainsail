@@ -4,14 +4,14 @@ import semver from 'semver'
 import { minKlipperVersion, minMoonrakerVersion } from '@/store/variables'
 import i18n from '@/plugins/i18n'
 
-export const getters: GetterTree<RootState, RootState> = {
+export const getters = {
     getVersion: (state) => {
         return state.packageVersion
     },
 
-    getTitle: (state, getters) => {
+    getTitle: (state, getters): string => {
         if (!state.socket?.isConnected) return 'Mainsail'
-        if (state.server?.klippy_state !== 'ready') return i18n.t('App.Titles.Error')
+        if (state.server?.klippy_state !== 'ready') return i18n.t('App.Titles.Error').toString()
 
         // get printer_state
         let printer_state = state.printer?.print_stats?.state ?? ''
@@ -20,13 +20,15 @@ export const getters: GetterTree<RootState, RootState> = {
             printer_state = 'printing'
 
         // return pause title
-        if (printer_state === 'paused') return i18n.t('App.Titles.Pause')
+        if (printer_state === 'paused') return i18n.t('App.Titles.Pause').toString()
 
         // return complete title
         if (state.printer?.print_stats?.state === 'complete') {
-            let output = i18n.t('App.Titles.Complete', {
-                filename: state.printer.print_stats.filename,
-            })
+            let output = i18n
+                .t('App.Titles.Complete', {
+                    filename: state.printer.print_stats.filename,
+                })
+                .toString()
 
             // add printer name to title if it exists
             if (state.gui?.general.printername) output += `- ${state.gui?.general.printername}`
@@ -40,11 +42,13 @@ export const getters: GetterTree<RootState, RootState> = {
             const percent = Math.floor(getters['printer/printPercent'] * 100)
 
             if (eta !== '--') {
-                let output = i18n.t('App.Titles.PrintingETA', {
-                    percent: percent,
-                    filename: state.printer?.print_stats?.filename,
-                    eta,
-                })
+                let output = i18n
+                    .t('App.Titles.PrintingETA', {
+                        percent: percent,
+                        filename: state.printer?.print_stats?.filename,
+                        eta,
+                    })
+                    .toString()
 
                 // add printer name to title if it exists
                 if (state.gui?.general.printername) output += `- ${state.gui?.general.printername}`
@@ -52,10 +56,12 @@ export const getters: GetterTree<RootState, RootState> = {
                 return output
             }
 
-            let output = i18n.t('App.Titles.Printing', {
-                percent: percent,
-                filename: state.printer?.print_stats?.filename,
-            })
+            let output = i18n
+                .t('App.Titles.Printing', {
+                    percent: percent,
+                    filename: state.printer?.print_stats?.filename,
+                })
+                .toString()
 
             // add printer name to title if it exists
             if (state.gui?.general.printername) output += `- ${state.gui?.general.printername}`
@@ -115,4 +121,4 @@ export const getters: GetterTree<RootState, RootState> = {
 
         return dependencies
     },
-}
+} satisfies GetterTree<RootState, RootState>

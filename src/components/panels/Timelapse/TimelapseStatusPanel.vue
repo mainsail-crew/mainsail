@@ -126,7 +126,7 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
     }
 
     get moonrakerTimelapseConfig() {
-        return this.$store.getters['server/getConfigSection']('timelapse', {})
+        return this.$store.getters['server/getConfigSection']<{ flip_x?: boolean; flip_y?: boolean }>('timelapse')
     }
 
     get camId() {
@@ -143,8 +143,8 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
         if (this.existsSnapshoturlInMoonrakerConfig) {
             return {
                 transform: this.generateTransform(
-                    this.moonrakerTimelapseConfig.flip_x ?? false,
-                    this.moonrakerTimelapseConfig.flip_y ?? false,
+                    this.moonrakerTimelapseConfig?.flip_x ?? false,
+                    this.moonrakerTimelapseConfig?.flip_y ?? false,
                     0
                 ),
             }

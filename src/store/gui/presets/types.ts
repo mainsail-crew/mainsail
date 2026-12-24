@@ -10,6 +10,11 @@ export interface GuiPresetsStatePreset {
     values: Record<string, GuiPresetsStatePresetHeaterSetting>
 }
 
+/** A preset as the getters return it, the id is the key of the preset in the state */
+export interface GuiPresetsPreset extends GuiPresetsStatePreset {
+    id: string
+}
+
 interface GuiPresetsStatePresetHeaterSetting {
     bool: boolean
     type: 'heater' | 'temperature_fan'

@@ -11,7 +11,7 @@ import { allDashboardPanels, defaultTheme, themes } from '@/store/variables'
 import { RootState, Theme } from '@/store/types'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 
-export const getters: GetterTree<GuiState, RootState> = {
+export const getters = {
     getThemeName(state): string {
         const theme = state.uiSettings.theme
 
@@ -197,4 +197,4 @@ export const getters: GetterTree<GuiState, RootState> = {
 
         return false
     },
-}
+} satisfies GetterTree<GuiState, RootState>

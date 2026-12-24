@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { getters } from '@/store/server/history/getters'
 import type { ServerHistoryState, ServerHistoryStateJob } from '@/store/server/history/types'
-import type { RootState } from '@/store/types'
 
 const job = (job_id: string, metadata: ServerHistoryStateJob['metadata']): ServerHistoryStateJob =>
     ({ job_id, metadata, status: 'completed', start_time: 0 }) as ServerHistoryStateJob
 
 const getJobsForFile = (jobs: ServerHistoryStateJob[]) => {
     const state = { jobs } as ServerHistoryState
-    const moduleGetters = { jobIndex: getters.jobIndex(state, {}, {} as RootState, {}) }
-    const getter = getters.getJobsForFile(state, moduleGetters, {} as RootState, {})
+    const moduleGetters = { jobIndex: getters.jobIndex(state) }
+    const getter = getters.getJobsForFile(state, moduleGetters)
 
     return (modified: number, size: number, uuid: string | null, job_id: string | null): ServerHistoryStateJob[] =>
         getter({ modified, size, uuid, job_id })
