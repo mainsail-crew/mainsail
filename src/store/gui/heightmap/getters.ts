@@ -2,7 +2,7 @@ import { GetterTree } from 'vuex'
 import { GuiHeightmapState } from './types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiHeightmapState, RootState> = {
+export const getters = {
     getActiveColorSchemeList: (state): string[] => {
         const colorScheme = state.activecolorscheme
 
@@ -32,4 +32,4 @@ export const getters: GetterTree<GuiHeightmapState, RootState> = {
                 ]
         }
     },
-}
+} satisfies GetterTree<GuiHeightmapState, RootState>

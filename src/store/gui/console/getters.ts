@@ -4,7 +4,7 @@ import { caseInsensitiveSort } from '@/plugins/helpers'
 import { timelapseConsoleFilters } from '@/store/variables'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiConsoleState, RootState> = {
+export const getters = {
     getConsolefilters: (state): GuiConsoleStateFilter[] => {
         const filters = Object.entries(state.consolefilters).map(([id, filter]) => ({
             ...filter,
@@ -33,4 +33,4 @@ export const getters: GetterTree<GuiConsoleState, RootState> = {
 
         return output
     },
-}
+} satisfies GetterTree<GuiConsoleState, RootState>

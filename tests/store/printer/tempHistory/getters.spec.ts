@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getters } from '@/store/printer/tempHistory/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/printer/tempHistory/getters'
 import { getDefaultState } from '@/store/printer/tempHistory'
 import type { PrinterTempHistoryState } from '@/store/printer/tempHistory/types'
 import type { RootState } from '@/store/types'
 import { serie, sourceEntry } from './fixtures'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<PrinterTempHistoryState, RootState> = moduleGetters
 
 /** Resolves module getters lazily, so getters can depend on each other like in the store */
 const createGetters = (

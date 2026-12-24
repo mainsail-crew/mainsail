@@ -3,7 +3,6 @@ import { mutations } from '@/store/server/announcements/mutations'
 import { getters } from '@/store/server/announcements/getters'
 import { getDefaultState } from '@/store/server/announcements'
 import type { ServerAnnouncementsState, ServerAnnouncementsStateEntry } from '@/store/server/announcements/types'
-import type { RootState } from '@/store/types'
 
 const entry = (
     entry_id: string,
@@ -76,7 +75,7 @@ describe('server/announcements/getters', () => {
     it('returns only active announcements', () => {
         const state = createState()
 
-        const result = getters.activeAnnouncements(state, {}, {} as RootState, {})
+        const result = getters.activeAnnouncements(state)
 
         expect(result.map((item: ServerAnnouncementsStateEntry) => item.entry_id)).toEqual(['a'])
     })

@@ -2,7 +2,7 @@ import { GetterTree } from 'vuex'
 import { GuiMaintenanceState, GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiMaintenanceState, RootState> = {
+export const getters = {
     getEntries: (state): GuiMaintenanceStateEntry[] => {
         const entries: GuiMaintenanceStateEntry[] = []
 
@@ -44,4 +44,4 @@ export const getters: GetterTree<GuiMaintenanceState, RootState> = {
             return false
         })
     },
-}
+} satisfies GetterTree<GuiMaintenanceState, RootState>

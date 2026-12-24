@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getters } from '@/store/files/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/files/getters'
 import { mutations } from '@/store/files/mutations'
 import { getDefaultState } from '@/store/files'
 import type { FileState, FileStateEntry } from '@/store/files/types'
 import type { ServerHistoryFileReference, ServerHistoryStateJob } from '@/store/server/history/types'
 import type { RootState } from '@/store/types'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<FileState, RootState> = moduleGetters
 
 const entry = (name: string, overrides: Partial<FileStateEntry> = {}): FileStateEntry => ({
     name,

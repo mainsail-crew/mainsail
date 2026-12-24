@@ -15,7 +15,7 @@ import semver from 'semver'
 import { minBrowserVersions } from '@/store/variables'
 import { GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
 
-export const getters: GetterTree<GuiNotificationState, RootState> = {
+export const getters = {
     getNotifications: (_state, getters) => {
         const notifications: GuiNotificationStateEntry[] = [
             // moonraker announcements
@@ -452,4 +452,4 @@ export const getters: GetterTree<GuiNotificationState, RootState> = {
     getDismissByCategory: (_state, getters) => (category: GuiNotificationCategory) => {
         return getters.getDismiss.filter((dismiss: GuiNotificationStateDismissEntry) => dismiss.category === category)
     },
-}
+} satisfies GetterTree<GuiNotificationState, RootState>

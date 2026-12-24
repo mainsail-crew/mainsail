@@ -3,7 +3,7 @@ import { FarmState } from '@/store/farm/types'
 import { FarmPrinterConnectionState, FarmPrinterState } from '@/store/farm/printer/types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<FarmState, RootState> = {
+export const getters = {
     printers: (state): FarmPrinterState[] => Object.values(state),
 
     printerCount: (state): number => Object.keys(state).length,
@@ -18,4 +18,4 @@ export const getters: GetterTree<FarmState, RootState> = {
         (state) =>
         (id: string): FarmPrinterConnectionState =>
             state[id]?.socket ?? { isConnected: false, isConnecting: false },
-}
+} satisfies GetterTree<FarmState, RootState>

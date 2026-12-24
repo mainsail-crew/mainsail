@@ -142,7 +142,7 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
     @Ref() readonly imageDiv!: Vue
     @Ref() readonly panel!: Vue
 
-    get farmNamespace(): string {
+    get farmNamespace(): `farm/${string}` {
         return `farm/${this.printer.id}`
     }
 

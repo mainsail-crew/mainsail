@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { getters } from '@/store/server/sensor/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/server/sensor/getters'
 import type { ServerSensor, ServerSensorState } from '@/store/server/sensor/types'
 import type { RootState } from '@/store/types'
 import { sensor } from './fixtures'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<ServerSensorState, RootState> = moduleGetters
 
 const callGetter = <T>(name: string, sensors: Record<string, ServerSensor>): T => {
     const state: ServerSensorState = { sensors }

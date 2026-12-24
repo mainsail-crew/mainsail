@@ -16,6 +16,11 @@
 
 ## Vuex Store Modules
 
+`$store.getters` is typed. The types are inferred from the getters in `src/store/getterTypes.ts`:
+
+- Declare getters with `export const getters = { ... } satisfies GetterTree<ModuleState, RootState>`. A type annotation (`getters: GetterTree<...>`) would discard the return types.
+- Add new store modules to `RootGetters` in `src/store/getterTypes.ts`.
+
 ### `src/store/socket/`
 
 WebSocket connection state

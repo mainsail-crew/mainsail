@@ -20,7 +20,7 @@ import {
 } from '@/store/files/helpers'
 import type { FilePermission } from '@/types/moonraker/FileManagerRPC'
 
-export const getters: GetterTree<FileState, RootState> = {
+export const getters = {
     isDirectoryLoaded: (state) => (path: string) => normalizePath(path) in state.directories,
 
     /** Returns the permissions of a directory, subdirectories get them from their parent directory. */
@@ -173,4 +173,4 @@ export const getters: GetterTree<FileState, RootState> = {
         (state) =>
         (name: string): boolean =>
             name in (state.directories[CONFIG_ROOT]?.files ?? {}),
-}
+} satisfies GetterTree<FileState, RootState>

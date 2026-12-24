@@ -7,11 +7,11 @@ import { klipperRepos } from '@/store/variables'
 
 @Component
 export default class BaseMixin extends Vue {
-    get apiUrl(): boolean {
+    get apiUrl(): string {
         return this.$store.getters['socket/getUrl']
     }
 
-    get hostUrl(): boolean {
+    get hostUrl(): string {
         return this.$store.getters['socket/getHostUrl']
     }
 

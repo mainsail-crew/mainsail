@@ -2,7 +2,7 @@ import { GetterTree } from 'vuex'
 import { GuiMiscellaneousState } from '@/store/gui/miscellaneous/types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiMiscellaneousState, RootState> = {
+export const getters = {
     getEntryKey:
         (state) =>
         (type: string, name: string): string | undefined => {
@@ -13,4 +13,4 @@ export const getters: GetterTree<GuiMiscellaneousState, RootState> = {
                 return entry.type === type && entry.name === name
             })
         },
-}
+} satisfies GetterTree<GuiMiscellaneousState, RootState>

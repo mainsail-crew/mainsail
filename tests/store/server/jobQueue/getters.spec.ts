@@ -55,6 +55,6 @@ describe('server/jobQueue/getters', () => {
             queue_state: 'paused',
         }
 
-        expect(getters.jobsCount(state, {}, {} as RootState, {})).toBe(2)
+        expect(getters.jobsCount(state)).toBe(2)
     })
 })

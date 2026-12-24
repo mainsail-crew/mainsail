@@ -3,7 +3,7 @@ import { ServerJobQueueState, ServerJobQueueStateJob } from '@/store/server/jobQ
 import { RootState } from '@/store/types'
 import type { FileStateGcodefile } from '@/store/files/types'
 
-export const getters: GetterTree<ServerJobQueueState, RootState> = {
+export const getters = {
     /** Queued jobs, consecutive jobs of the same file are combined into one entry */
     jobs: (state, _getters, _rootState, rootGetters): ServerJobQueueStateJob[] => {
         const getGcodeFile = rootGetters['files/getGcodeFile'] as (path: string) => FileStateGcodefile | null
@@ -24,4 +24,4 @@ export const getters: GetterTree<ServerJobQueueState, RootState> = {
 
     /** Number of queued jobs, combined jobs are counted individually */
     jobsCount: (state): number => state.queued_jobs.length,
-}
+} satisfies GetterTree<ServerJobQueueState, RootState>

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { getters } from '@/store/server/power/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/server/power/getters'
 import type { ServerPowerState } from '@/store/server/power/types'
 import type { RootState } from '@/store/types'
 import type { PowerDevice } from '@/types/moonraker/DevicesRPC'
 import { powerDevice } from './fixtures'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<ServerPowerState, RootState> = moduleGetters
 
 const callGetter = <T>(name: string, devices: PowerDevice[]): T => {
     const state: ServerPowerState = { devices }

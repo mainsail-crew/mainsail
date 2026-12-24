@@ -187,7 +187,7 @@ import {
 import HistoryListPanelDetailsDialog from '@/components/dialogs/HistoryListPanelDetailsDialog.vue'
 import HistoryListEntryJob from '@/components/panels/History/HistoryListEntryJob.vue'
 import HistoryListPanelAddMaintenance from '@/components/dialogs/HistoryListPanelAddMaintenance.vue'
-import { GuiMaintenanceStateEntry, HistoryListRowMaintenance } from '@/store/gui/maintenance/types'
+import { HistoryListRowMaintenance } from '@/store/gui/maintenance/types'
 import HistoryListEntryMaintenance from '@/components/panels/History/HistoryListEntryMaintenance.vue'
 import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
 import HistoryMixin from '@/components/mixins/history'
@@ -247,7 +247,7 @@ export default class HistoryListPanel extends Mixins(BaseMixin, HistoryMixin, Hi
         if (this.showMaintenanceEntries) {
             entries = [
                 ...entries,
-                ...this.maintenanceEntries.map((entry: GuiMaintenanceStateEntry) => {
+                ...this.maintenanceEntries.map((entry): HistoryListRowMaintenance => {
                     return { ...entry, type: 'maintenance', select_id: `maintenance_${entry.id}` }
                 }),
             ]

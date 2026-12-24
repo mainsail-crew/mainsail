@@ -6,7 +6,7 @@ import type { PowerDevice } from '@/types/moonraker/DevicesRPC'
 /** Devices with a leading underscore are hidden in the UI, like hidden objects in Klipper */
 const isHiddenDevice = (device: PowerDevice): boolean => device.device.startsWith('_')
 
-export const getters: GetterTree<ServerPowerState, RootState> = {
+export const getters = {
     visibleDevices: (state): PowerDevice[] => state.devices.filter((device) => !isHiddenDevice(device)),
 
     getDevice:
@@ -17,4 +17,4 @@ export const getters: GetterTree<ServerPowerState, RootState> = {
     /** The device that is used for the printer, if no device is selected in the UI settings */
     autoPrinterDevice: (state): PowerDevice | null =>
         state.devices.find((device) => device.device.toLowerCase() === 'printer') ?? null,
-}
+} satisfies GetterTree<ServerPowerState, RootState>

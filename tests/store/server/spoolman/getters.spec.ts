@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { getters } from '@/store/server/spoolman/getters'
+import type { GetterTree } from 'vuex'
+import { getters as moduleGetters } from '@/store/server/spoolman/getters'
 import { getDefaultState } from '@/store/server/spoolman'
+import type { ServerSpoolmanState } from '@/store/server/spoolman/types'
 import type { RootState } from '@/store/types'
 import type { SpoolmanSpool } from '@/types/spoolman'
 import { spool } from './fixtures'
+
+/** The tests access the getters by a dynamic name */
+const getters: GetterTree<ServerSpoolmanState, RootState> = moduleGetters
 
 const callGetter = <T>(name: string, spools: SpoolmanSpool[]): T => {
     const state = { ...getDefaultState(), spools }

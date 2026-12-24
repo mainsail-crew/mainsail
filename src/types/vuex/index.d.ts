@@ -2,6 +2,7 @@ import _Vue, { WatchOptions } from "vue";
 
 // augment typings of Vue.js
 import "./vue";
+import type { RootGetters } from "@/store/getterTypes";
 
 import { mapState, mapMutations, mapGetters, mapActions, createNamespacedHelpers } from "./helpers";
 import createLogger from "./logger";
@@ -9,11 +10,11 @@ import createLogger from "./logger";
 export * from "./helpers";
 export * from "./logger";
 
-export declare class Store<S> {
+export declare class Store<S, G = any> {
   constructor(options: StoreOptions<S>);
 
   readonly state: S;
-  readonly getters: any;
+  readonly getters: G;
 
   replaceState(state: S): void;
 
@@ -59,7 +60,7 @@ export interface ActionContext<S, R> {
   state: S;
   getters: any;
   rootState: R;
-  rootGetters: any;
+  rootGetters: RootGetters;
 }
 
 export interface Payload {

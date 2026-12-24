@@ -11,7 +11,7 @@ import {
     serieDatasetType,
 } from '@/store/printer/tempHistory/helpers'
 
-export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
+export const getters = {
     getSerie:
         (state) =>
         (name: string): PrinterTempHistoryStateSerie | null =>
@@ -117,4 +117,4 @@ export const getters: GetterTree<PrinterTempHistoryState, RootState> = {
 
     temperatureStoreSize: (_state, _getters, _rootState, rootGetters): number =>
         rootGetters['server/getConfigValue']('data_store', 'temperature_store_size', DEFAULT_TEMPERATURE_STORE_SIZE),
-}
+} satisfies GetterTree<PrinterTempHistoryState, RootState>

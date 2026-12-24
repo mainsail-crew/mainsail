@@ -42,7 +42,7 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
 
     get url() {
         const baseUrl = this.camSettings.stream_url
-        let url = new URL(baseUrl, this.printerUrl === null ? this.hostUrl.toString() : this.printerUrl)
+        let url = new URL(baseUrl, this.printerUrl === null ? this.hostUrl : this.printerUrl)
         url.port = '8188'
         url.protocol = this.printerUrl?.startsWith('https') ? 'wss' : 'ws'
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { getters } from '@/store/server/updateManager/getters'
 import { getDefaultState } from '@/store/server/updateManager'
 import type { ServerUpdateManagerState, ServerUpdateManagerStateSoftware } from '@/store/server/updateManager/types'
-import type { RootState } from '@/store/types'
 import { commit, gitRepo, netStatus } from './fixtures'
 
 const createState = (overrides: Partial<ServerUpdateManagerState>): ServerUpdateManagerState => ({
@@ -11,7 +10,7 @@ const createState = (overrides: Partial<ServerUpdateManagerState>): ServerUpdate
 })
 
 const sortedSoftware = (state: ServerUpdateManagerState) =>
-    getters.sortedSoftware(state, {}, {} as RootState, {}) as ServerUpdateManagerStateSoftware[]
+    getters.sortedSoftware(state) as ServerUpdateManagerStateSoftware[]
 
 const names = (software: ServerUpdateManagerStateSoftware[]) => software.map((entry) => entry.name)
 
@@ -35,19 +34,13 @@ describe('server/updateManager/getters', () => {
             ],
         })
 
-        const updatable = getters.updatableSoftware(
-            state,
-            { sortedSoftware: sortedSoftware(state) },
-            {} as RootState,
-            {}
-        )
+        const updatable = getters.updatableSoftware(state, { sortedSoftware: sortedSoftware(state) })
 
         expect(names(updatable as ServerUpdateManagerStateSoftware[])).toEqual(['klipper', 'mainsail'])
     })
 
     it('detects the system updater', () => {
-        const hasSystemUpdater = (state: ServerUpdateManagerState) =>
-            getters.hasSystemUpdater(state, {}, {} as RootState, {})
+        const hasSystemUpdater = (state: ServerUpdateManagerState) => getters.hasSystemUpdater(state)
 
         expect(hasSystemUpdater(createState({ system: null }))).toBe(false)
         expect(hasSystemUpdater(createState({ system: { package_count: 0, package_list: [] } }))).toBe(true)

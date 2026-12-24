@@ -1,11 +1,11 @@
 import { GetterTree } from 'vuex'
-import { GuiRemoteprintersState, GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
+import { GuiRemoteprintersPrinter, GuiRemoteprintersState } from '@/store/gui/remoteprinters/types'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiRemoteprintersState, RootState> = {
-    getRemoteprinters: (state, _getters, _rootState, rootGetters): GuiRemoteprintersStatePrinter[] => {
-        const printers: GuiRemoteprintersStatePrinter[] = []
+export const getters = {
+    getRemoteprinters: (state, _getters, _rootState, rootGetters): GuiRemoteprintersPrinter[] => {
+        const printers: GuiRemoteprintersPrinter[] = []
 
         Object.keys(state.printers).forEach((id: string) => {
             const socket = { ...rootGetters['farm/printerSocket'](id) }
@@ -15,4 +15,4 @@ export const getters: GetterTree<GuiRemoteprintersState, RootState> = {
 
         return caseInsensitiveSort(printers, 'hostname')
     },
-}
+} satisfies GetterTree<GuiRemoteprintersState, RootState>
