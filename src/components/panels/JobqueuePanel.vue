@@ -17,7 +17,7 @@
                 </v-tooltip>
             </v-btn>
             <v-btn
-                v-if="['ready', 'loading'].includes(queueState)"
+                v-if="queueState === 'ready' || queueState === 'loading'"
                 color="warning"
                 :loading="loadings.includes('pauseJobqueue')"
                 icon
