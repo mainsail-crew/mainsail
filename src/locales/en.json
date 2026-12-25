@@ -1,5 +1,6 @@
 {
     "App": {
+        "Logo": "Logo",
         "Notifications": {
             "BrowserWarnings": {
                 "Description": "{name} is outdated and not fully supported. The current version is {version}, but Mainsail requires version {minVersion} or higher.",

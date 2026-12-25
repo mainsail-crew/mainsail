@@ -67,7 +67,7 @@
                                         :src="logoUrl"
                                         style="width: 100%"
                                         class="my-auto"
-                                        :alt="$t('Settings.UiSettingsTab.Logo').toString()" />
+                                        :alt="$t('App.Logo').toString()" />
                                     <mainsail-logo v-else :color="logoColor" style="width: 100%" class="my-auto" />
                                 </v-col>
                                 <v-col class="col" style="width: 100px">

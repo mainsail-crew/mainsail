@@ -26,7 +26,7 @@
                         :src="sidebarLogo"
                         :style="logoCssVars"
                         class="nav-logo"
-                        :alt="$t('Settings.UiSettingsTab.Logo').toString()" />
+                        :alt="$t('App.Logo').toString()" />
                     <mainsail-logo v-else :color="logoColor" :style="logoCssVars" class="nav-logo" :ripple="false" />
                     <span v-if="navigationStyle !== 'iconsOnly'" class="text-h6 font-weight-regular text-truncate">
                         {{ printerName }}
