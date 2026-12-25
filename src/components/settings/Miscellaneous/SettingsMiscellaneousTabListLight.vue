@@ -18,6 +18,7 @@ import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiPalette, mdiPencil } from '@mdi/js'
 import { convertName } from '@/plugins/helpers'
 import MiscellaneousMixin from '@/components/mixins/miscellaneous'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { SettingsRow },
@@ -35,14 +36,14 @@ export default class SettingsMiscellaneousTabListLight extends Mixins(BaseMixin,
         return this.convertName(this.name)
     }
 
-    get settings() {
+    get settings(): Partial<LedSettings> {
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        const settings = this.$store.state.printer.configfile?.settings ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
 
-        return settings[key] ?? {}
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
-    get chainCount() {
+    get chainCount(): number {
         return this.settings.chain_count ?? 1
     }
 
