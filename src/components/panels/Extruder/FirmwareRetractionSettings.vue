@@ -1,10 +1,7 @@
 <template>
     <div v-if="existsFirmwareRetraction">
         <v-container>
-            <responsive
-                :breakpoints="{
-                    small: (el) => el.width <= 350,
-                }">
+            <responsive :breakpoints="breakpoints">
                 <template #default="{ el }">
                     <v-row>
                         <v-col :class="{ 'col-12': el.is.small }">
@@ -86,6 +83,7 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import { Debounce } from 'vue-debounce-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Panel from '@/components/ui/Panel.vue'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
@@ -95,6 +93,10 @@ import ControlMixin from '@/components/mixins/control'
     components: { Panel, NumberInput, Responsive },
 })
 export default class FirmwareRetractionSettings extends Mixins(BaseMixin, ControlMixin) {
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width <= 350,
+    }
+
     get retractLength(): number {
         return Math.floor((this.$store.state.printer?.firmware_retraction?.retract_length ?? 0) * 100) / 100
     }

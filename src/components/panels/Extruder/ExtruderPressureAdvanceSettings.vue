@@ -1,9 +1,5 @@
 <template>
-    <responsive
-        :breakpoints="{
-            small: (el) => el.width <= 350,
-            medium: (el) => el.width > 350 && el.width <= 500,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container>
                 <v-row>
@@ -39,6 +35,7 @@
 <script lang="ts">
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Responsive from '@/components/ui/Responsive.vue'
 import { mdiRestart } from '@mdi/js'
 
@@ -47,6 +44,11 @@ import { mdiRestart } from '@mdi/js'
 })
 export default class ExtruderPressureAdvanceSettings extends Mixins(BaseMixin) {
     mdiRestart = mdiRestart
+
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width <= 350,
+        medium: (el) => el.width > 350 && el.width <= 500,
+    }
 
     selectedExtruder = ''
 

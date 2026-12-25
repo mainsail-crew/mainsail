@@ -5,11 +5,7 @@
         :title="$t('Panels.MachineSettingsPanel.Headline')"
         :collapsible="true"
         card-class="machine-settings-panel">
-        <responsive
-            :breakpoints="{
-                small: (el) => el.width < 375,
-                medium: (el) => el.width >= 375,
-            }">
+        <responsive :breakpoints="breakpoints">
             <template #default="{ el }">
                 <v-card-text class="pt-5">
                     <v-row>
@@ -104,6 +100,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiEngine } from '@mdi/js'
 import { Debounce } from 'vue-debounce-decorator'
@@ -121,6 +118,11 @@ import type { PrinterSettings } from '@/types/klipper/settings'
 })
 export default class MachineSettingsPanel extends Mixins(BaseMixin) {
     mdiEngine = mdiEngine
+
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width < 375,
+        medium: (el) => el.width >= 375,
+    }
 
     get toolhead(): Partial<ToolheadStatus> {
         return this.$store.state.printer.toolhead ?? {}

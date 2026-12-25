@@ -1,8 +1,5 @@
 <template>
-    <responsive
-        :breakpoints="{
-            mobile: (el) => el.width <= 395,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-simple-table class="temperature-panel-table">
                 <thead>
@@ -54,12 +51,17 @@
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import TemperaturePanelListItemNevermore from '@/components/panels/Temperature/TemperaturePanelListItemNevermore.vue'
 
 @Component({
     components: { TemperaturePanelListItemNevermore },
 })
 export default class TemperaturePanelList extends Mixins(BaseMixin) {
+    breakpoints: ResponsiveBreakpoints = {
+        mobile: (el) => el.width <= 395,
+    }
+
     get available_heaters() {
         return this.$store.state.printer?.heaters?.available_heaters ?? []
     }
