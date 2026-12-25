@@ -17,10 +17,8 @@
                     <v-icon v-else-if="type.includes('fan')" small :class="fanClasses">{{ mdiFan }}</v-icon>
                     <span>{{ convertName(name) }}</span>
                     <v-spacer />
-                    <small v-if="rpm !== null" :class="rpmClasses">{{ Math.round(rpm ?? 0) }} RPM</small>
-                    <span v-if="!controllable" class="font-weight-bold">
-                        {{ Math.round(parseFloat(value) * 100) }} %
-                    </span>
+                    <small v-if="rpm !== null" :class="rpmClasses">{{ Math.round(rpm) }} RPM</small>
+                    <span v-if="!controllable" class="font-weight-bold">{{ Math.round(value * 100) }} %</span>
                     <v-icon v-if="controllable && !pwm" @click="switchOutputPin">
                         {{ value ? mdiToggleSwitch : mdiToggleSwitchOffOutline }}
                     </v-icon>
@@ -36,7 +34,7 @@
                             outlined
                             dense
                             class="_slider-input pt-1"
-                            @blur="inputValue = Math.round(parseFloat(sliderValue) * 100)"
+                            @blur="inputValue = Math.round(sliderValue * 100)"
                             @focus="$event.target.select()"
                             @keydown="checkInvalidChars" />
                     </form>
@@ -141,8 +139,8 @@ export default class MiscellaneousSlider extends Mixins(BaseMixin) {
     @Prop({ type: Boolean, default: false })
     declare pwm: boolean
 
-    @Prop({ type: [Number, Boolean], default: false })
-    declare rpm: number | boolean
+    @Prop({ type: Number, default: null })
+    declare rpm: number | null
 
     @Prop({ type: Number, default: 1 })
     declare multi: number
