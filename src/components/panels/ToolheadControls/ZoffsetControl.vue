@@ -1,9 +1,5 @@
 <template>
-    <responsive
-        :breakpoints="{
-            xsmall: (el) => el.width <= 285,
-            medium: (el) => el.width <= 510,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container class="pa-0">
                 <v-row>
@@ -125,6 +121,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Panel from '@/components/ui/Panel.vue'
 import Responsive from '@/components/ui/Responsive.vue'
 
@@ -147,6 +144,11 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
     mdiInformation = mdiInformation
     mdiArrowExpandUp = mdiArrowExpandUp
     mdiLayersOutline = mdiLayersOutline
+
+    breakpoints: ResponsiveBreakpoints = {
+        xsmall: (el) => el.width <= 285,
+        medium: (el) => el.width <= 510,
+    }
 
     saveOffsetDialog = false
     loadingClearZOffset = false

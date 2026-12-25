@@ -1,11 +1,5 @@
-<style scoped>
-.cursor--pointer {
-    cursor: pointer;
-}
-</style>
-
-<template v-if="hostStats">
-    <div>
+<template>
+    <div v-if="hostStats">
         <v-row class="py-0 pr-4">
             <v-col class="pl-6">
                 <strong style="cursor: pointer" @click="hostDetailsDialog = true">Host</strong>
@@ -23,7 +17,7 @@
                     <div v-if="hostStats.os">
                         {{ $t('Machine.SystemPanel.Values.Os', { os: hostStats.os }) }}
                     </div>
-                    <div v-if="releaseName" class="text-no-wrap">
+                    <div v-if="releaseName && hostStats.release_info" class="text-no-wrap">
                         {{
                             $t('Machine.SystemPanel.Values.Distro', {
                                 name: releaseName,
@@ -205,6 +199,7 @@ import { formatFilesize } from '@/plugins/helpers'
 import { mdiTextBoxSearchOutline, mdiCloseThick } from '@mdi/js'
 import type { ServerState, ServerStateNetworkInterface } from '@/store/server/types'
 import type { PrinterStateTempSensorReading } from '@/store/printer/types'
+import type { SystemInfo } from '@/types/moonraker/MachineRPC'
 
 /** Returns the theme color of a usage in percent */
 const usageColor = (percent: number | null): string => {
@@ -268,7 +263,7 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
         }
     }
 
-    get systemInfo() {
+    get systemInfo(): Partial<SystemInfo> {
         return this.$store.state.server?.system_info ?? {}
     }
 
@@ -332,3 +327,9 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     }
 }
 </script>
+
+<style scoped>
+.cursor--pointer {
+    cursor: pointer;
+}
+</style>

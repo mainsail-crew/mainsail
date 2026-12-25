@@ -1,14 +1,5 @@
-<style scoped>
-.btnMinWidthAuto {
-    min-width: auto !important;
-}
-</style>
-
 <template>
-    <responsive
-        :breakpoints="{
-            small: (el) => el.width <= 300,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <div>
                 <v-row>
@@ -361,6 +352,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import ControlMixin from '@/components/mixins/control'
 import Responsive from '@/components/ui/Responsive.vue'
 import { mdiChevronUp, mdiChevronLeft, mdiChevronRight, mdiChevronDown, mdiEngineOff, mdiHome } from '@mdi/js'
@@ -375,6 +367,10 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     mdiChevronDown = mdiChevronDown
     mdiEngineOff = mdiEngineOff
     mdiHome = mdiHome
+
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width <= 300,
+    }
 
     /**
      * Step size selection
@@ -418,3 +414,9 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     }
 }
 </script>
+
+<style scoped>
+.btnMinWidthAuto {
+    min-width: auto !important;
+}
+</style>

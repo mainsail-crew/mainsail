@@ -96,10 +96,10 @@
             stroke-dasharray="18,63" />
 
         <text x="70" y="56" text-anchor="middle" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Flow').toUpperCase() }}
+            {{ $t('Panels.MmuPanel.Flow').toString().toUpperCase() }}
         </text>
         <text x="70" y="69" text-anchor="middle" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Guard').toUpperCase() }}
+            {{ $t('Panels.MmuPanel.Guard').toString().toUpperCase() }}
         </text>
         <text
             v-if="flowguardActive && !flowguardTrigger"
@@ -115,10 +115,10 @@
             {{ flowguardTrigger }}
         </text>
         <text x="58" y="139" text-anchor="end" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Tangle').toUpperCase() }}
+            {{ $t('Panels.MmuPanel.Tangle').toString().toUpperCase() }}
         </text>
         <text x="86" y="139" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Clog').toUpperCase() }}
+            {{ $t('Panels.MmuPanel.Clog').toString().toUpperCase() }}
         </text>
     </svg>
 </template>
@@ -160,7 +160,7 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
             const flow_rate = this.mmu?.sync_feedback_flow_rate ?? 100.0
             return `${Math.round(flow_rate)}%`
         }
-        return this.$t('Panels.MmuPanel.Active').toUpperCase()
+        return this.$t('Panels.MmuPanel.Active').toString().toUpperCase()
     }
 
     get flowrateTextSize() {

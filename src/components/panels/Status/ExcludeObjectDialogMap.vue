@@ -89,6 +89,8 @@ interface PrintingObject {
     size: number
 }
 
+type PrintingObjectWithPolygon = PrintingObject & { polygon: PolygonPoint[] }
+
 @Component
 export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
     @Prop({ required: false, default: '' }) readonly hoverName!: string
@@ -125,8 +127,10 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
         )
     }
 
-    get printing_objects_with_polygons(): PrintingObject[] {
-        return this.printing_objects.filter((object) => Array.isArray(object.polygon))
+    get printing_objects_with_polygons(): PrintingObjectWithPolygon[] {
+        return this.printing_objects.filter((object): object is PrintingObjectWithPolygon =>
+            Array.isArray(object.polygon)
+        )
     }
 
     get current_object() {

@@ -1,5 +1,5 @@
 <template>
-    <responsive :breakpoints="{ small: (el) => el.width <= 350 }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container>
                 <v-row>
@@ -16,6 +16,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Responsive from '@/components/ui/Responsive.vue'
 import { capitalize } from '@/plugins/helpers'
 import type { ExtruderStepperStatus } from '@/types/klipper/status'
@@ -25,6 +26,10 @@ import type { ExtruderStepperStatus } from '@/types/klipper/status'
 })
 export default class ExtruderStepperPressureAdvanceSettings extends Mixins(BaseMixin) {
     @Prop({ required: true }) readonly extruderStepper!: string
+
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width <= 350,
+    }
 
     get name() {
         return this.extruderStepper.substring('extruder_stepper '.length)

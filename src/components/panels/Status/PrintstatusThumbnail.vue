@@ -200,10 +200,10 @@ export default class StatusPanelPrintstatusThumbnail extends Mixins(BaseMixin) {
         return style
     }
 
-    get thumbnailBlurHeight() {
+    get thumbnailBlurHeight(): number {
         if (this.thumbnailFactor === 0) return 0
 
-        return (this.thumbnailBigHeight * this.thumbnailFactor).toFixed()
+        return Math.round(this.thumbnailBigHeight * this.thumbnailFactor)
     }
 
     get printstatusThumbnailZoom() {

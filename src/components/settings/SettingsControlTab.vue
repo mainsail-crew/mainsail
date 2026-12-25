@@ -48,7 +48,7 @@
                         type="number"
                         suffix="mm/s"
                         hide-details="auto"
-                        :rules="[(v) => v > 0 || $t('Settings.ControlTab.ValueGreaterThan', { value: '0' })]"
+                        :rules="[ruleGreaterThanZero]"
                         outlined
                         dense
                         hide-spin-buttons
@@ -61,7 +61,7 @@
                         type="number"
                         suffix="mm/s"
                         hide-details="auto"
-                        :rules="[(v) => v > 0 || $t('Settings.ControlTab.ValueGreaterThan', { value: '0' })]"
+                        :rules="[ruleGreaterThanZero]"
                         outlined
                         dense
                         hide-spin-buttons
@@ -80,12 +80,7 @@
                             :deletable-chips="true"
                             append-icon=""
                             type="number"
-                            :rules="[
-                                (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                                (v) =>
-                                    v.length <= 9 ||
-                                    $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '9' }),
-                            ]"
+                            :rules="[ruleMinimumValues, ruleMaximumVisibleValues(9)]"
                             dense
                             outlined
                             hide-spin-buttons />
@@ -104,10 +99,7 @@
                             :deletable-chips="true"
                             append-icon=""
                             type="number"
-                            :rules="[
-                                (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                                (v) => v.length <= 4 || $t('Settings.ControlTab.MaximumValues', { maximum: '4' }),
-                            ]"
+                            :rules="[ruleMinimumValues, ruleMaximumValues(4)]"
                             dense
                             outlined
                             hide-spin-buttons />
@@ -123,10 +115,7 @@
                             :deletable-chips="true"
                             append-icon=""
                             type="number"
-                            :rules="[
-                                (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                                (v) => v.length <= 4 || $t('Settings.ControlTab.MaximumValues', { maximum: '4' }),
-                            ]"
+                            :rules="[ruleMinimumValues, ruleMaximumValues(4)]"
                             dense
                             outlined
                             hide-spin-buttons />
@@ -145,12 +134,7 @@
                             :deletable-chips="true"
                             append-icon=""
                             type="number"
-                            :rules="[
-                                (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                                (v) =>
-                                    v.length <= 3 ||
-                                    $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '3' }),
-                            ]"
+                            :rules="[ruleMinimumValues, ruleMaximumVisibleValues(3)]"
                             dense
                             outlined
                             hide-spin-buttons />
@@ -166,12 +150,7 @@
                             :deletable-chips="true"
                             append-icon=""
                             type="number"
-                            :rules="[
-                                (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                                (v) =>
-                                    v.length <= 3 ||
-                                    $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '3' }),
-                            ]"
+                            :rules="[ruleMinimumValues, ruleMaximumVisibleValues(3)]"
                             dense
                             outlined
                             hide-spin-buttons />
@@ -202,10 +181,7 @@
                         :deletable-chips="true"
                         append-icon=""
                         type="number"
-                        :rules="[
-                            (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                            (v) => v.length <= 4 || $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '4' }),
-                        ]"
+                        :rules="[ruleMinimumValues, ruleMaximumVisibleValues(4)]"
                         dense
                         outlined
                         hide-spin-buttons />
@@ -228,10 +204,7 @@
                         :deletable-chips="true"
                         append-icon=""
                         type="number"
-                        :rules="[
-                            (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                            (v) => v.length <= 5 || $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '5' }),
-                        ]"
+                        :rules="[ruleMinimumValues, ruleMaximumVisibleValues(5)]"
                         dense
                         outlined
                         hide-spin-buttons />
@@ -247,10 +220,7 @@
                         :deletable-chips="true"
                         append-icon=""
                         type="number"
-                        :rules="[
-                            (v) => v.length > 0 || $t('Settings.ControlTab.MinimumValues', { minimum: '1' }),
-                            (v) => v.length <= 5 || $t('Settings.ControlTab.MaximumValuesVisibility', { maximum: '5' }),
-                        ]"
+                        :rules="[ruleMinimumValues, ruleMaximumVisibleValues(5)]"
                         dense
                         outlined
                         hide-spin-buttons />
@@ -561,6 +531,24 @@ export default class SettingsControlTab extends Mixins(BaseMixin, ControlMixin, 
         }
 
         return output
+    }
+
+    ruleGreaterThanZero(value: number | string) {
+        return Number(value) > 0 || this.$t('Settings.ControlTab.ValueGreaterThan', { value: '0' })
+    }
+
+    ruleMinimumValues(values: unknown[]) {
+        return values.length > 0 || this.$t('Settings.ControlTab.MinimumValues', { minimum: '1' })
+    }
+
+    ruleMaximumValues(maximum: number) {
+        return (values: unknown[]) =>
+            values.length <= maximum || this.$t('Settings.ControlTab.MaximumValues', { maximum })
+    }
+
+    ruleMaximumVisibleValues(maximum: number) {
+        return (values: unknown[]) =>
+            values.length <= maximum || this.$t('Settings.ControlTab.MaximumValuesVisibility', { maximum })
     }
 
     blurFeedrateXY() {

@@ -141,7 +141,7 @@
                             :style="isMobile ? { 'max-width': '140px' } : {}"
                             label="Timeout"
                             type="number"
-                            :rules="[(t) => t >= 0]"
+                            :rules="[ruleZeroOrPositive]"
                             min="0"
                             step="0.5"
                             suffix="s"
@@ -508,6 +508,10 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
         if (!Number.isFinite(value) || value < 0) return
 
         this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.lockSlidersDelay', value })
+    }
+
+    ruleZeroOrPositive(value: number | string) {
+        return Number(value) >= 0
     }
 
     get boolWideNavDrawer() {

@@ -9,11 +9,12 @@ export type ResponsiveElement = {
     }
 }
 
+/** Conditions for the size of the element, keyed by the name of the breakpoint */
+export type ResponsiveBreakpoints = Record<string, (el: DOMRect) => boolean>
+
 @Component
 export default class ResponsiveMixin extends BaseMixin {
-    @Prop() declare protected breakpoints: {
-        [key: string]: (el: DOMRect) => boolean
-    }
+    @Prop() declare protected breakpoints: ResponsiveBreakpoints
 
     observer?: ResizeObserver
 

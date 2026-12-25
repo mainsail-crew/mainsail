@@ -1,5 +1,5 @@
 <template>
-    <responsive :breakpoints="{ large: (el) => el.width >= 640 }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container>
                 <v-row>
@@ -197,6 +197,7 @@
 import { mdiArrowDownBold, mdiArrowUpBold, mdiPrinter3dNozzle } from '@mdi/js'
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
 import ToolSlider from '@/components/inputs/ToolSlider.vue'
@@ -214,6 +215,10 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
     mdiArrowDownBold = mdiArrowDownBold
     mdiArrowUpBold = mdiArrowUpBold
     mdiPrinter3dNozzle = mdiPrinter3dNozzle
+
+    breakpoints: ResponsiveBreakpoints = {
+        large: (el) => el.width >= 640,
+    }
 
     loadingRetract = false
     loadingExtrude = false

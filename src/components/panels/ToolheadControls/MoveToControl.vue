@@ -1,12 +1,6 @@
 <template>
     <v-container v-if="showCoordinates || showPosition" :class="containerClass">
-        <responsive
-            :breakpoints="{
-                xsmall: (el) => el.width <= 320,
-                small: (el) => el.width > 320 && el.width <= 460,
-                medium: (el) => el.width > 460 && el.width <= 560,
-                large: (el) => el.width > 560,
-            }">
+        <responsive :breakpoints="breakpoints">
             <template #default="{ el }">
                 <v-row v-if="showPosition" class="flex-nowrap pb-1">
                     <v-col
@@ -72,6 +66,7 @@
 <script lang="ts">
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import ControlMixin from '@/components/mixins/control'
 import MoveToInput from '@/components/inputs/MoveToInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
@@ -94,6 +89,13 @@ interface MoveToInputs {
 export default class MoveToControl extends Mixins(BaseMixin, ControlMixin) {
     mdiCrosshairsGps = mdiCrosshairsGps
     mdiGrid = mdiGrid
+
+    breakpoints: ResponsiveBreakpoints = {
+        xsmall: (el) => el.width <= 320,
+        small: (el) => el.width > 320 && el.width <= 460,
+        medium: (el) => el.width > 460 && el.width <= 560,
+        large: (el) => el.width > 560,
+    }
 
     input: MoveToInputs = {
         x: { pos: '', valid: true },

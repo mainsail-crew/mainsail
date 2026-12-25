@@ -103,10 +103,7 @@
                         hide-details="auto"
                         outlined
                         dense
-                        :rules="[
-                            (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                            (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                        ]"
+                        :rules="[ruleRequired, ruleZeroOrPositive]"
                         :disabled="blockedsettings.includes('stream_delay_compensation')" />
                 </settings-row>
                 <v-divider class="my-2" />
@@ -157,15 +154,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) =>
-                                        (v >= stepperXmin && v <= stepperXmax) ||
-                                        $t('Settings.TimelapseTab.RulesBetweenMinMax', {
-                                            min: stepperXmin,
-                                            max: stepperXmax,
-                                        }),
-                                ]"
+                                :rules="[ruleRequired, ruleBetween(stepperXmin, stepperXmax)]"
                                 :disabled="blockedsettings.includes('park_custom_pos_x')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -182,15 +171,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) =>
-                                        (v >= stepperYmin && v <= stepperYmax) ||
-                                        $t('Settings.TimelapseTab.RulesBetweenMinMax', {
-                                            min: stepperYmin,
-                                            max: stepperYmax,
-                                        }),
-                                ]"
+                                :rules="[ruleRequired, ruleBetween(stepperYmin, stepperYmax)]"
                                 :disabled="blockedsettings.includes('park_custom_pos_y')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -207,10 +188,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                                ]"
+                                :rules="[ruleRequired, ruleZeroOrPositive]"
                                 :disabled="blockedsettings.includes('park_custom_pos_dz')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -226,10 +204,7 @@
                             hide-details="auto"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                            ]"
+                            :rules="[ruleRequired, ruleZeroOrPositive]"
                             :disabled="blockedsettings.includes('park_travel_speed')"
                             hide-spin-buttons />
                     </settings-row>
@@ -256,10 +231,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                                ]"
+                                :rules="[ruleRequired, rulePositive]"
                                 :disabled="blockedsettings.includes('park_retract_speed')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -274,10 +246,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                                ]"
+                                :rules="[ruleRequired, ruleZeroOrPositive]"
                                 :disabled="blockedsettings.includes('park_retract_distance')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -292,10 +261,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                                ]"
+                                :rules="[ruleRequired, rulePositive]"
                                 :disabled="blockedsettings.includes('park_extrude_speed')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -310,10 +276,7 @@
                                 hide-details="auto"
                                 outlined
                                 dense
-                                :rules="[
-                                    (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                    (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                                ]"
+                                :rules="[ruleRequired, ruleZeroOrPositive]"
                                 :disabled="blockedsettings.includes('park_extrude_distance')"
                                 hide-spin-buttons />
                         </settings-row>
@@ -330,10 +293,7 @@
                             step="0.1"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                            ]"
+                            :rules="[ruleRequired, ruleZeroOrPositive]"
                             :disabled="blockedsettings.includes('park_time')" />
                     </settings-row>
                 </template>
@@ -361,10 +321,7 @@
                             hide-details="auto"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                            ]"
+                            :rules="[ruleRequired, rulePositive]"
                             :disabled="blockedsettings.includes('targetlength')"
                             hide-spin-buttons />
                     </settings-row>
@@ -379,10 +336,7 @@
                             hide-details="auto"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                            ]"
+                            :rules="[ruleRequired, rulePositive]"
                             :disabled="blockedsettings.includes('variable_fps_min')"
                             hide-spin-buttons />
                     </settings-row>
@@ -397,10 +351,7 @@
                             hide-details="auto"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v > variable_fps_min || $t('Settings.TimelapseTab.RulesMin'),
-                            ]"
+                            :rules="[ruleRequired, ruleGreaterThanMinFps]"
                             :disabled="blockedsettings.includes('variable_fps_max')"
                             hide-spin-buttons />
                     </settings-row>
@@ -417,10 +368,7 @@
                             hide-details="auto"
                             outlined
                             dense
-                            :rules="[
-                                (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                                (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                            ]"
+                            :rules="[ruleRequired, rulePositive]"
                             :disabled="blockedsettings.includes('output_framerate')"
                             hide-spin-buttons />
                     </settings-row>
@@ -435,10 +383,7 @@
                         hide-details="auto"
                         outlined
                         dense
-                        :rules="[
-                            (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                            (v) => v >= 0 || $t('Settings.TimelapseTab.RulesZeroAndPositive'),
-                        ]"
+                        :rules="[ruleRequired, ruleZeroOrPositive]"
                         :disabled="blockedsettings.includes('duplicatelastframe')"
                         hide-spin-buttons />
                 </settings-row>
@@ -452,10 +397,7 @@
                         hide-details="auto"
                         outlined
                         dense
-                        :rules="[
-                            (v) => !!v || $t('Settings.TimelapseTab.RulesRequired'),
-                            (v) => v > 0 || $t('Settings.TimelapseTab.RulesPositive'),
-                        ]"
+                        :rules="[ruleRequired, rulePositive]"
                         :disabled="blockedsettings.includes('constant_rate_factor')"
                         hide-spin-buttons />
                 </settings-row>
@@ -897,6 +839,28 @@ export default class SettingsTimelapseTab extends Mixins(BaseMixin) {
 
     set time_format_code(newVal) {
         this.saveSettings({ time_format_code: newVal })
+    }
+
+    ruleRequired(value: number | string) {
+        return !!value || this.$t('Settings.TimelapseTab.RulesRequired')
+    }
+
+    ruleZeroOrPositive(value: number | string) {
+        return Number(value) >= 0 || this.$t('Settings.TimelapseTab.RulesZeroAndPositive')
+    }
+
+    rulePositive(value: number | string) {
+        return Number(value) > 0 || this.$t('Settings.TimelapseTab.RulesPositive')
+    }
+
+    ruleGreaterThanMinFps(value: number | string) {
+        return Number(value) > Number(this.variable_fps_min) || this.$t('Settings.TimelapseTab.RulesMin')
+    }
+
+    ruleBetween(min: number, max: number) {
+        return (value: number | string) =>
+            (Number(value) >= min && Number(value) <= max) ||
+            this.$t('Settings.TimelapseTab.RulesBetweenMinMax', { min, max })
     }
 
     async saveSettings(settings: Partial<TimelapseWritableSettings>): Promise<void> {

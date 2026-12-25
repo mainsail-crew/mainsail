@@ -12,6 +12,9 @@
 /** Direction of a filament movement: 1 load, 0 unknown, -1 unload */
 export type MmuDirection = 1 | 0 | -1
 
+/** Clog detection of the encoder: off, manual or automatic detection length */
+export type MmuEncoderDetectionMode = 0 | 1 | 2
+
 export type MmuAction =
     | 'Idle'
     | 'Loading'
@@ -122,7 +125,7 @@ export interface MmuStatus {
         enabled: boolean
         encoder_pos: number
         flow_rate: number
-        detection_mode: MmuDirection
+        detection_mode: MmuEncoderDetectionMode
         desired_headroom: number
         detection_length: number
         headroom: number
@@ -136,6 +139,17 @@ export interface MmuMachineStatus {
     num_units: number
     [key: string]: number | MmuMachineUnit
 }
+
+export type MmuSelectorType =
+    | 'VirtualSelector'
+    | 'LinearSelector'
+    | 'LinearServoSelector'
+    | 'LinearMultiGearSelector'
+    | 'LinearMultiGearServoSelector'
+    | 'RotarySelector'
+    | 'ServoSelector'
+    | 'IndexedSelector'
+    | 'MacroSelector'
 
 export interface MmuMachineUnit {
     name: string
@@ -155,7 +169,7 @@ export interface MmuMachineUnit {
     version: string
     num_gates: number
     first_gate: number
-    selector_type: 'VirtualSelector' | 'RotarySelector' | 'ServoSelector' | 'LinearSelector'
+    selector_type: MmuSelectorType
     variable_rotation_distances: boolean
     variable_bowden_lengths: boolean
     require_bowden_move: boolean

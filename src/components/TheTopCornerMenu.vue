@@ -222,7 +222,10 @@ export default class TheTopCornerMenu extends Mixins(BaseMixin, ServiceMixins) {
     }
 
     executeDialog() {
-        this.dialogConfirmation.executableFunction(this.dialogConfirmation.serviceName)
+        const { executableFunction, serviceName } = this.dialogConfirmation
+        if (executableFunction === null || serviceName === null) return
+
+        executableFunction(serviceName)
     }
 
     klipperRestart() {

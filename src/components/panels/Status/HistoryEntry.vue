@@ -28,7 +28,7 @@
                         </div>
                     </vue-load-image>
                 </template>
-                <span><img :src="bigThumbnail" :width="250" :alt="job.filename" /></span>
+                <span><img :src="bigThumbnail || undefined" :width="250" :alt="job.filename" /></span>
             </v-tooltip>
             <v-icon v-else>{{ mdiFile }}</v-icon>
         </v-col>

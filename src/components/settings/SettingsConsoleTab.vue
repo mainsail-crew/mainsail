@@ -166,15 +166,17 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
         id: null,
     }
 
-    private rules = {
-        required: (value: string) => value !== '' || 'required',
-        unique: (value: string) => !this.existsPresetName(value) || 'Name already exists',
-    }
-
     private consoleHeightTmp = 300
 
     mounted() {
         this.consoleHeightTmp = this.consoleHeight
+    }
+
+    get rules() {
+        return {
+            required: (value: string) => value !== '' || this.$t('Files.InvalidNameEmpty'),
+            unique: (value: string) => !this.existsPresetName(value) || this.$t('Files.InvalidNameAlreadyExists'),
+        }
     }
 
     get consoleFilters() {

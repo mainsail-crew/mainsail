@@ -131,16 +131,17 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
     white: number | null = null
     loading = false
 
-    rules = {
-        required: (value: string) => value !== '' || 'required',
-        presetUnique: (value: string) => !this.existsPresetName(value) || 'Name already exists',
-        min: (value: number) => value >= 0 || 'Must be minimum 0',
-        max: (value: number) => value <= 255 || 'Must be smaller then 256',
-    }
-
     @Prop({ type: String, default: null }) declare type: string | null
     @Prop({ type: String, default: null }) declare name: string | null
     @Prop({ type: String, default: null }) declare presetId: string | null
+
+    get rules() {
+        return {
+            required: (value: string) => value !== '' || this.$t('Settings.MiscellaneousTab.Required'),
+            presetUnique: (value: string) =>
+                !this.existsPresetName(value) || this.$t('Settings.MiscellaneousTab.NameExists'),
+        }
+    }
 
     get title() {
         if (this.presetId) return this.$t('Settings.MiscellaneousTab.EditPreset')
