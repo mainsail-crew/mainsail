@@ -352,9 +352,8 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
 
     get rules() {
         return {
-            required: (value: string) => value !== '' || this.$t('Settings.PresetsTab.ErrorNameRequired'),
-            groupUnique: (value: string) =>
-                !this.existsGroupName(value) || this.$t('Settings.PresetsTab.ErrorNameNotUnique'),
+            required: (value: string) => value !== '' || this.$t('Files.InvalidNameEmpty'),
+            groupUnique: (value: string) => !this.existsGroupName(value) || this.$t('Files.InvalidNameAlreadyExists'),
         }
     }
 

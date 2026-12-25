@@ -174,9 +174,8 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
 
     get rules() {
         return {
-            required: (value: string) => value !== '' || this.$t('Settings.PresetsTab.ErrorNameRequired'),
-            unique: (value: string) =>
-                !this.existsPresetName(value) || this.$t('Settings.PresetsTab.ErrorNameNotUnique'),
+            required: (value: string) => value !== '' || this.$t('Files.InvalidNameEmpty'),
+            unique: (value: string) => !this.existsPresetName(value) || this.$t('Files.InvalidNameAlreadyExists'),
         }
     }
 
