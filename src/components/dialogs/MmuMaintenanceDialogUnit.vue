@@ -105,7 +105,7 @@ export default class MmuMaintenanceStateDialogUnit extends Mixins(BaseMixin, Mmu
     mdiArrowCollapseHorizontal = mdiArrowCollapseHorizontal
     mdiArrowExpandHorizontal = mdiArrowExpandHorizontal
 
-    @Prop({ required: true }) readonly unitIndex!: number
+    @Prop({ type: Number, required: true }) readonly unitIndex!: number
 
     get unit() {
         return this.getMmuMachineUnit(this.unitIndex)

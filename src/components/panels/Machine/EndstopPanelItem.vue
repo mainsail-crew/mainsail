@@ -20,7 +20,7 @@ import type { EndstopItem } from '@/store/printer/types'
     components: { Panel },
 })
 export default class EndstopPanelItem extends Mixins(BaseMixin) {
-    @Prop({ type: Object }) declare readonly item: EndstopItem
+    @Prop({ type: Object, required: true }) declare readonly item: EndstopItem
 
     get name() {
         if (this.item.type === 'endstop') return this.item.name.toUpperCase()

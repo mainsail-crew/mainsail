@@ -137,7 +137,7 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
     @VModel({ type: Boolean }) showDialog!: boolean
     @Prop({ type: String, required: true }) type!: string
     @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: false }) group!: GuiMiscellaneousStateEntry
+    @Prop({ type: Object, default: null }) group!: GuiMiscellaneousStateEntry | null
     @Prop({ type: Number, default: 1 }) index!: number
 
     get outputName() {

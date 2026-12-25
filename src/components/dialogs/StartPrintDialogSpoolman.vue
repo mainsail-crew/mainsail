@@ -28,7 +28,7 @@ import { convertStringToArray } from '@/plugins/helpers'
     components: { SpoolmanPanelActiveSpool },
 })
 export default class StartPrintDialogSpoolman extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
 
     showChangeSpoolDialog = false
 

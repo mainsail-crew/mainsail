@@ -77,8 +77,8 @@ interface GradientStop {
 export default class AfcFilamentReel extends Mixins(BaseMixin) {
     @Prop({ type: Array, default: () => ['#ff0'] }) readonly colors!: string[]
     @Prop({ type: Number, default: 100 }) readonly percent!: number
-    @Prop({ type: String, required: false })
-    readonly multiColorDirection!: SpoolmanMultiColorDirection | undefined
+    @Prop({ type: String, default: null })
+    readonly multiColorDirection!: SpoolmanMultiColorDirection | null
 
     // gradient ids need to be unique document-wide, not just within the scope of the svg
     gradientId = `afcReelGradient-${Math.random().toString(36).slice(2)}`

@@ -11,9 +11,9 @@ import MmuMixin, { GATE_UNKNOWN, MmuTtgMap_START_Y, MmuTtgMap_VERTICAL_SPACING }
 
 @Component
 export default class MmuTtgMapGate extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gate!: number
-    @Prop({ required: true }) readonly gateX!: number
-    @Prop({ default: GATE_UNKNOWN }) readonly selectedGate!: number
+    @Prop({ type: Number, required: true }) readonly gate!: number
+    @Prop({ type: Number, required: true }) readonly gateX!: number
+    @Prop({ type: Number, default: GATE_UNKNOWN }) readonly selectedGate!: number
 
     get name() {
         return `#${this.gate}`

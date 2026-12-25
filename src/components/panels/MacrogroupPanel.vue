@@ -34,7 +34,7 @@ import { mdiCodeTags } from '@mdi/js'
 export default class MacrogroupPanel extends Mixins(BaseMixin) {
     mdiCodeTags = mdiCodeTags
 
-    @Prop({ required: true }) declare panelId: string
+    @Prop({ type: String, required: true }) declare panelId: string
 
     get macrogroup() {
         return this.$store.state.gui.macros.macrogroups[this.panelId]

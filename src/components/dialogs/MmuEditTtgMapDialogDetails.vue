@@ -71,8 +71,8 @@ import { colorsMatch, convertStringToArray, getFileFilamentColors } from '@/plug
 
 @Component
 export default class MmuEditTtgMapDialogDetails extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly tool!: number
-    @Prop({ default: null }) readonly file!: FileStateGcodefile | null
+    @Prop({ type: Number, required: true }) readonly tool!: number
+    @Prop({ type: Object, default: null }) readonly file!: FileStateGcodefile | null
 
     get toolName() {
         if (this.tool === TOOL_GATE_BYPASS) return this.$t('Panels.MmuPanel.TtgMapDialog.Bypass')

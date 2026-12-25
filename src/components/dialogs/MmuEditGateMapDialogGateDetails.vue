@@ -195,7 +195,7 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
     mdiPlus = mdiPlus
     mdiAdjust = mdiAdjust
 
-    @Prop({ required: true }) readonly selectedGate!: number
+    @Prop({ type: Number, required: true }) readonly selectedGate!: number
 
     useSpoolman = false
     showSpoolmanSpoolChooserDialog = false

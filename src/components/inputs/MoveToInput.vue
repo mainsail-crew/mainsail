@@ -32,10 +32,10 @@ export default class MoveToInput extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true })
     declare readonly currentPos: string
 
-    @Prop({ type: String, required: false })
+    @Prop({ type: String, required: true })
     declare readonly label: string
 
-    @Prop({ type: String, required: false })
+    @Prop({ type: String, required: true })
     declare readonly suffix: string
 
     @Prop({ type: Number, required: false, default: 1 })

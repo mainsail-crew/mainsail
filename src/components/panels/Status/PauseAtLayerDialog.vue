@@ -105,7 +105,7 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     mdiLayersPlus = mdiLayersPlus
     mdiCloseThick = mdiCloseThick
 
-    @Prop({ required: true }) declare readonly showDialog: boolean
+    @Prop({ type: Boolean, required: true }) declare readonly showDialog: boolean
 
     private type: 'nextLayer' | 'atLayer' = 'atLayer'
     private layer: number = 0

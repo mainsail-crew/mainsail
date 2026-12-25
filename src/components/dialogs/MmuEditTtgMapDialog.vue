@@ -97,7 +97,7 @@ export default class MmuEditTtgMapDialog extends Mixins(BaseMixin, MmuMixin) {
     mdiStateMachine = mdiStateMachine
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ default: null }) readonly file!: FileStateGcodefile | null
+    @Prop({ type: Object, default: null }) readonly file!: FileStateGcodefile | null
 
     allTools = true
     selectedTool = -1

@@ -20,7 +20,7 @@ import StartPrintDialogAfcTool from '@/components/dialogs/StartPrintDialogAfcToo
     components: { StartPrintDialogAfcTool },
 })
 export default class StartPrintDialogAfc extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ required: true }) declare readonly file: FileStateGcodefile
+    @Prop({ type: Object, required: true }) declare readonly file: FileStateGcodefile
 
     get usedTools() {
         return this.afcGetUsedTools(this.file)

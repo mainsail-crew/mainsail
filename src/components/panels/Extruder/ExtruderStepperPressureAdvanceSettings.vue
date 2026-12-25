@@ -25,7 +25,7 @@ import type { ExtruderStepperStatus } from '@/types/klipper/status'
     components: { Responsive },
 })
 export default class ExtruderStepperPressureAdvanceSettings extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly extruderStepper!: string
+    @Prop({ type: String, required: true }) readonly extruderStepper!: string
 
     breakpoints: ResponsiveBreakpoints = {
         small: (el) => el.width <= 350,

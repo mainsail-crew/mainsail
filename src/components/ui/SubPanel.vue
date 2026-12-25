@@ -36,10 +36,10 @@ import { mdiChevronDown } from '@mdi/js'
 
 @Component
 export default class Panel extends Mixins(BaseMixin) {
-    @Prop({ required: false, default: mdiChevronDown }) declare readonly iconExpanded: string | null
-    @Prop({ required: false, default: mdiChevronDown }) declare readonly iconCollapsed: string | null
-    @Prop({ required: true, default: '' }) declare readonly title: string
-    @Prop({ required: true }) declare readonly subPanelClass: string
+    @Prop({ type: String, required: false, default: mdiChevronDown }) declare readonly iconExpanded: string | null
+    @Prop({ type: String, required: false, default: mdiChevronDown }) declare readonly iconCollapsed: string | null
+    @Prop({ type: String, required: true, default: '' }) declare readonly title: string
+    @Prop({ type: String, required: true }) declare readonly subPanelClass: string
 
     get expand() {
         return this.$store.getters['gui/getPanelExpand'](this.subPanelClass, this.viewport)

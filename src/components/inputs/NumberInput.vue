@@ -66,17 +66,17 @@ export default class NumberInput extends Mixins(BaseMixin) {
     private invalidChars: string[] = ['e', 'E', '+']
 
     // input field name and identifier
-    @Prop({ required: true }) declare readonly label: TranslateResult | string
+    @Prop({ type: String, required: true }) declare readonly label: TranslateResult | string
     @Prop({ type: String, required: true }) declare readonly param: string
     // props defining incoming data
     @Prop({ type: Number, required: true }) declare readonly target: number
     @Prop({ type: Number, required: false, default: null }) declare readonly defaultValue: number
     // props for internal processing
     @Prop({ type: Number, required: true }) declare readonly min: number
-    @Prop({ default: null }) declare readonly max: number | null
+    @Prop({ type: Number, default: null }) declare readonly max: number | null
     @Prop({ type: Number, required: true }) declare readonly dec: number
     @Prop({ type: Number, required: false, default: 1 }) declare readonly step: number
-    @Prop({ type: String, required: false }) declare readonly unit: string
+    @Prop({ type: String, default: null }) declare readonly unit: string | null
     // spinner related props
     @Prop({ type: Boolean, required: false, default: false }) declare readonly hasSpinner: boolean
     @Prop({ type: Number, required: false, default: 1 }) declare readonly spinnerFactor: number

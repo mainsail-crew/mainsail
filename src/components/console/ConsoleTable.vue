@@ -25,8 +25,8 @@ import ConsoleTableEntry from '@/components/console/ConsoleTableEntry.vue'
     components: { ConsoleTableEntry },
 })
 export default class ConsoleTable extends Vue {
-    @Prop({ required: true }) readonly events!: ServerStateEvent[]
-    @Prop({ required: false, default: false }) readonly isMini!: boolean
+    @Prop({ type: Array, required: true }) readonly events!: ServerStateEvent[]
+    @Prop({ type: Boolean, required: false, default: false }) readonly isMini!: boolean
 
     commandClick(msg: string) {
         this.$emit('command-click', msg)

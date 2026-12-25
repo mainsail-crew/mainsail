@@ -65,8 +65,8 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
     mdiAutoFix = mdiAutoFix
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true, default: '' }) readonly currentPath!: string
-    @Prop({ required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: String, required: true, default: '' }) readonly currentPath!: string
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
 
     get existsMmu() {
         return this.$store.state.printer.mmu?.enabled && this.$store.state.printer.mmu?.gate !== -2

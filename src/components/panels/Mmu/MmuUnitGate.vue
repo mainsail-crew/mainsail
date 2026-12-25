@@ -40,13 +40,13 @@ import MmuUnitGateMenu from '@/components/panels/Mmu/MmuUnitGateMenu.vue'
     components: { MmuUnitGateMenu },
 })
 export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ required: false }) readonly mmuMachineUnit!: MmuMachineUnit
-    @Prop({ default: false }) readonly showDetails!: boolean
-    @Prop({ default: false }) readonly showContextMenu!: boolean
-    @Prop({ required: true }) readonly selectedGate!: number
-    @Prop({ default: false }) readonly unhighlightSpools!: boolean
-    @Prop({ default: false }) readonly hasBypass!: boolean
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
+    @Prop({ type: Boolean, default: false }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: false }) readonly showContextMenu!: boolean
+    @Prop({ type: Number, required: true }) readonly selectedGate!: number
+    @Prop({ type: Boolean, default: false }) readonly unhighlightSpools!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hasBypass!: boolean
 
     closeTimeout: number | null = null
     contextMenu = false

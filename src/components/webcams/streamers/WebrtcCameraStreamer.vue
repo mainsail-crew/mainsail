@@ -43,8 +43,8 @@ export default class WebrtcCameraStreamer extends Mixins(BaseMixin, WebcamMixin)
     status: string = 'connecting'
     restartTimer: number | null = null
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Prop({ type: String, default: null }) readonly page!: string | null
     @Ref() readonly stream!: HTMLVideoElement
 

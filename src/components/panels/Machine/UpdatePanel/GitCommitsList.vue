@@ -62,7 +62,7 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo | null
+    @Prop({ type: Object, default: null }) readonly repo!: ServerUpdateManagerStateGitRepo | null
 
     get commitsBehind(): ServerUpdateManagerStateCommit[] {
         return this.repo?.commits_behind ?? []

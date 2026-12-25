@@ -54,7 +54,7 @@ export default class UpdateHint extends Mixins(BaseMixin) {
     checkboxUpdateQuestion = false
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
+    @Prop({ type: Object, required: true }) readonly repo!: ServerUpdateManagerStateSoftware
 
     doUpdate() {
         this.$emit('do-update')

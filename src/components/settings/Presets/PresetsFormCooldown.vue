@@ -32,7 +32,7 @@ export default class PresetsFormCooldown extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiDelete = mdiDelete
 
-    @Prop({ required: true }) readonly inputGcode!: string
+    @Prop({ type: String, required: true }) readonly inputGcode!: string
 
     gcode = ''
 

@@ -31,7 +31,7 @@ import { TranslateResult } from 'vue-i18n'
 
 @Component
 export default class CheckboxList extends Mixins(BaseMixin) {
-    @Prop({ required: true })
+    @Prop({ type: Array, required: true })
     declare readonly options: { label: string | TranslateResult; value: string }[]
 
     @Prop({ type: Boolean, required: false, default: false })

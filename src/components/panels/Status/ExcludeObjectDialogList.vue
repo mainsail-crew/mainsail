@@ -44,7 +44,7 @@ import { mdiCloseCircle } from '@mdi/js'
 export default class StatusPanelObjectsDialogList extends Mixins(BaseMixin) {
     mdiCloseCircle = mdiCloseCircle
 
-    @Prop({ required: false, default: '' }) declare readonly hoverName: string
+    @Prop({ type: String, required: false, default: '' }) declare readonly hoverName: string
 
     get printing_objects() {
         return this.$store.state.printer.exclude_object?.objects ?? []

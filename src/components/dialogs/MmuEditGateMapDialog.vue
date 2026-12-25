@@ -74,7 +74,7 @@ export default class MmuEditGateMapDialog extends Mixins(BaseMixin, MmuMixin) {
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
-    @Prop({ required: false, default: null })
+    @Prop({ type: Number, required: false, default: null })
     readonly initialGate!: number | null
 
     showResetConfirmationDialog = false

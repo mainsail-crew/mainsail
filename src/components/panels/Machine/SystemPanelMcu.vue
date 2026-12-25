@@ -135,7 +135,7 @@ export default class SystemPanelMcu extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
     mdiTextBoxSearchOutline = mdiTextBoxSearchOutline
 
-    @Prop({ required: true }) readonly mcu!: PrinterStateMcu
+    @Prop({ type: Object, required: true }) readonly mcu!: PrinterStateMcu
     private mcuDetailsDialog = false
 }
 </script>

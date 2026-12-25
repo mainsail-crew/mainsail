@@ -16,7 +16,7 @@ import { formatPrintTime } from '@/plugins/helpers'
     components: {},
 })
 export default class HistoryAllPrintStatusTableItem extends Mixins(BaseMixin) {
-    @Prop({ type: Object }) item!: ServerHistoryStateAllPrintStatusEntry
+    @Prop({ type: Object, required: true }) item!: ServerHistoryStateAllPrintStatusEntry
     @Prop({ type: String, default: 'amount' }) valueName!: HistoryStatsValueNames
 
     get value() {

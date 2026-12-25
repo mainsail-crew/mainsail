@@ -28,11 +28,11 @@ import Vue from 'vue'
 
 @Component
 export default class MmuControlsButton extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly disabled!: boolean
-    @Prop({ required: true }) readonly icon!: string
-    @Prop({ required: true }) readonly text!: string
-    @Prop({ required: true }) readonly command!: string
-    @Prop({ default: 'small' }) readonly size!: 'small' | 'large'
+    @Prop({ type: Boolean, required: true }) readonly disabled!: boolean
+    @Prop({ type: String, required: true }) readonly icon!: string
+    @Prop({ type: String, required: true }) readonly text!: string
+    @Prop({ type: String, required: true }) readonly command!: string
+    @Prop({ type: String, default: 'small' }) readonly size!: 'small' | 'large'
     @Ref() readonly button!: Vue
 
     showTooltip = false

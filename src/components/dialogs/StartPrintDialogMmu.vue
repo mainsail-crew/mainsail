@@ -24,7 +24,7 @@ export default class StartPrintDialogMmu extends Mixins(BaseMixin, MmuMixin) {
 
     showEditTtgMapDialog = false
 
-    @Prop({ required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
 
     get summary() {
         const referencedTools = this.file.referenced_tools ?? ''

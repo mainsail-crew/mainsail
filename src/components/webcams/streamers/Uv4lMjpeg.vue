@@ -24,8 +24,8 @@ export default class Uv4lMjpeg extends Mixins(BaseMixin, WebcamMixin) {
     isVisibleViewport = false
     isVisibleDocument = true
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
 
     @Ref('image') readonly image!: HTMLImageElement
 

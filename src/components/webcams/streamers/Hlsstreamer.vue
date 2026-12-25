@@ -26,8 +26,8 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
     hls: Hls | null = null
     playbackRequestId = 0
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Ref() readonly video!: HTMLVideoElement
 
     get url() {

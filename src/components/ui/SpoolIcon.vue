@@ -66,14 +66,14 @@ const SPOOL_OUTER_R = 232.97
 
 @Component({})
 export default class SpoolIcon extends Mixins(BaseMixin) {
-    @Prop({ required: false, default: '#ff0' })
+    @Prop({ type: String, required: false, default: '#ff0' })
     declare readonly color: string
 
-    @Prop({ type: String, required: false })
-    declare readonly multiColorHexes: string | undefined
+    @Prop({ type: String, default: null })
+    declare readonly multiColorHexes: string | null
 
-    @Prop({ type: String, required: false })
-    declare readonly multiColorDirection: SpoolmanFilament['multi_color_direction']
+    @Prop({ type: String, default: null })
+    declare readonly multiColorDirection: SpoolmanFilament['multi_color_direction'] | null
 
     // gradient ids need to be unique document-wide, not just within the scope of the svg
     gradientId = `longitudinalGradient-${Math.random().toString(36).slice(2)}`
