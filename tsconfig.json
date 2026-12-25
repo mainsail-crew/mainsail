@@ -17,6 +17,7 @@
         "types": ["cypress", "vite/client"],
         "paths": {
             "@/*": ["./src/*"],
+            "typed_janus_js": ["./node_modules/typed_janus_js/dist/index.d.ts"],
             "vuex": ["./src/types/vuex/index.d.ts"],
             "unplugin-vue-components/vite": ["./node_modules/unplugin-vue-components/dist/vite.d.ts"],
             "unplugin-vue-components/resolvers": ["./node_modules/unplugin-vue-components/dist/resolvers.d.ts"]

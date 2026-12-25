@@ -23,9 +23,10 @@
 import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import { JanusJs, JanusSession, JanusStreamingPlugin } from 'typed_janus_js'
 import BaseMixin from '@/components/mixins/base'
-import type { ConstructorOptions } from 'typed_janus_js/dist/interfaces/janus'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
+
+type ConstructorOptions = ConstructorParameters<typeof JanusJs>[0]
 
 @Component
 export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
@@ -91,7 +92,8 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.janusClient = new JanusJs(this.streamConfig)
         await this.janusClient.init({ debug: false })
         this.session = await this.janusClient.createSession()
-        this.handle = await this.session.attach<JanusStreamingPlugin>(JanusStreamingPlugin, {})
+        // the types of the library require the option, even though it is optional
+        this.handle = await this.session.attach<JanusStreamingPlugin>(JanusStreamingPlugin, { opaqueId: undefined })
         this.handle?.onMessage.subscribe(async ({ message, jsep }) => {
             if (message?.result?.status) {
                 this.status = message.result.status
