@@ -23,6 +23,10 @@ import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
 
+const LOG_PREFIX = '[JMuxerStreamer]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
+const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
+
 @Component
 export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
     jmuxer: JMuxer | null = null
@@ -63,7 +67,7 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
 
         // Only websocket streams supported
         if (!this.url.startsWith('ws://') && !this.url.startsWith('wss://')) {
-            console.error('jmuxer error: only websocket streams supported (ws://.. or wss://..)')
+            logError('only websocket streams supported (ws://.. or wss://..)')
             this.status = 'error'
             return
         }
@@ -78,11 +82,11 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
             // debug: true,
             onReady: () => {
                 this.status = 'connected'
-                console.log('jmuxer ready')
+                logDebug('ready')
             },
             onError: (data: unknown) => {
                 this.status = 'error'
-                console.log('jmuxer error:', data)
+                logError('error:', data)
             },
         })
 
@@ -102,7 +106,7 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
             if (this.ws !== ws) return
 
             this.status = 'error'
-            console.log('jmuxer ws error:', event)
+            logError('ws error:', event)
         })
     }
 

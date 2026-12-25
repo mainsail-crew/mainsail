@@ -21,7 +21,12 @@
                     :class="mobileLogoClass"
                     :style="`height: ${topbarHeight}px`"
                     :ripple="false">
-                    <img v-if="sidebarLogo" :src="sidebarLogo" :style="logoCssVars" class="nav-logo" alt="Logo" />
+                    <img
+                        v-if="sidebarLogo"
+                        :src="sidebarLogo"
+                        :style="logoCssVars"
+                        class="nav-logo"
+                        :alt="$t('App.Logo').toString()" />
                     <mainsail-logo v-else :color="logoColor" :style="logoCssVars" class="nav-logo" :ripple="false" />
                     <span v-if="navigationStyle !== 'iconsOnly'" class="text-h6 font-weight-regular text-truncate">
                         {{ printerName }}

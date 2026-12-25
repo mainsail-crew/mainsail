@@ -6,20 +6,20 @@
             </v-icon>
         </template>
         <v-container class="version-container pa-0">
-            <div><img height="12" src="/img/logo.svg" alt="mainsail-logo" /></div>
+            <div><img height="12" src="/img/logo.svg" alt="Mainsail" /></div>
             <div>v{{ mainsailVersion }}</div>
             <div>
                 <v-icon small class="moonraker-logo">{{ mdiMoonWaningCrescent }}</v-icon>
             </div>
             <div>{{ moonrakerVersion }}</div>
-            <div><img height="12" src="/img/klipper.svg" class="klipper-logo" alt="klipper-logo" /></div>
+            <div><img height="12" src="/img/klipper.svg" class="klipper-logo" alt="Klipper" /></div>
             <div>{{ klipperVersion }}</div>
         </v-container>
     </v-tooltip>
 </template>
 
 <script lang="ts">
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import { Mixins } from 'vue-property-decorator'
 import Component from 'vue-class-component'
 import { mdiCloseThick, mdiHelpCircleOutline, mdiMoonWaningCrescent } from '@mdi/js'

@@ -13,7 +13,7 @@
 
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiPalette, mdiPencil } from '@mdi/js'
 import { convertName } from '@/plugins/helpers'

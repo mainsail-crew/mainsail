@@ -28,6 +28,9 @@ import WebcamMixin from '@/components/mixins/webcam'
 
 type ConstructorOptions = ConstructorParameters<typeof JanusJs>[0]
 
+const LOG_PREFIX = '[JanusStreamer]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
+
 @Component
 export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
     janusClient: JanusJs | null = null
@@ -110,7 +113,7 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
             else remoteStream.removeTrack(track)
         })
         this.handle.onIceState.subscribe((value) => {
-            console.log(`ICE state changed to ${value}`)
+            logDebug(`ICE state changed to ${value}`)
         })
         this.handle.onError.subscribe((value) => {
             this.status = `errored: ${JSON.stringify(value)}`

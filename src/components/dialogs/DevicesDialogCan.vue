@@ -33,7 +33,7 @@
                                     outlined
                                     text
                                     small>
-                                    open guide
+                                    {{ $t('DevicesDialog.OpenGuide') }}
                                 </v-btn>
                             </v-col>
                         </v-row>

@@ -1,5 +1,5 @@
 import { ActionContext, ActionTree } from 'vuex'
-import { RootState } from '../../types'
+import { RootState } from '@/store/types'
 import { GuiHeightmapState } from './types'
 
 export const actions: ActionTree<GuiHeightmapState, RootState> = {

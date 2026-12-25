@@ -13,9 +13,9 @@
                     <small v-bind="attrs" v-on="on">{{ variance }}</small>
                 </template>
                 <span>
-                    max: {{ max }}
+                    {{ $t('Heightmap.CurrentMesh.Max') }}: {{ max }}
                     <br />
-                    min: {{ min }}
+                    {{ $t('Heightmap.CurrentMesh.Min') }}: {{ min }}
                 </span>
             </v-tooltip>
         </v-col>

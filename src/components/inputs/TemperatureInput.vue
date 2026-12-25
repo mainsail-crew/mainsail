@@ -14,7 +14,7 @@
                 @blur="value = target"
                 @focus="$event.target.select()" />
         </form>
-        <v-menu v-if="presets" :offset-y="true" left title="Preheat">
+        <v-menu v-if="presets" :offset-y="true" left>
             <template #activator="{ on, attrs }">
                 <v-btn
                     :disabled="['printing', 'paused'].includes(printer_state)"

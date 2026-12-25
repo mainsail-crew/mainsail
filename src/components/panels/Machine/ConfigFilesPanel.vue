@@ -99,7 +99,7 @@
                         v-if="imageDialog.url"
                         :src="imageDialog.url"
                         style="max-height: 100%; width: auto; max-width: 100%; object-fit: contain"
-                        alt="image" />
+                        :alt="imageDialog.name" />
                     <div v-else-if="imageDialog.svg" class="fill-width" v-html="imageDialog.svg" />
                 </div>
             </panel>

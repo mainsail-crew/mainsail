@@ -122,7 +122,7 @@
 
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import { formatFilesize } from '@/plugins/helpers'
 import { PrinterStateMcu } from '@/store/printer/types'
 import Panel from '@/components/ui/Panel.vue'

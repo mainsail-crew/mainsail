@@ -21,10 +21,14 @@
                         </v-btn>
                     </v-list-item>
                     <v-list-item v-if="controlStyle !== 'bars' && existsZtilt && actionButton !== 'ztilt'">
-                        <v-btn small style="width: 100%" @click="doZtilt">Z-Tilt Adjust</v-btn>
+                        <v-btn small style="width: 100%" @click="doZtilt">
+                            {{ $t('Settings.ControlTab.ZTiltAdjust', { isDefault: '' }) }}
+                        </v-btn>
                     </v-list-item>
                     <v-list-item v-if="controlStyle !== 'bars' && existsQGL && actionButton !== 'qgl'">
-                        <v-btn small style="width: 100%" @click="doQGL">Quad Gantry Level</v-btn>
+                        <v-btn small style="width: 100%" @click="doQGL">
+                            {{ $t('Settings.ControlTab.QuadGantryLevel', { isDefault: '' }) }}
+                        </v-btn>
                     </v-list-item>
                     <!-- SPECIAL BUTTONS ALWAYS INSIDE 3-DOT MENU -->
                     <v-list-item v-if="existsBedTilt">
@@ -117,7 +121,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vue'
 import ControlMixin from '@/components/mixins/control'
 import CrossControl from '@/components/panels/ToolheadControls/CrossControl.vue'

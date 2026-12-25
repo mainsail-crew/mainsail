@@ -64,9 +64,8 @@
                     <v-row>
                         <v-col class="pb-0">
                             <video :src="videoDialog.url" controls style="width: 100%">
-                                Sorry, your browser doesn't support embedded videos, but don't worry, you can
-                                <a :href="videoDialog.url">download it</a>
-                                and watch it with your favorite video player!
+                                {{ $t('Timelapse.VideoNotSupported') }}
+                                <a :href="videoDialog.url">{{ $t('Timelapse.Download') }}</a>
                             </video>
                         </v-col>
                     </v-row>

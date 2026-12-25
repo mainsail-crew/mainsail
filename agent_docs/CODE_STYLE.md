@@ -36,7 +36,7 @@ Use `||` only when checking all falsy values.
 
 ## No Dead Code
 
-Remove unused variables, imports, and commented-out code immediately.
+Remove commented-out code immediately.
 
 ## Comments
 
@@ -74,8 +74,6 @@ Use `@Debounce(ms)` for inputs triggering API calls.
 Use `throttle()` for resize handlers.
 
 ## Console Logging
-
-No raw `console.log` in production code.
 
 For debug output, define a class method with a descriptive prefix:
 

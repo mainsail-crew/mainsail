@@ -38,7 +38,7 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import LedEffectButton from '@/components/inputs/LedEffectButton.vue'
 import { mdiLedStrip, mdiStop } from '@mdi/js'

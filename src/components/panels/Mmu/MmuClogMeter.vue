@@ -74,7 +74,7 @@
             text-anchor="middle"
             class="small-text-color"
             font-size="12px">
-            Auto
+            {{ $t('Panels.MmuPanel.Auto') }}
         </text>
         <text x="32" y="139" text-anchor="end" class="small-text-color" font-size="12px">
             {{ encoderDetectionLength }}
