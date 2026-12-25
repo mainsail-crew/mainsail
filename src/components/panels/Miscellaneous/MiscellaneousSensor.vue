@@ -17,9 +17,8 @@
 import { convertName, unitToSymbol } from '@/plugins/helpers'
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import {} from '@mdi/js'
 
-@Component()
+@Component
 export default class MiscellaneousSensor extends Mixins(BaseMixin) {
     convertName = convertName
     unitToSymbol = unitToSymbol
