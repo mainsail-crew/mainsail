@@ -200,7 +200,7 @@ export default class TheEditor extends Mixins(BaseMixin) {
     mdiUsb = mdiUsb
     mdiFormatListCheckbox = mdiFormatListCheckbox
 
-    @Ref() readonly editor!: typeof Codemirror
+    @Ref() readonly editor!: Codemirror
 
     get changed() {
         return this.$store.state.editor.changed ?? false
