@@ -1140,6 +1140,7 @@
         "HostnameRequired": "Hostname is required",
         "Name": "Name",
         "Path": "Path",
+        "PathInvalid": "Path must start with /",
         "Port": "Port",
         "PortRequired": "Port is required",
         "RememberToAdd": "Please remember to add '{cors}' in moonraker.conf within 'cors_domains'.",

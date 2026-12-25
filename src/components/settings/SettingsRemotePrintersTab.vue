@@ -117,16 +117,6 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
     mdiDelete = mdiDelete
     mdiAlertOutline = mdiAlertOutline
 
-    rules = {
-        hostname: [
-            (value: string) => !!value || 'Hostname is required',
-            (value: string) => !value.startsWith('http:') || 'invalid hostname/IP',
-            (value: string) => !value.startsWith('https:') || 'invalid hostname/IP',
-        ],
-        port: [(value: number | string) => !!value || 'Port is required'],
-        path: [(value: string | null) => !value || value.startsWith('/') || 'Path must start with /'],
-    }
-
     form: printerForm = {
         bool: false,
         hostname: '',
@@ -135,6 +125,20 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
         name: '',
         id: null,
         namespace: null,
+    }
+
+    get rules() {
+        return {
+            hostname: [
+                (value: string) => !!value || this.$t('SelectPrinterDialog.HostnameRequired'),
+                (value: string) => !value.startsWith('http:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+                (value: string) => !value.startsWith('https:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+            ],
+            port: [(value: number | string) => !!value || this.$t('SelectPrinterDialog.PortRequired')],
+            path: [
+                (value: string | null) => !value || value.startsWith('/') || this.$t('SelectPrinterDialog.PathInvalid'),
+            ],
+        }
     }
 
     get printers() {

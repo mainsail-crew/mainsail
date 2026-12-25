@@ -237,7 +237,7 @@ export default class SettingsGCodeViewerTab extends Mixins(BaseMixin) {
     }
 
     ruleMinimumSpeed(value: number | string) {
-        return Number(value) > 0 || 'Minimum speed is 1'
+        return Number(value) > 0 || this.$t('Settings.ControlTab.ValueGreaterThan', { value: '0' })
     }
 
     feedBlur(): void {

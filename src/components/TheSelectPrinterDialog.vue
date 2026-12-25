@@ -335,7 +335,7 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     }
 
     get pathRules() {
-        return [(v: string | null) => !v || v.startsWith('/') || 'Path must start with /']
+        return [(v: string | null) => !v || v.startsWith('/') || this.$t('SelectPrinterDialog.PathInvalid')]
     }
 
     get printers() {

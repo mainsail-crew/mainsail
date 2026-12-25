@@ -346,14 +346,17 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
     mdiPalette = mdiPalette
     mdiMagnify = mdiMagnify
 
-    private rules = {
-        required: (value: string) => value !== '' || 'required',
-        groupUnique: (value: string) => !this.existsGroupName(value) || 'Name already exists',
-    }
-
     private boolFormEdit = false
     private editGroupId: string | null = ''
     private searchMacros: string | null = null
+
+    get rules() {
+        return {
+            required: (value: string) => value !== '' || this.$t('Settings.PresetsTab.ErrorNameRequired'),
+            groupUnique: (value: string) =>
+                !this.existsGroupName(value) || this.$t('Settings.PresetsTab.ErrorNameNotUnique'),
+        }
+    }
 
     get groupColors() {
         return [
