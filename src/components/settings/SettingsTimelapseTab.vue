@@ -332,7 +332,7 @@
                         <v-text-field
                             v-model="variable_fps_min"
                             type="number"
-                            suffix="frames"
+                            :suffix="$t('Settings.TimelapseTab.Frames')"
                             hide-details="auto"
                             outlined
                             dense
@@ -347,7 +347,7 @@
                         <v-text-field
                             v-model="variable_fps_max"
                             type="number"
-                            suffix="frames"
+                            :suffix="$t('Settings.TimelapseTab.Frames')"
                             hide-details="auto"
                             outlined
                             dense
@@ -364,7 +364,7 @@
                         <v-text-field
                             v-model="output_framerate"
                             type="number"
-                            suffix="frames"
+                            :suffix="$t('Settings.TimelapseTab.Frames')"
                             hide-details="auto"
                             outlined
                             dense

@@ -46,6 +46,7 @@
             "MustBeBetweenError": "Must be between {min} and {max}!",
             "NoEmptyAllowedError": "Input must not be empty!"
         },
+        "PageNotFound": "404 page not found",
         "Printers": "Printers",
         "TextfieldWithCopy": {
             "Copied": "Copied"
@@ -204,6 +205,7 @@
         "HideSystemEntries": "Hide system entries",
         "LibcameraId": "Libcamera ID",
         "NoDeviceFound": "No device found. Please check the connection and click on the refresh button.",
+        "OpenGuide": "open guide",
         "PathByHardware": "Path by hardware",
         "PathById": "Path by ID",
         "Refresh": "refresh",
@@ -535,6 +537,7 @@
         "SystemPanel": {
             "Constants": "Constants",
             "Cpu": "CPU",
+            "Host": "Host",
             "HostDetails": "Host details",
             "LastStats": "Last stats",
             "Load": "Load",
@@ -785,6 +788,7 @@
         },
         "MmuPanel": {
             "Active": "Active",
+            "Auto": "Auto",
             "ButtonChangeTool": "Change Tool",
             "ButtonCheckAllGates": "Check All Gates",
             "ButtonCheckGate": "Check Gate",
@@ -844,6 +848,7 @@
             "Headline": "Mmu",
             "Heater": "Heater",
             "LargeFilamentStatus": "Large Filament Status",
+            "LastError": "Last Error",
             "MmuMaintenance": "MMU Maintenance",
             "MmuMaintenanceDialog": {
                 "Animation": "Animation",
@@ -921,6 +926,11 @@
             "StartPrintDialogMmu": {
                 "MultiColor": "This looks like a Multi Material Single Extruder print using {numTools} tools. You should probably review tool mapping",
                 "SingleColor": "This looks like a single color print but you don't have the bypass selected on your MMU. You may want to check the chosen tool"
+            },
+            "SyncFeedback": {
+                "Compression": "Compression",
+                "Neutral": "Neutral",
+                "Tension": "Tension"
             },
             "Tangle": "Tangle",
             "Toolhead": "Toolhead",
@@ -1004,6 +1014,7 @@
             "Headline": "Status",
             "JobqueueMoreFiles": "no more jobs | one more job | {count} more jobs",
             "Layer": "Layer",
+            "LayerOutput": "{current} of {max}",
             "Max": "max",
             "ObjectHeight": "Object Height",
             "PauseAtLayer": {
@@ -1414,6 +1425,7 @@
             "EnabledDescription": "If disabled, G-Code macros are ignored and auto-render is skipped.",
             "Extraoutputparams": "Extra Output Params",
             "ExtraoutputparamsDescription": "Defines extra output parameters to FFMPEG. Note: Specifying anything here will disable the rotation setting",
+            "Frames": "frames",
             "FwRetract": "FW Retract",
             "FwRetractDescription": "Use firmware retraction in the timelapse macro",
             "GcodeVerbose": "Verbose G-Code",
@@ -1548,6 +1560,7 @@
             "ThemeDark": "Dark",
             "ThemeDescription": "Customizes the branding of the interface.",
             "ThemeLight": "Light",
+            "Timeout": "Timeout",
             "UiSettings": "UI-Settings"
         },
         "Update": "update",
@@ -1625,7 +1638,8 @@
         "TimelapseRenderingSuccessful": "Timelapse rendering successful",
         "Type": "Type",
         "Variable": "Variable",
-        "Video": "Video"
+        "Video": "Video",
+        "VideoNotSupported": "Your browser cannot play this video."
     },
     "title": "English"
 }

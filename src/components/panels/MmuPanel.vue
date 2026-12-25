@@ -118,7 +118,9 @@
                         <v-icon color="error">{{ mdiInformationOutline }}</v-icon>
                     </v-col>
                     <v-col>
-                        <div class="text--secondary body-1"><strong>Last Error</strong></div>
+                        <div class="text--secondary body-1">
+                            <strong>{{ $t('Panels.MmuPanel.LastError') }}</strong>
+                        </div>
                         <div class="text--disabled body-2">{{ reasonForPause }}</div>
                     </v-col>
                 </v-row>

@@ -10,16 +10,16 @@
         <g v-if="syncFeedbackActive">
             <transition name="fade">
                 <g v-if="syncFeedbackState === 'neutral'" key="neutral">
-                    <text x="298" y="240">Neutral</text>
+                    <text x="298" y="240">{{ $t('Panels.MmuPanel.SyncFeedback.Neutral') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(296, 247.5) scale(1.0,-1.0) rotate(90)" />
                 </g>
                 <g v-else-if="syncFeedbackState === 'tension'" key="tension">
-                    <text x="298" y="240">Tension</text>
+                    <text x="298" y="240">{{ $t('Panels.MmuPanel.SyncFeedback.Tension') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(272, 199) scale(1.2)" />
                     <use xlink:href="#sync-feedback" transform="translate(272, 271) scale(1.2,-1.2)" />
                 </g>
                 <g v-else-if="syncFeedbackState === 'compressed'" key="compression">
-                    <text x="298" y="240">Compression</text>
+                    <text x="298" y="240">{{ $t('Panels.MmuPanel.SyncFeedback.Compression') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(272, 235) scale(1.2)" />
                     <use xlink:href="#sync-feedback" transform="translate(272, 235) scale(1.2,-1.2)" />
                 </g>

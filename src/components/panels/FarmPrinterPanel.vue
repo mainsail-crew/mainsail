@@ -8,7 +8,7 @@
         :loading="printer.socket.isConnecting"
         :toolbar-color="isCurrentPrinter ? 'primary' : ''">
         <template #buttons>
-            <v-menu v-if="showWebcamSwitch" :offset-y="true" title="Webcam">
+            <v-menu v-if="showWebcamSwitch" :offset-y="true">
                 <template #activator="{ on, attrs }">
                     <v-btn text v-bind="attrs" v-on="on">
                         <v-icon small>{{ mdiWebcam }}</v-icon>
@@ -62,7 +62,12 @@
                             style="background-color: rgba(0, 0, 0, 0.3); backdrop-filter: blur(3px)">
                             <v-row>
                                 <v-col class="col-auto pr-0 d-flex align-center" style="width: 58px">
-                                    <img v-if="logoUrl" :src="logoUrl" style="width: 100%" class="my-auto" alt="Logo" />
+                                    <img
+                                        v-if="logoUrl"
+                                        :src="logoUrl"
+                                        style="width: 100%"
+                                        class="my-auto"
+                                        :alt="$t('Settings.UiSettingsTab.Logo').toString()" />
                                     <mainsail-logo v-else :color="logoColor" style="width: 100%" class="my-auto" />
                                 </v-col>
                                 <v-col class="col" style="width: 100px">

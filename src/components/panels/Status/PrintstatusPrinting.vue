@@ -61,7 +61,14 @@
                             <div v-bind="attrs" class="text-center" v-on="on">
                                 <strong>{{ $t('Panels.StatusPanel.Layer') }}</strong>
                                 <br />
-                                <span class="text-no-wrap">{{ current_layer }} of {{ max_layers }}</span>
+                                <span class="text-no-wrap">
+                                    {{
+                                        $t('Panels.StatusPanel.LayerOutput', {
+                                            current: current_layer,
+                                            max: max_layers,
+                                        })
+                                    }}
+                                </span>
                             </div>
                         </template>
                         <span v-if="current_file.object_height">

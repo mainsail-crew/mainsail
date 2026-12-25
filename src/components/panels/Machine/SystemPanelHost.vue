@@ -2,7 +2,9 @@
     <div v-if="hostStats">
         <v-row class="py-0 pr-4">
             <v-col class="pl-6">
-                <strong style="cursor: pointer" @click="hostDetailsDialog = true">Host</strong>
+                <strong style="cursor: pointer" @click="hostDetailsDialog = true">
+                    {{ $t('Machine.SystemPanel.Host') }}
+                </strong>
                 <v-tooltip top>
                     <template #activator="{ on, attrs }">
                         <small v-if="hostStats.cpuName" class="ml-2" v-bind="attrs" v-on="on">({{ cpuName }})</small>

@@ -7,7 +7,7 @@
                     <v-row>
                         <v-col class="d-flex">
                             <v-item-group>
-                                <v-menu v-model="selectIcon" :offset-y="true" title="Icon">
+                                <v-menu v-model="selectIcon" :offset-y="true">
                                     <template #activator="{ on, attrs }">
                                         <v-btn
                                             class="px-2 mr-2 _transition _menu-button"

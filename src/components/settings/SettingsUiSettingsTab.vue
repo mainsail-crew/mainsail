@@ -139,7 +139,7 @@
                             class="mt-0"
                             :prepend-icon="mdiTimerOutline"
                             :style="isMobile ? { 'max-width': '140px' } : {}"
-                            label="Timeout"
+                            :label="$t('Settings.UiSettingsTab.Timeout')"
                             type="number"
                             :rules="[ruleZeroOrPositive]"
                             min="0"
