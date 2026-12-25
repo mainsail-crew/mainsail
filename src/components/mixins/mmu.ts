@@ -6,6 +6,7 @@ import type {
     MmuAction,
     MmuActiveFilament,
     MmuDirection,
+    MmuEncoderDetectionMode,
     MmuMachineStatus,
     MmuMachineUnit,
     MmuStatus,
@@ -70,6 +71,9 @@ export const FILAMENT_POS_LOADED = 10 // Homed to nozzle
 export const DIRECTION_LOAD = 1 satisfies MmuDirection
 export const DIRECTION_UNKNOWN = 0 satisfies MmuDirection
 export const DIRECTION_UNLOAD = -1 satisfies MmuDirection
+
+export const ENCODER_DETECTION_OFF = 0 satisfies MmuEncoderDetectionMode
+export const ENCODER_DETECTION_AUTO = 2 satisfies MmuEncoderDetectionMode
 
 export const ACTION_IDLE = 'Idle' satisfies MmuAction
 export const ACTION_LOADING = 'Loading' satisfies MmuAction

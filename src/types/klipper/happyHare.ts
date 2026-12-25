@@ -12,6 +12,9 @@
 /** Direction of a filament movement: 1 load, 0 unknown, -1 unload */
 export type MmuDirection = 1 | 0 | -1
 
+/** Clog detection of the encoder: off, manual or automatic detection length */
+export type MmuEncoderDetectionMode = 0 | 1 | 2
+
 export type MmuAction =
     | 'Idle'
     | 'Loading'
@@ -122,7 +125,7 @@ export interface MmuStatus {
         enabled: boolean
         encoder_pos: number
         flow_rate: number
-        detection_mode: MmuDirection
+        detection_mode: MmuEncoderDetectionMode
         desired_headroom: number
         detection_length: number
         headroom: number

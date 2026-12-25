@@ -68,7 +68,7 @@
         </text>
         <text x="70" y="90" text-anchor="middle" class="small-text-color" font-size="20px">{{ encoderFlowRate }}%</text>
         <text
-            v-if="encoderDetectionMode === 2"
+            v-if="encoderDetectionMode === ENCODER_DETECTION_AUTO"
             x="70"
             y="122"
             text-anchor="middle"
@@ -86,11 +86,13 @@
 <script lang="ts">
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { DIRECTION_UNKNOWN } from '@/components/mixins/mmu'
+import MmuMixin, { ENCODER_DETECTION_AUTO, ENCODER_DETECTION_OFF } from '@/components/mixins/mmu'
 
 @Component
 export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
     @Ref('dialCircle') dialCircle!: SVGCircleElement
+
+    ENCODER_DETECTION_AUTO = ENCODER_DETECTION_AUTO
 
     ROTATION_TIME = 1
     CIRCUMFERENCE = 2 * Math.PI * 50
@@ -109,7 +111,7 @@ export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get encoderDetectionMode() {
-        return this.mmuEncoder?.detection_mode ?? DIRECTION_UNKNOWN
+        return this.mmuEncoder?.detection_mode ?? ENCODER_DETECTION_OFF
     }
 
     get encoderEnabled() {
@@ -121,7 +123,7 @@ export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get svgClasses() {
-        return { 'disabled-clog': this.encoderDetectionMode === 0 || !this.encoderEnabled }
+        return { 'disabled-clog': this.encoderDetectionMode === ENCODER_DETECTION_OFF || !this.encoderEnabled }
     }
 
     get headroom() {
