@@ -3,7 +3,7 @@
     "version": "2.20.0",
     "private": true,
     "type": "module",
-    "decription": "a klipper web interface",
+    "description": "a klipper web interface",
     "author": {
         "name": "Stefan Dej"
     },
