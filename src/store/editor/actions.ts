@@ -17,7 +17,7 @@ export const actions: ActionTree<EditorState, RootState> = {
         commit('reset')
     },
 
-    async openFile({ commit, rootGetters }, payload: EditorOpenFilePayload): Promise<void> {
+    async openFile({ commit, rootGetters }, payload: EditorOpenFilePayload): Promise<boolean> {
         const fullFilepathArray = [payload.root]
         const path = payload.path.replace(/^\/+|\/+$/g, '')
         if (path !== '') fullFilepathArray.push(path)
@@ -31,6 +31,7 @@ export const actions: ActionTree<EditorState, RootState> = {
         try {
             const response = await axios.get<Blob>(url, {
                 signal: controller.signal,
+                timeout: payload.timeout,
                 onDownloadProgress: (progressEvent): void =>
                     commit('updateLoaderProgress', {
                         type: 'download',
@@ -42,7 +43,7 @@ export const actions: ActionTree<EditorState, RootState> = {
             })
 
             const content = await response.data.text()
-            if (!editorRequests.isCurrent('download', controller)) return
+            if (!editorRequests.isCurrent('download', controller)) return false
 
             commit('openFile', {
                 filename: payload.filename,
@@ -51,11 +52,15 @@ export const actions: ActionTree<EditorState, RootState> = {
                 filepath: path,
                 file: content,
             })
+
+            return true
         } catch (error) {
-            if (axios.isCancel(error)) return
+            if (axios.isCancel(error)) return false
 
             logError(error)
             Vue.$toast.error(i18n.t('Editor.FailedLoad', { filename: payload.filename }).toString())
+
+            return false
         } finally {
             if (editorRequests.finish('download', controller)) {
                 commit('resetLoader', 'download')
@@ -65,9 +70,14 @@ export const actions: ActionTree<EditorState, RootState> = {
 
     async saveFile(
         { state, commit, dispatch, rootGetters, rootState },
-        payload: { content: string; restartServiceName: string | null }
-    ): Promise<void> {
-        const { filename, fileroot, filepath } = state
+        payload: {
+            content: string
+            restartServiceName: string | null
+            timeout?: number
+            target?: Pick<EditorState, 'filename' | 'fileroot' | 'filepath'>
+        }
+    ): Promise<boolean> {
+        const { filename, fileroot, filepath } = payload.target ?? state
 
         const content = new Blob([payload.content], { type: 'text/plain' })
         const formData = new FormData()
@@ -83,6 +93,7 @@ export const actions: ActionTree<EditorState, RootState> = {
         try {
             const response = await axios.post<{ item: { path: string } }>(url, formData, {
                 signal: controller.signal,
+                timeout: payload.timeout,
                 onUploadProgress: (progressEvent) =>
                     commit('updateLoaderProgress', {
                         type: 'upload',
@@ -91,7 +102,7 @@ export const actions: ActionTree<EditorState, RootState> = {
                         total: progressEvent.total ?? 0,
                     }),
             })
-            if (!editorRequests.isCurrent('upload', controller)) return
+            if (!editorRequests.isCurrent('upload', controller)) return false
 
             Vue.$toast.success(i18n.t('Editor.SuccessfullySaved', { filename: response.data.item.path }).toString())
 
@@ -112,11 +123,15 @@ export const actions: ActionTree<EditorState, RootState> = {
 
                 if (payload.restartServiceName !== null) dispatch('close')
             }
+
+            return true
         } catch (error) {
-            if (axios.isCancel(error)) return
+            if (axios.isCancel(error)) return false
 
             logError(error)
             Vue.$toast.error(i18n.t('Editor.FailedSave', { filename }).toString())
+
+            return false
         } finally {
             if (editorRequests.finish('upload', controller)) {
                 commit('resetLoader', 'upload')
