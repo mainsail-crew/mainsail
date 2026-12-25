@@ -5,6 +5,18 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import pluginJsonc from 'eslint-plugin-jsonc'
 import globals from 'globals'
 
+// Text that is the same in every language: units, axes, product names, G-code commands, symbols and examples.
+// ESLint removes these strings from the text and reports what is left, so keep entries specific.
+const BARE_STRINGS = [
+    ...'mm³/s mm/s mm m s °C % RPM /s x v X Y Z H XY QGL Z-TILT CW CCW TD UUID ABS'.split(' '),
+    ...'Klipper Moonraker Mainsail Libcamera V4L2'.split(' '),
+    ...'@ ~ = - + / : , . ( ) [ ] | • # * & < > ? ! · – — − ∞ &infin; &minus;'.split(' '),
+    ...['BED TILT CALIBRATE', 'BED SCREWS ADJUST', 'DELTA CALIBRATE', 'SCREWS TILT CALCULATE'],
+    ...['~/printer_data/logs/moonraker.log', 'https://docs.mainsail.xyz/remotemode'],
+    '/^\\d+$/', // plain numbers
+    '/^[a-z]+(_[a-z]+)+$/', // Klipper option names, e.g. tool_stn
+]
+
 export default defineConfigWithVueTs(
     {
         ignores: [
@@ -53,6 +65,40 @@ export default defineConfigWithVueTs(
             'vue/no-v-text-v-html-on-component': 'off',
             'vue/valid-v-slot': ['error', { allowModifiers: true }],
         },
+    },
+
+    {
+        files: ['src/**/*.{ts,vue}'],
+        rules: {
+            // Debug output goes through a prefixed log method, which uses window.console.log.
+            'no-console': ['error', { allow: ['warn', 'error', 'info', 'debug'] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [{ group: ['../*'], message: "Use the '@/' alias, e.g. '@/store/types'." }] },
+            ],
+        },
+    },
+
+    {
+        files: ['src/**/*.vue'],
+        rules: {
+            'vue/block-lang': ['error', { script: { lang: 'ts' } }],
+            'vue/no-bare-strings-in-template': [
+                'error',
+                {
+                    allowlist: BARE_STRINGS,
+                    attributes: {
+                        '/.+/': ['title', 'label', 'hint', 'placeholder', 'suffix', 'alt', 'aria-label'],
+                    },
+                },
+            ],
+        },
+    },
+
+    {
+        // vite.config.ts loads these files before the '@/' alias exists.
+        files: ['src/plugins/build-*.ts'],
+        rules: { 'no-restricted-imports': 'off' },
     },
 
     ...pluginJsonc.configs['flat/base'],
