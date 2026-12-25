@@ -1,9 +1,3 @@
-<style scoped>
-.btnMinWidthAuto {
-    min-width: auto !important;
-}
-</style>
-
 <template>
     <responsive
         :breakpoints="{
@@ -418,3 +412,9 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     }
 }
 </script>
+
+<style scoped>
+.btnMinWidthAuto {
+    min-width: auto !important;
+}
+</style>

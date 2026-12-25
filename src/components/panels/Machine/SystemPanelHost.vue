@@ -1,9 +1,3 @@
-<style scoped>
-.cursor--pointer {
-    cursor: pointer;
-}
-</style>
-
 <template v-if="hostStats">
     <div>
         <v-row class="py-0 pr-4">
@@ -332,3 +326,9 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     }
 }
 </script>
+
+<style scoped>
+.cursor--pointer {
+    cursor: pointer;
+}
+</style>
