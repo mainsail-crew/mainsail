@@ -48,7 +48,7 @@
                                 </span>
                             </div>
                         </template>
-                        <span v-if="'filament_total' in current_file">
+                        <span v-if="current_file.filament_total">
                             {{ (filament_used / 1000).toFixed(2) }} /
                             {{ (current_file.filament_total / 1000).toFixed(2) }} m =
                             {{ ((100 / current_file.filament_total) * filament_used).toFixed(0) }} %
@@ -64,7 +64,7 @@
                                 <span class="text-no-wrap">{{ current_layer }} of {{ max_layers }}</span>
                             </div>
                         </template>
-                        <span v-if="'object_height' in current_file && current_file.object_height > 0">
+                        <span v-if="current_file.object_height">
                             {{ $t('Panels.StatusPanel.ObjectHeight') }}: {{ current_file.object_height }} mm
                         </span>
                     </v-tooltip>
