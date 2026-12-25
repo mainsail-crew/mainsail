@@ -7,7 +7,7 @@
             :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.Selector')"
             dense
             dynamic-slot-width>
-            <v-btn small :disabled="!canSend" color="secondary" @click="doSend('MMU_HOME')">
+            <v-btn small :disabled="!canSend" color="secondary" @click="doSend(`MMU_HOME UNIT=${unitIndex}`)">
                 <v-icon left>{{ mdiHomeOutline }}</v-icon>
                 {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Home') }}
             </v-btn>
@@ -36,7 +36,12 @@
             :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.Selector')"
             dense
             dynamic-slot-width>
-            <v-btn small :disabled="!canSend" class="ml-2" color="secondary" @click="doSend('MMU_HOME')">
+            <v-btn
+                small
+                :disabled="!canSend"
+                class="ml-2"
+                color="secondary"
+                @click="doSend(`MMU_HOME UNIT=${unitIndex}`)">
                 <v-icon left>{{ mdiHomeOutline }}</v-icon>
                 {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Home') }}
             </v-btn>
@@ -46,7 +51,7 @@
                     :disabled="!canSend || mmuServo === 'Up'"
                     color="secondary"
                     class="ml-2"
-                    @click="doSend('MMU_SERVO POS=up')">
+                    @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=up`)">
                     <v-icon left>{{ mdiArrowUpThin }}</v-icon>
                     {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Up') }}
                 </v-btn>
@@ -55,7 +60,7 @@
                     :disabled="!canSend || mmuServo === 'Down'"
                     color="secondary"
                     class="ml-2"
-                    @click="doSend('MMU_SERVO POS=down')">
+                    @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=down`)">
                     <v-icon left>{{ mdiArrowDownThin }}</v-icon>
                     {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Down') }}
                 </v-btn>
@@ -64,7 +69,7 @@
                     :disabled="!canSend || mmuServo === 'Move'"
                     color="secondary"
                     class="ml-2"
-                    @click="doSend('MMU_SERVO POS=move')">
+                    @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=move`)">
                     <v-icon left>{{ mdiArrowLeftRight }}</v-icon>
                     {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Move') }}
                 </v-btn>
