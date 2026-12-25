@@ -46,11 +46,7 @@
                 <settings-row :title="$t('Settings.RemotePrintersTab.Hostname')">
                     <v-text-field
                         v-model="form.hostname"
-                        :rules="[
-                            (v) => !!v || 'Hostname is required',
-                            (v) => !v.startsWith('http:') || 'invalid hostname/IP',
-                            (v) => !v.startsWith('https:') || 'invalid hostname/IP',
-                        ]"
+                        :rules="rules.hostname"
                         hide-details="auto"
                         required
                         dense
@@ -62,7 +58,7 @@
                         v-model.number="form.port"
                         type="number"
                         hide-spin-buttons
-                        :rules="[(v) => !!v || 'Port is required']"
+                        :rules="rules.port"
                         hide-details="auto"
                         required
                         dense
@@ -70,12 +66,7 @@
                 </settings-row>
                 <v-divider class="my-2" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Path')">
-                    <v-text-field
-                        v-model="form.path"
-                        :rules="[(v) => !v || v.startsWith('/') || 'Path must start with /']"
-                        hide-details="auto"
-                        outlined
-                        dense />
+                    <v-text-field v-model="form.path" :rules="rules.path" hide-details="auto" outlined dense />
                 </settings-row>
                 <template v-if="instancesDB !== 'moonraker'">
                     <v-divider class="my-2" />
@@ -125,6 +116,16 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiDelete = mdiDelete
     mdiAlertOutline = mdiAlertOutline
+
+    rules = {
+        hostname: [
+            (value: string) => !!value || 'Hostname is required',
+            (value: string) => !value.startsWith('http:') || 'invalid hostname/IP',
+            (value: string) => !value.startsWith('https:') || 'invalid hostname/IP',
+        ],
+        port: [(value: number | string) => !!value || 'Port is required'],
+        path: [(value: string | null) => !value || value.startsWith('/') || 'Path must start with /'],
+    }
 
     form: printerForm = {
         bool: false,
