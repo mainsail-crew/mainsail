@@ -13,7 +13,7 @@
             </v-btn>
             <v-btn
                 small
-                :disabled="!canSend || mmuGrip === 'Gripped'"
+                :disabled="!canSend || !isActiveUnit || mmuGrip === 'Gripped'"
                 color="secondary"
                 class="ml-2"
                 @click="doSend('MMU_GRIP')">
@@ -22,7 +22,7 @@
             </v-btn>
             <v-btn
                 small
-                :disabled="!canSend || mmuGrip === 'Released'"
+                :disabled="!canSend || !isActiveUnit || mmuGrip === 'Released'"
                 color="secondary"
                 class="ml-2"
                 @click="doSend('MMU_RELEASE')">
@@ -48,7 +48,7 @@
             <template v-if="hasSelectorServo">
                 <v-btn
                     small
-                    :disabled="!canSend || mmuServo === 'Up'"
+                    :disabled="!canSend || servoPosition === 'Up'"
                     color="secondary"
                     class="ml-2"
                     @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=up`)">
@@ -57,7 +57,7 @@
                 </v-btn>
                 <v-btn
                     small
-                    :disabled="!canSend || mmuServo === 'Down'"
+                    :disabled="!canSend || servoPosition === 'Down'"
                     color="secondary"
                     class="ml-2"
                     @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=down`)">
@@ -66,7 +66,7 @@
                 </v-btn>
                 <v-btn
                     small
-                    :disabled="!canSend || mmuServo === 'Move'"
+                    :disabled="!canSend || servoPosition === 'Move'"
                     color="secondary"
                     class="ml-2"
                     @click="doSend(`MMU_SERVO UNIT=${unitIndex} POS=move`)">
@@ -119,6 +119,15 @@ export default class MmuMaintenanceStateDialogUnit extends Mixins(BaseMixin, Mmu
 
     get selectorType() {
         return this.unit?.selector_type ?? 'VirtualSelector'
+    }
+
+    get isActiveUnit() {
+        return this.mmuNumUnits === 1 || this.mmuUnit === this.unitIndex
+    }
+
+    /** Happy Hare only reports the servo position of the active unit */
+    get servoPosition() {
+        return this.isActiveUnit ? this.mmuServo : 'Unknown'
     }
 
     get isRotaryOrServoSelector() {
