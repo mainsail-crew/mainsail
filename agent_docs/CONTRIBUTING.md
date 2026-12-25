@@ -33,5 +33,6 @@ Types:
 ```bash
 npm run format
 npm run lint:fix
+npm run type-check
 npm run test:unit
 ```

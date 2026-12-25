@@ -16,18 +16,20 @@ Icon search: [Material Design Icons](https://pictogrammers.com/library/mdi/)
 ## Internationalization
 
 All UI text must use `$t()` for localization.
-No hardcoded user-facing strings.
+
+ESLint reports hardcoded text in templates, but not in scripts (e.g. toast messages).
+Text that is the same in every language, such as units or product names, belongs in `BARE_STRINGS` in `eslint.config.mjs`. Do not add other text there.
+
+Use one key per sentence, with placeholders for values. Word order differs between languages.
 
 Documentation: [vue-i18n](https://kazupon.github.io/vue-i18n/)
 
 ### Locale Files
 
 Location: `src/locales/`
-Format: JSON with alphabetically sorted keys (case-insensitive)
-
-Sorting is enforced by ESLint/Prettier.
+Format: JSON with sorted keys. `npm run format` sorts them.
 
 ### Adding New Strings
 
-1. Add to `en.json` first
-2. Place in alphabetical order within the section
+1. Add the key to `en.json`
+2. Run `npm run format`

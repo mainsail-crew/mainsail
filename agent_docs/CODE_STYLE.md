@@ -36,7 +36,7 @@ Use `||` only when checking all falsy values.
 
 ## No Dead Code
 
-Remove unused variables, imports, and commented-out code immediately.
+Remove commented-out code immediately. ESLint reports unused variables and imports.
 
 ## Comments
 
@@ -75,9 +75,7 @@ Use `throttle()` for resize handlers.
 
 ## Console Logging
 
-No raw `console.log` in production code.
-
-For debug output, define a class method with a descriptive prefix:
+ESLint forbids raw `console.log` in `src/`. For debug output, define a class method with a descriptive prefix:
 
 ```typescript
 log(msg: string, obj?: unknown): void {
@@ -89,3 +87,5 @@ log(msg: string, obj?: unknown): void {
     window.console.log(message)
 }
 ```
+
+Report errors with `window.console.error` and the same prefix.
