@@ -1,6 +1,6 @@
 <template>
     <div>
-        <template v-if="!boolFormEdit">
+        <template v-if="!boolFormEdit || !editGroup">
             <v-card-text>
                 <h3 class="text-h5 mb-3">{{ $t('Settings.MacrosTab.Macrogroups') }}</h3>
                 <template v-if="groups.length">
@@ -41,7 +41,7 @@
                 <v-btn text color="primary" @click="addGroup">{{ $t('Settings.MacrosTab.AddGroup') }}</v-btn>
             </v-card-actions>
         </template>
-        <template v-else-if="boolFormEdit && editGroup">
+        <template v-else>
             <v-card-text>
                 <h3 class="text-h5 mb-3">{{ $t('Settings.MacrosTab.EditGroup') }}</h3>
                 <settings-row :title="$t('Settings.MacrosTab.Name')">
