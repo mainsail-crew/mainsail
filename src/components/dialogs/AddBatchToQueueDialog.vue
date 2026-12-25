@@ -15,7 +15,7 @@
                 <v-card-text>
                     <v-text-field
                         ref="inputField"
-                        v-model="input"
+                        v-model.number="input"
                         :label="$t('Files.Count')"
                         required
                         hide-spin-buttons
@@ -65,20 +65,19 @@ export default class AddBatchToQueueDialog extends Mixins(BaseMixin) {
     @Ref() readonly inputField!: FocusableRef
 
     isValid = false
-    // because of the text field, the input is always a string
-    input: string = '1'
+    input = 1
 
     rules = {
         count: [
-            (value: string) => !!value || this.$t('JobQueue.InvalidCountEmpty'),
-            (value: string) => parseInt(value, 10) > 0 || this.$t('JobQueue.InvalidCountGreaterZero'),
+            (value: number | string) => value !== '' || this.$t('JobQueue.InvalidCountEmpty'),
+            (value: number | string) => Number(value) >= 1 || this.$t('JobQueue.InvalidCountGreaterZero'),
         ],
     }
 
     async addBatchToQueueAction() {
         let filename = this.filename
         if (filename.startsWith('/')) filename = filename.slice(1)
-        const array = Array(parseInt(this.input)).fill(filename)
+        const array = Array(Math.floor(this.input)).fill(filename)
 
         try {
             await this.$store.dispatch('server/jobQueue/addJobs', array)
@@ -97,7 +96,7 @@ export default class AddBatchToQueueDialog extends Mixins(BaseMixin) {
     }
 
     resetFormState() {
-        this.input = '1'
+        this.input = 1
     }
 
     @Watch('showDialog')
