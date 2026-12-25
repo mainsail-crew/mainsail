@@ -429,6 +429,11 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
         return this.$store.state.gui.macros.macrogroups[this.editGroupId] ?? null
     }
 
+    /** The form is only visible, if the edited group still exists */
+    get isEditing(): boolean {
+        return this.boolFormEdit && this.editGroup !== null
+    }
+
     get editGroupMacros() {
         const macros = this.editGroup?.macros ?? []
         macros.sort((a: GuiMacrosStateMacrogroupMacro, b: GuiMacrosStateMacrogroupMacro) => a.pos - b.pos)
@@ -571,8 +576,8 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
         this.updateMacrogroupOption('showInPrinting', newVal)
     }
 
-    @Watch('boolFormEdit')
-    updatedBoolFormEdit(newVal: boolean) {
+    @Watch('isEditing')
+    isEditingChanged(newVal: boolean) {
         this.updateShowGeneral(!newVal)
     }
 
