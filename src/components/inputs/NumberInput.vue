@@ -25,7 +25,7 @@
             <template v-if="hasSpinner" #append-outer>
                 <div class="_spin_button_group">
                     <v-btn
-                        :disabled="(value >= max && max !== null) || error || disabled"
+                        :disabled="(max !== null && inputValue >= max) || error || disabled"
                         class="mt-n3"
                         icon
                         plain
@@ -34,7 +34,7 @@
                         <v-icon>{{ mdiChevronUp }}</v-icon>
                     </v-btn>
                     <v-btn
-                        :disabled="value <= min || error || disabled"
+                        :disabled="inputValue <= min || error || disabled"
                         class="mb-n3"
                         icon
                         plain
