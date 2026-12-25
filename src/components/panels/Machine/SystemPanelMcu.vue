@@ -75,7 +75,7 @@
         <v-dialog v-model="mcuDetailsDialog" :max-width="400" :max-height="500" scrollable>
             <panel
                 :title="mcu.name"
-                icon="mdi-text-box-search-outline"
+                :icon="mdiTextBoxSearchOutline"
                 card-class="machine-systemload-mcu-details-dialog"
                 :margin-bottom="false">
                 <template #buttons>
@@ -126,13 +126,14 @@ import BaseMixin from '@/components/mixins/base'
 import { formatFilesize } from '@/plugins/helpers'
 import { PrinterStateMcu } from '@/store/printer/types'
 import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
+import { mdiCloseThick, mdiTextBoxSearchOutline } from '@mdi/js'
 @Component({
     components: { Panel },
 })
 export default class SystemPanelMcu extends Mixins(BaseMixin) {
     formatFilesize = formatFilesize
     mdiCloseThick = mdiCloseThick
+    mdiTextBoxSearchOutline = mdiTextBoxSearchOutline
 
     @Prop({ required: true }) readonly mcu!: PrinterStateMcu
     private mcuDetailsDialog = false
