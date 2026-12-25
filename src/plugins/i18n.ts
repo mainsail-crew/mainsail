@@ -25,6 +25,9 @@ async function loadLocale(lang: string): Promise<void> {
 
 export async function setAndLoadLocale(lang: string): Promise<void> {
     // without the fallback, missing translations are shown as their key
-    await Promise.all([loadLocale(lang), loadLocale(fallbackLocale)])
+    const fallback = loadLocale(fallbackLocale).catch((e) => {
+        window.console.error(`[i18n] Failed to load the fallback locale "${fallbackLocale}"`, e)
+    })
+    await Promise.all([loadLocale(lang), fallback])
     i18n.locale = lang
 }
