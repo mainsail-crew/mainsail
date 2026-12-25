@@ -1,6 +1,6 @@
 <template>
     <div>
-        <input ref="uploadBackupFile" type="file" :accept="['.json']" class="d-none" @change="uploadRestore" />
+        <input ref="uploadBackupFile" type="file" accept=".json" class="d-none" @change="uploadRestore" />
         <v-btn small :loading="loadings.includes('restoreUploadButton')" class="ml-3" @click="restoreDb">
             {{ $t('Settings.GeneralTab.Restore') }}
         </v-btn>
