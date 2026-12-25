@@ -25,6 +25,14 @@
         "lib": ["esnext", "dom", "dom.iterable", "scripthost"],
         "typeRoots": ["./node_modules/@types", "./node_modules/cypress/types", "./node_modules/vuetify/types"]
     },
+    "vueCompilerOptions": {
+        "target": 2.7,
+        "experimentalModelPropName": {
+            "": { "input": true },
+            "value": { "input": { "type": "text" }, "textarea": true, "select": true },
+            "inputValue": { "VCheckbox": true }
+        }
+    },
     "include": [
         "vite.config.ts",
         "src/types/*.d.ts",
