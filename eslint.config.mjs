@@ -4,6 +4,7 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 import eslintConfigPrettier from 'eslint-config-prettier'
 import pluginJsonc from 'eslint-plugin-jsonc'
 import globals from 'globals'
+import mainsail from './eslint-rules/index.mjs'
 
 // Text that is the same in every language: units, axes, product names, G-code commands, symbols and examples.
 // ESLint removes these strings from the text and reports what is left, so keep entries specific.
@@ -99,6 +100,15 @@ export default defineConfigWithVueTs(
         // vite.config.ts loads these files before the '@/' alias exists.
         files: ['src/plugins/build-*.ts'],
         rules: { 'no-restricted-imports': 'off' },
+    },
+
+    {
+        files: ['src/**/*.{ts,vue}'],
+        plugins: { mainsail },
+        rules: {
+            'mainsail/class-component': 'error',
+            'mainsail/mdi-js-icons': 'error',
+        },
     },
 
     ...pluginJsonc.configs['flat/base'],
