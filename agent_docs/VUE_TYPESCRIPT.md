@@ -24,7 +24,6 @@ See canonical example: [examples/VueComponentExample.vue](examples/VueComponentE
 ## TypeScript
 
 Use explicit types for props, return values, and complex objects.
-Use the `@/` alias instead of `../` (enforced by ESLint). Exception: `src/plugins/build-*.ts`, because `vite.config.ts` loads these files before the alias exists.
 
 Define `type`, `required`, and `default` for all props.
 

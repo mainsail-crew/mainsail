@@ -6,14 +6,13 @@
 - One sentence per comment when possible
 - Focus on changed files only
 - Propose minimal fixes with line references
-- Skip what ESLint already reports: unused variables and imports, raw `console.log`, parent imports (`../`), untranslated template text, and key order in locale files
 
 ## Checklist
 
 ### Code Quality ([CODE_STYLE.md](CODE_STYLE.md))
 
 - [ ] TypeScript types explicit and correct
-- [ ] No commented-out or unreachable code
+- [ ] No dead code
 - [ ] Early returns used (no deep nesting)
 - [ ] Functions follow single responsibility
 - [ ] Magic numbers replaced with named constants
@@ -27,9 +26,7 @@
 
 ### UI & i18n ([UI_I18N.md](UI_I18N.md))
 
-- [ ] UI text in scripts uses `$t()` (ESLint only checks templates)
-- [ ] New strings added to `en.json`
-- [ ] New `BARE_STRINGS` entries are the same in every language
+- [ ] All UI text uses `$t()`
 - [ ] Vuetify utility classes preferred over custom CSS
 
 ### Performance
