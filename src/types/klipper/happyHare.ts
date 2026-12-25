@@ -140,6 +140,17 @@ export interface MmuMachineStatus {
     [key: string]: number | MmuMachineUnit
 }
 
+export type MmuSelectorType =
+    | 'VirtualSelector'
+    | 'LinearSelector'
+    | 'LinearServoSelector'
+    | 'LinearMultiGearSelector'
+    | 'LinearMultiGearServoSelector'
+    | 'RotarySelector'
+    | 'ServoSelector'
+    | 'IndexedSelector'
+    | 'MacroSelector'
+
 export interface MmuMachineUnit {
     name: string
     vendor:
@@ -158,7 +169,7 @@ export interface MmuMachineUnit {
     version: string
     num_gates: number
     first_gate: number
-    selector_type: 'VirtualSelector' | 'RotarySelector' | 'ServoSelector' | 'LinearSelector'
+    selector_type: MmuSelectorType
     variable_rotation_distances: boolean
     variable_bowden_lengths: boolean
     require_bowden_move: boolean

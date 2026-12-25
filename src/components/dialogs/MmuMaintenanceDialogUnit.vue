@@ -40,33 +40,35 @@
                 <v-icon left>{{ mdiHomeOutline }}</v-icon>
                 {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Home') }}
             </v-btn>
-            <v-btn
-                small
-                :disabled="!canSend || mmuServo === 'Up'"
-                color="secondary"
-                class="ml-2"
-                @click="doSend('MMU_SERVO POS=up')">
-                <v-icon left>{{ mdiArrowUpThin }}</v-icon>
-                {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Up') }}
-            </v-btn>
-            <v-btn
-                small
-                :disabled="!canSend || mmuServo === 'Down'"
-                color="secondary"
-                class="ml-2"
-                @click="doSend('MMU_SERVO POS=down')">
-                <v-icon left>{{ mdiArrowDownThin }}</v-icon>
-                {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Down') }}
-            </v-btn>
-            <v-btn
-                small
-                :disabled="!canSend || mmuServo === 'Move'"
-                color="secondary"
-                class="ml-2"
-                @click="doSend('MMU_SERVO POS=move')">
-                <v-icon left>{{ mdiArrowLeftRight }}</v-icon>
-                {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Move') }}
-            </v-btn>
+            <template v-if="hasSelectorServo">
+                <v-btn
+                    small
+                    :disabled="!canSend || mmuServo === 'Up'"
+                    color="secondary"
+                    class="ml-2"
+                    @click="doSend('MMU_SERVO POS=up')">
+                    <v-icon left>{{ mdiArrowUpThin }}</v-icon>
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Up') }}
+                </v-btn>
+                <v-btn
+                    small
+                    :disabled="!canSend || mmuServo === 'Down'"
+                    color="secondary"
+                    class="ml-2"
+                    @click="doSend('MMU_SERVO POS=down')">
+                    <v-icon left>{{ mdiArrowDownThin }}</v-icon>
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Down') }}
+                </v-btn>
+                <v-btn
+                    small
+                    :disabled="!canSend || mmuServo === 'Move'"
+                    color="secondary"
+                    class="ml-2"
+                    @click="doSend('MMU_SERVO POS=move')">
+                    <v-icon left>{{ mdiArrowLeftRight }}</v-icon>
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Move') }}
+                </v-btn>
+            </template>
         </settings-row>
 
         <v-divider class="my-6" />
@@ -119,7 +121,11 @@ export default class MmuMaintenanceStateDialogUnit extends Mixins(BaseMixin, Mmu
     }
 
     get isLinearSelector() {
-        return this.selectorType === 'LinearSelector'
+        return this.selectorType.startsWith('Linear')
+    }
+
+    get hasSelectorServo() {
+        return ['LinearServoSelector', 'LinearMultiGearServoSelector'].includes(this.selectorType)
     }
 }
 </script>
