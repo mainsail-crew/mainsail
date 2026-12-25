@@ -5,18 +5,26 @@ Vue.use(VueI18n)
 
 const locale = (import.meta.env.VUE_APP_I18N_LOCALE as string) || 'en'
 
+const fallbackLocale = (import.meta.env.VUE_APP_I18N_FALLBACK_LOCALE as string) || 'en'
+
 const i18n = new VueI18n({
     locale,
-    fallbackLocale: (import.meta.env.VUE_APP_I18N_FALLBACK_LOCALE as string) || 'en',
+    fallbackLocale,
     messages: {},
     warnHtmlInMessage: 'off',
 })
 
 export default i18n
 
-export async function setAndLoadLocale(lang: string) {
-    const locales = await import(`../locales/${lang}.json`)
-    i18n.setLocaleMessage(lang, locales.default)
+async function loadLocale(lang: string): Promise<void> {
+    if (lang in i18n.messages) return
+
+    const locale = await import(`../locales/${lang}.json`)
+    i18n.setLocaleMessage(lang, locale.default)
+}
+
+export async function setAndLoadLocale(lang: string): Promise<void> {
+    // without the fallback, missing translations are shown as their key
+    await Promise.all([loadLocale(lang), loadLocale(fallbackLocale)])
     i18n.locale = lang
-    return locales
 }
