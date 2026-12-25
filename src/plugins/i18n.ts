@@ -24,10 +24,12 @@ async function loadLocale(lang: string): Promise<void> {
 }
 
 export async function setAndLoadLocale(lang: string): Promise<void> {
-    // without the fallback, missing translations are shown as their key
-    const fallback = loadLocale(fallbackLocale).catch((e) => {
+    // Without the fallback, missing translations are shown as their key. Don't wait for it, because the
+    // app starts after this function and the texts update as soon as the fallback is loaded.
+    loadLocale(fallbackLocale).catch((e) => {
         window.console.error(`[i18n] Failed to load the fallback locale "${fallbackLocale}"`, e)
     })
-    await Promise.all([loadLocale(lang), fallback])
+
+    await loadLocale(lang)
     i18n.locale = lang
 }

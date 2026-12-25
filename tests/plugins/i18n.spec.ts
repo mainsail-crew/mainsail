@@ -16,7 +16,7 @@ it('loads the fallback locale for missing translations', async () => {
     expect(i18n.t('Settings.Edit')).toBe(de.Settings.Edit)
 
     i18n.setLocaleMessage('de', {})
-    expect(i18n.t('SelectPrinterDialog.PathInvalid')).toBe(en.SelectPrinterDialog.PathInvalid)
+    await vi.waitFor(() => expect(i18n.t('SelectPrinterDialog.PathInvalid')).toBe(en.SelectPrinterDialog.PathInvalid))
 })
 
 it('activates the locale if the fallback locale cannot be loaded', async () => {
@@ -30,7 +30,7 @@ it('activates the locale if the fallback locale cannot be loaded', async () => {
     vi.stubGlobal('window', { console: { error } })
     await setAndLoadLocale('de')
 
-    expect(error).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce())
     expect(i18n.locale).toBe('de')
     expect(i18n.t('Settings.Edit')).toBe(de.Settings.Edit)
 })
@@ -40,4 +40,22 @@ it('rejects if the requested locale cannot be loaded', async () => {
 
     await expect(setAndLoadLocale('unknown')).rejects.toThrow()
     expect(i18n.locale).toBe('en')
+})
+
+it('updates the texts when the fallback locale is loaded later', async () => {
+    let finishLoading = () => {}
+    const loading = new Promise<void>((resolve) => (finishLoading = resolve))
+    vi.doMock('@/locales/en.json', async () => {
+        await loading
+        return { default: { OnlyInFallback: 'fallback text' } }
+    })
+
+    const { default: i18n, setAndLoadLocale } = await import('@/plugins/i18n')
+    const { default: Vue } = await import('vue')
+    await setAndLoadLocale('de')
+    const vm = new Vue({ i18n, computed: { text: (): string => i18n.t('OnlyInFallback').toString() } })
+    expect(vm.text).toBe('OnlyInFallback')
+
+    finishLoading()
+    await vi.waitFor(() => expect(vm.text).toBe('fallback text'))
 })
