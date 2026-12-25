@@ -57,6 +57,10 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.play()
     }
 
+    log(msg: string) {
+        window.console.log(`[jmuxer] ${msg}`)
+    }
+
     play() {
         this.status = 'connecting'
         this.stop()
@@ -78,11 +82,11 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
             // debug: true,
             onReady: () => {
                 this.status = 'connected'
-                console.log('jmuxer ready')
+                this.log('ready')
             },
             onError: (data: unknown) => {
                 this.status = 'error'
-                console.log('jmuxer error:', data)
+                window.console.error('[jmuxer] error:', data)
             },
         })
 
@@ -102,7 +106,7 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
             if (this.ws !== ws) return
 
             this.status = 'error'
-            console.log('jmuxer ws error:', event)
+            window.console.error('[jmuxer] ws error:', event)
         })
     }
 

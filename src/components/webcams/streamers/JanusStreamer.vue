@@ -88,6 +88,10 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
         return config
     }
 
+    log(msg: string) {
+        window.console.log(`[Janus] ${msg}`)
+    }
+
     async startStream() {
         this.janusClient = new JanusJs(this.streamConfig)
         await this.janusClient.init({ debug: false })
@@ -110,7 +114,7 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
             else remoteStream.removeTrack(track)
         })
         this.handle.onIceState.subscribe((value) => {
-            console.log(`ICE state changed to ${value}`)
+            this.log(`ICE state changed to ${value}`)
         })
         this.handle.onError.subscribe((value) => {
             this.status = `errored: ${JSON.stringify(value)}`
