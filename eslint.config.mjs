@@ -106,6 +106,7 @@ export default defineConfigWithVueTs(
         plugins: { mainsail },
         rules: {
             'mainsail/class-component': 'error',
+            'mainsail/cleanup-side-effects': 'error',
             'mainsail/mdi-js-icons': 'error',
         },
     },

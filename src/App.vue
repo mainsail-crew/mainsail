@@ -429,6 +429,8 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     beforeDestroy(): void {
+        window.removeEventListener('resize', this.appHeight)
+        window.removeEventListener('orientationchange', this.appHeight)
         this.stopSpoolmanRefresh()
     }
 }
