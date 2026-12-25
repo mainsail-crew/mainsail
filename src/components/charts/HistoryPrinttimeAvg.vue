@@ -10,11 +10,11 @@
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins, Ref, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import type { ECharts } from 'echarts/core'
 import type { ECBasicOption } from 'echarts/types/dist/shared'
 import type { EChartRef } from '@/types/echarts'
-import ThemeMixin from '../mixins/theme'
+import ThemeMixin from '@/components/mixins/theme'
 import { ServerHistoryStateJob } from '@/store/server/history/types'
 import HistoryMixin from '@/components/mixins/history'
 

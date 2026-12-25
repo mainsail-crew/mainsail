@@ -19,7 +19,7 @@
 </template>
 
 <script lang="ts">
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import { Mixins } from 'vue-property-decorator'
 import Component from 'vue-class-component'
 import { mdiCloseThick, mdiHelpCircleOutline, mdiMoonWaningCrescent } from '@mdi/js'

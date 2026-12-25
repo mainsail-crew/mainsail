@@ -117,7 +117,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vue'
 import ControlMixin from '@/components/mixins/control'
 import CrossControl from '@/components/panels/ToolheadControls/CrossControl.vue'

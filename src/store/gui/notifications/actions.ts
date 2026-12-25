@@ -1,6 +1,6 @@
 import { ActionTree } from 'vuex'
 import { GuiNotificationCategory, GuiNotificationState, GuiNotificationStateDismissEntry } from './types'
-import { RootState } from '../../types'
+import { RootState } from '@/store/types'
 
 function extractIdCategory(input: string): {
     entry_id: string | undefined
