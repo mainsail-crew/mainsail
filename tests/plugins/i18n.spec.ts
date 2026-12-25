@@ -20,14 +20,14 @@ it('loads the fallback locale for missing translations', async () => {
 })
 
 it('activates the locale if the fallback locale cannot be loaded', async () => {
-    const error = vi.fn()
-    vi.stubGlobal('window', { console: { error } })
-    vi.resetModules()
     vi.doMock('@/locales/en.json', () => {
         throw new Error('offline')
     })
 
     const { default: i18n, setAndLoadLocale } = await import('@/plugins/i18n')
+    // Vue reads more properties of the window, so stub it after the import
+    const error = vi.fn()
+    vi.stubGlobal('window', { console: { error } })
     await setAndLoadLocale('de')
 
     expect(error).toHaveBeenCalledOnce()
