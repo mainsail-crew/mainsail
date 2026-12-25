@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isRecord, parseNumber, splitExtension, toggleArrayItem } from '@/plugins/helpers'
+import { isRecord, parseNumber, sortFiles, splitExtension, toggleArrayItem } from '@/plugins/helpers'
+import type { FileStateFile } from '@/store/files/types'
 
 describe('helpers', () => {
     describe('splitExtension', () => {
@@ -84,6 +85,23 @@ describe('helpers', () => {
 
         it('works with empty array', () => {
             expect(toggleArrayItem([], 'item')).toEqual(['item'])
+        })
+    })
+
+    describe('sortFiles', () => {
+        const file = (name: string, isPinned = false): FileStateFile & { isPinned?: boolean } => ({
+            isDirectory: false,
+            filename: name,
+            modified: new Date(),
+            size: 0,
+            permissions: 'rw',
+            isPinned,
+        })
+
+        it('sorts pinned files before unpinned files', () => {
+            const items = [file('a'), file('z', true), file('b')]
+            const sorted = sortFiles(items, ['filename'], [false])
+            expect(sorted?.map((entry) => entry.filename)).toEqual(['z', 'a', 'b'])
         })
     })
 })

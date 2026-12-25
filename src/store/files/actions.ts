@@ -333,11 +333,16 @@ export const actions: ActionTree<FileState, RootState> = {
     },
 
     /** @param payload.silent don't show a toast on success, e.g. for files that are deleted along with others */
-    async deleteFile(_, payload: { path: string; silent?: boolean }): Promise<boolean> {
+    async deleteFile({ dispatch }, payload: { path: string; silent?: boolean }): Promise<boolean> {
         const normalized = normalizePath(payload.path)
 
         try {
             await Vue.$socket.request('server.files.delete_file', { path: normalized })
+            if (normalized.startsWith(`${GCODES_ROOT}/`)) {
+                const relativePath = stripRoot(normalized)
+                if (relativePath) await dispatch('gui/removePinnedFile', relativePath, { root: true })
+            }
+
             if (payload.silent) return true
 
             Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
