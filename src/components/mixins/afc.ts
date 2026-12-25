@@ -155,19 +155,6 @@ export default class AfcMixin extends Mixins(BaseMixin) {
         )
     }
 
-    getAfcLaneFilament(laneName: string): { color: string; name: string; type: string; weight: number } {
-        const lane = this.getAfcLaneObject(laneName)
-        const spoolId = lane.spool_id ?? 0
-        const spool: SpoolmanSpool | null = this.$store.getters['server/spoolman/getSpool'](spoolId)
-
-        return {
-            color: lane.color ?? '#000000',
-            name: spool?.filament?.name ?? '--',
-            type: lane.material ?? '--',
-            weight: lane.weight ?? 0,
-        }
-    }
-
     getAfcSpool(spoolId: number | undefined): SpoolmanSpool | null {
         if (!spoolId) return null
 
@@ -191,6 +178,18 @@ export default class AfcMixin extends Mixins(BaseMixin) {
         if (spool?.filament?.color_hex) return `#${spool.filament.color_hex.replace(/^#/, '')}`
 
         return lane?.color || ''
+    }
+
+    getAfcLaneMaterial(laneName: string, spool: SpoolmanSpool | null): string {
+        return spool?.filament?.material ?? this.getAfcLaneObject(laneName).material ?? ''
+    }
+
+    getAfcLaneFilamentName(laneName: string, spool: SpoolmanSpool | null): string {
+        return spool?.filament?.name || this.getAfcLaneObject(laneName).filament_name || ''
+    }
+
+    getAfcLaneRemainingWeight(laneName: string, spool: SpoolmanSpool | null): number | undefined {
+        return spool?.remaining_weight ?? this.getAfcLaneObject(laneName).weight ?? undefined
     }
 
     // Full weight prefers the spoolman value, then the AFC lane value, then AFC's default spool weight
@@ -298,6 +297,30 @@ export default class AfcMixin extends Mixins(BaseMixin) {
         if (bedTemp !== undefined) parts.push(`${bedTemp}°C`)
 
         return parts.join(' | ')
+    }
+
+    // Builds "#id | vendor" as tooltip headline, skipping a missing vendor
+    buildAfcLaneTooltipHeadline(laneName: string, spool: SpoolmanSpool | null): string {
+        const headline = `#${this.getAfcLaneObject(laneName).spool_id ?? 0}`
+        const vendor = spool?.filament?.vendor?.name
+
+        return vendor ? `${headline} | ${vendor}` : headline
+    }
+
+    // Tooltip text below the headline, returned as one string to avoid extra re-renders
+    buildAfcLaneTooltipText(laneName: string, spool: SpoolmanSpool | null): string {
+        const material = this.getAfcLaneMaterial(laneName, spool)
+        const extruderTemp = spool?.filament?.settings_extruder_temp
+        const bedTemp = spool?.filament?.settings_bed_temp
+        const remainingWeight = this.getAfcLaneRemainingWeight(laneName, spool)
+
+        return [
+            this.getAfcLaneFilamentName(laneName, spool),
+            material && this.buildAfcMaterialDetails(material, extruderTemp, bedTemp),
+            this.buildAfcWeightsOutput(remainingWeight, spool?.used_weight),
+        ]
+            .filter((line) => !!line)
+            .join('\n')
     }
 
     // Builds translated "remaining | used" weight display string, or undefined when remaining weight is unknown
