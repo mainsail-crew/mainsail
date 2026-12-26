@@ -31,15 +31,24 @@ run('cleanup-side-effects', {
             a() { this.b() }
             b() { this.a(); clearInterval(this.t) }
         `),
-        // the listener removes itself
-        component(`mounted() { document.addEventListener('mouseup', this.a, { once: true }) }`),
+        // the same capture option
+        component(`
+            mounted() { window.addEventListener('blur', this.a, true); window.addEventListener('focus', this.a, { passive: true }) }
+            beforeDestroy() { window.removeEventListener('blur', this.a, { capture: true }); window.removeEventListener('focus', this.a) }
+        `),
+        // the options are a variable
+        component(`
+            mounted() { window.addEventListener('blur', this.a, OPTIONS) }
+            beforeDestroy() { window.removeEventListener('blur', this.a, OPTIONS) }
+        `),
+        // the signal removes the listener
         component(`mounted() { document.addEventListener('mouseup', this.a, { signal: this.signal }) }`),
         // the element is destroyed together with the component
         component(`mounted() { this.$el.addEventListener('click', this.a) }`),
         `window.addEventListener('blur', fn)`,
     ],
     invalid: [
-        { code: component(`mounted() { window.addEventListener('blur', this.a) }`), errors: errors('leak') },
+        { code: component(`mounted() { window.addEventListener('blur', this.a) }`), errors: errors('listener') },
         { code: component('mounted() { window.setInterval(this.a, 1) }'), errors: errors('leak') },
         { code: component('mounted() { new MutationObserver(this.a) }'), errors: errors('leak') },
         {
@@ -49,7 +58,7 @@ run('cleanup-side-effects', {
                 hide() { window.removeEventListener('blur', this.a) }
                 beforeDestroy() { this.other() }
             `),
-            errors: errors('leak'),
+            errors: errors('listener'),
         },
         {
             // another timer
@@ -76,12 +85,41 @@ run('cleanup-side-effects', {
             errors: errors('leak'),
         },
         {
+            // another handler
+            code: component(`
+                mounted() { window.addEventListener('blur', this.a) }
+                beforeDestroy() { window.removeEventListener('blur', this.b) }
+            `),
+            errors: errors('listener'),
+        },
+        {
+            // another capture option
+            code: component(`
+                mounted() { window.addEventListener('blur', this.a, true) }
+                beforeDestroy() { window.removeEventListener('blur', this.a) }
+            `),
+            errors: errors('listener'),
+        },
+        {
+            // two different functions
+            code: component(`
+                mounted() { window.addEventListener('blur', () => this.a()) }
+                beforeDestroy() { window.removeEventListener('blur', () => this.a()) }
+            `),
+            errors: errors('listener'),
+        },
+        {
+            // the event may never fire
+            code: component(`mounted() { window.addEventListener('blur', this.a, { once: true }) }`),
+            errors: errors('listener'),
+        },
+        {
             // another event
             code: component(`
                 mounted() { window.addEventListener('blur', this.a); window.addEventListener('focus', this.a) }
                 beforeDestroy() { window.removeEventListener('blur', this.a) }
             `),
-            errors: [{ messageId: 'leak', line: 4 }],
+            errors: [{ messageId: 'listener', line: 4 }],
         },
         {
             // another target
@@ -89,11 +127,11 @@ run('cleanup-side-effects', {
                 mounted() { document.addEventListener('blur', this.a) }
                 beforeDestroy() { window.removeEventListener('blur', this.a) }
             `),
-            errors: errors('leak'),
+            errors: errors('listener'),
         },
         {
             code: component(`mounted() { window.addEventListener('blur', this.a, { once: false }) }`),
-            errors: errors('leak'),
+            errors: errors('listener'),
         },
     ],
 })

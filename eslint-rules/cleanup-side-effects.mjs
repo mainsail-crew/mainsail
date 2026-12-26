@@ -7,7 +7,6 @@ const CLEAR_TIMER = ['clearInterval', 'clearTimeout']
 const RELEASE_OBSERVER = ['disconnect', 'unobserve']
 const TYPE_WRAPPERS = ['TSAsExpression', 'TSNonNullExpression', 'ChainExpression']
 const DESTROY_HOOK = 'beforeDestroy'
-const ANY_EVENT = '*'
 
 /** `foo()`, `window.foo()` -> 'foo' */
 const calleeName = ({ callee }) => callee.name ?? callee.property?.name
@@ -33,30 +32,46 @@ const storedIn = (node) => {
     return null
 }
 
-/** Names the target and event of a listener on window or document: 'window:resize', or 'window:*' for a variable. */
-const listenerKey = ({ callee, arguments: [event] }) => {
+const findOption = (options, name) => options.properties.find(({ key }) => key?.name === name)?.value
+
+/** The third argument is a boolean or an object. It is null if the value is unknown, e.g. a variable. */
+const getCapture = (options) => {
+    if (!options) return false
+    if (options.type === 'Literal') return options.value === true
+    if (options.type === 'ObjectExpression') return findOption(options, 'capture')?.value === true
+
+    return null
+}
+
+/** A listener on window or document. The event is null if it is a variable. */
+const getListener = (sourceCode, { callee, arguments: [event, handler, options] }) => {
     const target = callee.object?.name
     if (!GLOBAL_TARGETS.includes(target)) return null
 
-    return `${target}:${event?.type === 'Literal' ? event.value : ANY_EVENT}`
+    return {
+        target,
+        event: event?.type === 'Literal' ? event.value : null,
+        // an inline function or bind() creates a new function each time, so it can't be removed
+        handler: ['Identifier', 'MemberExpression'].includes(handler?.type) ? sourceCode.getText(handler) : null,
+        capture: getCapture(options),
+    }
 }
 
-/** `{ once: true }` and `{ signal }` remove the listener without a call. */
-const removesItself = ({ arguments: [, , options] }) =>
-    options?.type === 'ObjectExpression' &&
-    options.properties.some(
-        ({ key, value }) => key?.name === 'signal' || (key?.name === 'once' && value.value === true)
-    )
+/** `{ signal }` removes the listener. The rule does not check that `abort()` is called. */
+const hasSignal = ({ arguments: [, , options] }) =>
+    options?.type === 'ObjectExpression' && options.properties.some(({ key }) => key?.name === 'signal')
 
-const isListenerRemoved = (key, removed) => {
-    const [target, event] = key.split(':')
-    if (event === ANY_EVENT) return [...removed].some((other) => other.startsWith(`${target}:`))
+const isSameOrUnknown = (a, b) => a === null || b === null || a === b
 
-    return removed.has(key) || removed.has(`${target}:${ANY_EVENT}`)
-}
+const isRemovedBy = (listener, removed) =>
+    listener.target === removed.target &&
+    listener.handler !== null &&
+    listener.handler === removed.handler &&
+    isSameOrUnknown(listener.event, removed.event) &&
+    isSameOrUnknown(listener.capture, removed.capture)
 
 /** What a class member releases, and the members it uses. */
-const createMember = () => ({ uses: new Set(), timers: new Set(), observers: new Set(), listeners: new Set() })
+const createMember = () => ({ uses: new Set(), timers: new Set(), observers: new Set(), listeners: [] })
 
 /** The destroy hook and all members it uses, directly or through other members. */
 const membersOnDestroy = (members) => {
@@ -77,6 +92,8 @@ export default {
         schema: [],
         messages: {
             leak: 'This outlives the component. Release it with `{{cleanup}}` in `beforeDestroy()`.',
+            listener:
+                'This listener outlives the component. Remove it with `{{target}}.removeEventListener()` in `beforeDestroy()`. Use the same event, handler and `capture` option. An inline function can not be removed.',
         },
     },
     create(context) {
@@ -110,10 +127,10 @@ export default {
                 if (CLEAR_TIMER.includes(name)) memberOf(node).timers.add(thisProperty(node.arguments[0]))
                 if (RELEASE_OBSERVER.includes(name)) memberOf(node).observers.add(thisProperty(node.callee.object))
 
-                const key = listenerKey(node)
-                if (!key) return
-                if (name === 'removeEventListener') memberOf(node).listeners.add(key)
-                if (name === 'addEventListener' && !removesItself(node)) component.listeners.push({ node, key })
+                const listener = getListener(context.sourceCode, node)
+                if (!listener) return
+                if (name === 'removeEventListener') memberOf(node).listeners.push(listener)
+                if (name === 'addEventListener' && !hasSignal(node)) component.listeners.push({ node, listener })
             },
             NewExpression(node) {
                 if (component && OBSERVERS.includes(calleeName(node))) component.observers.push(node)
@@ -126,7 +143,7 @@ export default {
                     const property = storedIn(node)
                     return property !== null && released.some((member) => member[type].has(property))
                 }
-                const removed = new Set(released.flatMap(({ listeners }) => [...listeners]))
+                const removedListeners = released.flatMap(({ listeners }) => listeners)
 
                 for (const node of component.intervals) {
                     if (!isReleased('timers', node)) report(node, 'clearInterval()')
@@ -134,9 +151,9 @@ export default {
                 for (const node of component.observers) {
                     if (!isReleased('observers', node)) report(node, 'disconnect()')
                 }
-                for (const { node, key } of component.listeners) {
-                    if (isListenerRemoved(key, removed)) continue
-                    report(node, `${key.split(':')[0]}.removeEventListener()`)
+                for (const { node, listener } of component.listeners) {
+                    if (removedListeners.some((removed) => isRemovedBy(listener, removed))) continue
+                    context.report({ node, messageId: 'listener', data: { target: listener.target } })
                 }
                 component = null
             },
