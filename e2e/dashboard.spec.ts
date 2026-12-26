@@ -7,11 +7,29 @@ test.describe('Dashboard', () => {
         await expect(page.getByText('Connecting to localhost')).toBeVisible()
     })
 
-    test('shows the printer after the connection to Moonraker', async ({ page, moonraker }) => {
+    test('shows the main panels of a ready printer', async ({ page, moonraker }) => {
         moonraker.updatePrinterObjects({ extruder: { temperature: 42 } })
         await page.goto('/')
 
-        await expect(page.getByText('42.0°C')).toBeVisible()
+        // the sidebar has some of these names too
+        const main = page.getByRole('main')
+        for (const title of ['Standby', 'Temperatures', 'Toolhead', 'Extruder', 'Machine', 'Console'])
+            await expect(main.locator('.panel-toolbar').getByText(title, { exact: true })).toBeVisible()
+
+        await expect(main.getByText('42.0°C')).toBeVisible()
         await expect(page.getByRole('dialog')).toBeHidden()
+    })
+
+    test('sends an emergency stop', async ({ page, moonraker }) => {
+        let requests = 0
+        moonraker.respond('printer.emergency_stop', () => {
+            requests++
+            return 'ok'
+        })
+        await page.goto('/')
+
+        await page.getByRole('button', { name: 'Emergency Stop' }).click()
+
+        await expect.poll(() => requests).toBe(1)
     })
 })
