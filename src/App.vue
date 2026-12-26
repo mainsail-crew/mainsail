@@ -19,6 +19,7 @@
             <the-bed-screws-dialog />
             <the-screws-tilt-adjust-dialog />
             <the-macro-prompt />
+            <the-login-required-dialog v-if="isLoginPromptVisible" />
         </template>
         <the-login-dialog v-else-if="isLoginRequired" />
         <the-select-printer-dialog v-else-if="instancesDB !== 'moonraker'" />
@@ -46,6 +47,7 @@ import TheManualProbeDialog from '@/components/dialogs/TheManualProbeDialog.vue'
 import TheBedScrewsDialog from '@/components/dialogs/TheBedScrewsDialog.vue'
 import TheScrewsTiltAdjustDialog from '@/components/dialogs/TheScrewsTiltAdjustDialog.vue'
 import TheLoginDialog from '@/components/dialogs/TheLoginDialog.vue'
+import TheLoginRequiredDialog from '@/components/dialogs/TheLoginRequiredDialog.vue'
 import { setAndLoadLocale } from './plugins/i18n'
 import TheMacroPrompt from '@/components/dialogs/TheMacroPrompt.vue'
 import { AppRoute } from '@/routes'
@@ -68,10 +70,15 @@ import { windowBeforeUnloadFunction } from '@/plugins/helpers'
         TheBedScrewsDialog,
         TheScrewsTiltAdjustDialog,
         TheLoginDialog,
+        TheLoginRequiredDialog,
     },
 })
 export default class App extends Mixins(BaseMixin, ThemeMixin) {
     spoolmanRefreshTimer: number | null = null
+
+    get isLoginPromptVisible(): boolean {
+        return this.$store.getters['server/authorization/isLoginPromptVisible']
+    }
 
     get title(): string {
         let title = this.$store.getters['getTitle']

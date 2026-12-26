@@ -24,16 +24,48 @@ export const actions = {
     },
 
     /** The list is updated by the notify_user_created notification */
-    async createUser(_, payload: { username: string; password: string }): Promise<void> {
-        await Vue.$socket.request('access.post_user', { ...payload, source: 'moonraker' })
+    async createUser({ commit }, payload: { username: string; password: string }): Promise<void> {
+        // set before the request, because the notification could arrive before the response
+        commit('setCreatedUsername', payload.username)
+
+        try {
+            await Vue.$socket.request('access.post_user', { ...payload, source: 'moonraker' })
+        } catch (error) {
+            commit('setCreatedUsername', null)
+            throw error
+        }
     },
 
-    async notifyUserCreated({ dispatch }): Promise<void> {
+    /**
+     * With force_logins, Moonraker stops trusting clients as soon as the first user exists. The open websocket
+     * keeps working, but all HTTP requests fail until the user logs in.
+     * The client that created the user gets a prompt, all others are sent to the login dialog immediately.
+     */
+    async checkLoginRequired({ commit, dispatch, rootGetters, state }, createdUsername: string): Promise<void> {
+        await dispatch('socket/fetchAuthInfo', undefined, { root: true })
+        if (!rootGetters['socket/isLoginRequired']) return
+
+        if (state.createdUsername === createdUsername) {
+            commit('setLoginBecameRequired', true)
+            return
+        }
+
+        Vue.$socket.reconnect()
+    },
+
+    async notifyUserCreated({ dispatch }, payload: AccessUserNotification): Promise<void> {
         try {
             // Moonraker only sends the username, so the list has to be loaded again to get the other values
             await dispatch('loadUsers')
         } catch (error) {
             logError('Failed to load the users:', error)
+        }
+
+        try {
+            // has to be the last step, because it may close the connection
+            await dispatch('checkLoginRequired', payload.username)
+        } catch (error) {
+            logError('Failed to check if a login is required:', error)
         }
     },
 

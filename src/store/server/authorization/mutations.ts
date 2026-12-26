@@ -24,4 +24,12 @@ export const mutations = {
     setCurrentUsername(state, username: string | null): void {
         Vue.set(state, 'currentUsername', username)
     },
+
+    setCreatedUsername(state, username: string | null): void {
+        Vue.set(state, 'createdUsername', username)
+    },
+
+    setLoginBecameRequired(state, required: boolean): void {
+        Vue.set(state, 'loginBecameRequired', required)
+    },
 } satisfies MutationTree<ServerAuthorizationState>

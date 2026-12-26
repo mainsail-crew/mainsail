@@ -514,8 +514,11 @@
         "AuthSource": "Authentication Source",
         "Login": "Login",
         "LoginFailed": "Login failed. Please check your credentials.",
+        "LoginRequired": "Login required",
+        "LoginRequiredDescription": "Moonraker now requires a login, because force_logins is enabled and the first user was added. Reload the page and log in to continue.",
         "Password": "Password",
         "PasswordRequired": "Password is required",
+        "ReloadPage": "Reload page",
         "Username": "Username",
         "UsernameRequired": "Username is required"
     },

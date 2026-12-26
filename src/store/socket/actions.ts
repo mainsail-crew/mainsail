@@ -142,7 +142,7 @@ export const actions = {
                 break
 
             case 'notify_user_created':
-                dispatch('server/authorization/notifyUserCreated', undefined, { root: true })
+                dispatch('server/authorization/notifyUserCreated', payload.params[0], { root: true })
                 break
 
             case 'notify_user_deleted':
