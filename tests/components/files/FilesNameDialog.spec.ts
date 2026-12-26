@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
+import en from '@/locales/en.json'
 import Vue from 'vue'
 import Vuex, { Store } from 'vuex'
 import vuetify from '@/plugins/vuetify'
@@ -9,6 +10,7 @@ import { files, getDefaultState } from '@/store/files'
 import type { FileStateFile } from '@/store/files/types'
 
 Vue.use(Vuex)
+i18n.setLocaleMessage('en', en)
 
 const tick = async () => {
     for (let i = 0; i < 3; i++) await Vue.nextTick()
@@ -62,7 +64,7 @@ describe('FilesNameDialog (mounted)', () => {
     const input = () => document.body.querySelector('.files-name-dialog input') as HTMLInputElement
     const submitButton = () =>
         [...document.body.querySelectorAll('.files-name-dialog button')].find((button) =>
-            button.textContent?.includes('Files.Duplicate')
+            button.textContent?.includes(en.Files.Duplicate)
         ) as HTMLButtonElement
 
     const open = async (item: FileStateFile) => {

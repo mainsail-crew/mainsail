@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import en from '@/locales/en.json'
 import Vue from 'vue'
 import Vuex, { Store } from 'vuex'
 import i18n from '@/plugins/i18n'
@@ -20,6 +21,7 @@ const relatedFiles: FileRelatedFilesGetter = (filename) =>
     filename.endsWith('.mp4') ? [filename.replace('.mp4', '.jpg')] : []
 
 Vue.use(Vuex)
+i18n.setLocaleMessage('en', en)
 
 let existingPaths: string[]
 let dispatchResults: Record<string, boolean>
@@ -182,6 +184,6 @@ describe('FilesDeleteDialog', () => {
 
         expect(deleted).toHaveBeenCalledWith([file('video.mp4')])
         expect(dialog.targets).toEqual([file('dir', true)])
-        expect(dialog.text).toBe('Files.DeleteDirectoryQuestion')
+        expect(dialog.text).toBe(en.Files.DeleteDirectoryQuestion.replace('{name}', 'dir'))
     })
 })

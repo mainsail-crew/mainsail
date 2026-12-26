@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import en from '@/locales/en.json'
 import Vue from 'vue'
 import Vuex, { Store } from 'vuex'
 import vuetify from '@/plugins/vuetify'
@@ -10,6 +11,7 @@ import { files, getDefaultState } from '@/store/files'
 import type { FileStateFile } from '@/store/files/types'
 
 Vue.use(Vuex)
+i18n.setLocaleMessage('en', en)
 
 const tick = async () => {
     await Vue.nextTick()
@@ -120,7 +122,7 @@ describe('FileBrowser', () => {
         expect(rows()).toHaveLength(3)
         expect(rows()[0].textContent).toContain('..')
         expect(rowByName('printer.cfg')).toBeDefined()
-        expect(vm.$el.textContent).toContain('Files.FreeDisk')
+        expect(vm.$el.textContent).toContain(en.Files.FreeDisk)
         expect(errors).toEqual([])
     })
 
@@ -149,10 +151,10 @@ describe('FileBrowser', () => {
         await tick()
 
         const menu = document.body.querySelector('.v-menu__content')?.textContent ?? ''
-        expect(menu).toContain('Files.Download')
-        expect(menu).toContain('Files.Rename')
-        expect(menu).toContain('Files.Duplicate')
-        expect(menu).toContain('Files.Delete')
+        expect(menu).toContain(en.Files.Download)
+        expect(menu).toContain(en.Files.Rename)
+        expect(menu).toContain(en.Files.Duplicate)
+        expect(menu).toContain(en.Files.Delete)
         expect(errors).toEqual([])
     })
 
@@ -225,7 +227,7 @@ describe('FileBrowser', () => {
         })
         await tick()
 
-        const button = vm.$el.querySelector('button[title="Files.Download"]') as HTMLElement
+        const button = vm.$el.querySelector(`button[title="${en.Files.Download}"]`) as HTMLElement
         button.click()
         await tick()
 

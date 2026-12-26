@@ -15,6 +15,8 @@ it('loads the fallback locale for missing translations', async () => {
     expect(i18n.locale).toBe('de')
     expect(i18n.t('Settings.Edit')).toBe(de.Settings.Edit)
 
+    // the missing translation is intended
+    i18n.silentTranslationWarn = true
     i18n.setLocaleMessage('de', {})
     await vi.waitFor(() => expect(i18n.t('SelectPrinterDialog.PathInvalid')).toBe(en.SelectPrinterDialog.PathInvalid))
 })
@@ -52,6 +54,9 @@ it('updates the texts when the fallback locale is loaded later', async () => {
 
     const { default: i18n, setAndLoadLocale } = await import('@/plugins/i18n')
     const { default: Vue } = await import('vue')
+
+    // the missing translation is intended
+    i18n.silentTranslationWarn = true
     await setAndLoadLocale('de')
     const vm = new Vue({ i18n, computed: { text: (): string => i18n.t('OnlyInFallback').toString() } })
     expect(vm.text).toBe('OnlyInFallback')
