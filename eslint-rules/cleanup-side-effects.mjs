@@ -5,6 +5,7 @@ const OBSERVERS = ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']
 // both functions clear both timer types
 const CLEAR_TIMER = ['clearInterval', 'clearTimeout']
 const RELEASE_OBSERVER = ['disconnect', 'unobserve']
+const LISTENER_METHODS = ['addEventListener', 'removeEventListener']
 const TYPE_WRAPPERS = ['TSAsExpression', 'TSNonNullExpression', 'ChainExpression']
 const DESTROY_HOOK = 'beforeDestroy'
 
@@ -20,6 +21,18 @@ const thisProperty = (node) => {
     if (target?.type !== 'MemberExpression' || target.object.type !== 'ThisExpression') return null
 
     return target.property.name ?? null
+}
+
+/** `this.foo` in `removeEventListener('blur', this.foo)`. This does not call `foo()`. */
+const isListenerHandler = (node) => {
+    const { parent } = node
+    if (TYPE_WRAPPERS.includes(parent.type)) return isListenerHandler(parent)
+
+    return (
+        parent.type === 'CallExpression' &&
+        LISTENER_METHODS.includes(calleeName(parent)) &&
+        parent.arguments[1] === node
+    )
 }
 
 /** The property that stores a new timer or observer: `this.foo = setInterval()` or `foo = new ResizeObserver()`. */
@@ -121,7 +134,7 @@ export default {
             },
             MemberExpression(node) {
                 const name = component && thisProperty(node)
-                if (name) memberOf(node).uses.add(name)
+                if (name && !isListenerHandler(node)) memberOf(node).uses.add(name)
             },
             CallExpression(node) {
                 if (!component) return

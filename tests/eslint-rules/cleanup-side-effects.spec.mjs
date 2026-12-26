@@ -34,6 +34,12 @@ run('cleanup-side-effects', {
             mounted() { window.addEventListener('x', this.a as EventListener); window.addEventListener('y', this.b!) }
             beforeDestroy() { window.removeEventListener('x', this.a as EventListener); window.removeEventListener('y', this.b) }
         `),
+        // the cleanup is in a callback
+        component(`
+            mounted() { EVENTS.forEach((event) => window.addEventListener(event, this.a)) }
+            beforeDestroy() { EVENTS.forEach(this.remove) }
+            remove(event) { window.removeEventListener(event, this.a) }
+        `),
         // methods that use each other
         component(`
             mounted() { this.t = setInterval(this.a, 1) }
@@ -81,6 +87,15 @@ run('cleanup-side-effects', {
             `),
             errors: errors('listener'),
         },
+        ...['this.stop', 'this.stop as EventListener'].map((handler) => ({
+            // beforeDestroy() removes the method with the cleanup as a listener, but does not call it
+            code: component(`
+                mounted() { this.t = setInterval(this.a, 1); window.addEventListener('blur', ${handler}) }
+                beforeDestroy() { window.removeEventListener('blur', ${handler}) }
+                stop() { clearInterval(this.t) }
+            `),
+            errors: errors('leak'),
+        })),
         {
             // another timer
             code: component(`
