@@ -18,19 +18,25 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
+      # run all checks, even if one of them fails
       - name: Run ESLint
         run: npx eslint --max-warnings 0 .
 
       - name: Run Prettier
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx prettier --check .
 
       # vue-tsc needs components.d.ts, which the build generates
       - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
       - name: Run vue-tsc
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run type-check
 
   check-translations:
