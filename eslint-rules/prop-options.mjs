@@ -8,11 +8,15 @@ import {
     optionName,
 } from './utils.mjs'
 
-const isNullLiteral = (node) => node?.type === 'Literal' && node.raw === 'null'
+/** Defaults that must be part of the type of the prop */
+const EMPTY_TYPES = new Map([
+    ['null', 'TSNullKeyword'],
+    ['undefined', 'TSUndefinedKeyword'],
+])
 
-/** `string | null`. An alias that contains null is not resolved. */
-const allowsNull = (type) =>
-    type?.type === 'TSNullKeyword' || (type?.type === 'TSUnionType' && type.types.some(allowsNull))
+/** `string | null` contains 'TSNullKeyword'. An alias is not resolved. */
+const containsType = (type, name) =>
+    type?.type === name || (type?.type === 'TSUnionType' && type.types.some((part) => containsType(part, name)))
 
 /** One form for all props: `@Prop({ type: String, default: '' }) readonly title!: string` */
 export default {
@@ -27,7 +31,7 @@ export default {
             requiredLiteral: 'Write `required: true`, or remove `required` and add a `default`.',
             requiredFalse: 'Remove `required: false`. A prop with a `default` is always optional.',
             requiredWithDefault: 'Use either `required: true` or a `default`. A required prop does not need a default.',
-            nullType: 'The default is `null`, so add `| null` to the type of the prop.',
+            emptyDefault: 'The default is `{{value}}`, so add `| {{value}}` to the type of the prop.',
             ...declarationMessages,
         },
     },
@@ -80,8 +84,10 @@ export default {
             if (required && !isRequired)
                 context.report({ node: required, messageId: 'requiredFalse', fix: replaceRequired(options) })
 
-            if (isNullLiteral(defaultOption?.value) && !allowsNull(node.typeAnnotation?.typeAnnotation))
-                context.report({ node: node.key, messageId: 'nullType' })
+            const value = defaultOption && sourceCode.getText(defaultOption.value)
+            const emptyType = EMPTY_TYPES.get(value)
+            if (emptyType && !containsType(node.typeAnnotation?.typeAnnotation, emptyType))
+                context.report({ node: node.key, messageId: 'emptyDefault', data: { value } })
         }
 
         return {

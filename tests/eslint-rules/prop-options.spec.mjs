@@ -15,6 +15,7 @@ run('prop-options', {
         component('@Prop({ type: Number, default: 0 }) readonly a!: number'),
         component('@Prop({ type: Boolean, default: false }) readonly a!: boolean'),
         component('@Prop({ type: String, default: null }) readonly a!: string | null'),
+        component('@Prop({ type: String, default: undefined }) readonly a!: string | undefined'),
         component("@Prop({ type: Array, default() { return ['a'] } }) readonly a!: string[]"),
         // Prettier wraps the options of a long line
         component('@Prop({\n    type: String,\n    required: true,\n}) readonly a!: string'),
@@ -57,7 +58,15 @@ run('prop-options', {
             "@Prop({ type: String, default: '' }) readonly a!: string"
         ),
         invalid("@Prop({ type: String, required: true, default: '' }) readonly a!: string", ['requiredWithDefault']),
-        invalid('@Prop({ type: String, default: null }) readonly a!: string', ['nullType']),
+        invalid('@Prop({ type: String, default: null }) readonly a!: string', ['emptyDefault']),
+        invalid('@Prop({ type: String, default: undefined }) readonly a!: string', ['emptyDefault']),
+        invalid('@Prop({ type: String, default: undefined }) readonly a!: string | null', ['emptyDefault']),
+        // the fix removes `?`, but the wrong type is still reported
+        invalid(
+            '@Prop({ type: String, default: undefined }) readonly a?: string',
+            ['emptyDefault', 'declaration'],
+            '@Prop({ type: String, default: undefined }) readonly a!: string'
+        ),
         // the value of a variable is unknown, so there is no fix
         invalid("@Prop({ type: String, required: REQUIRED, default: '' }) readonly a!: string", ['requiredLiteral']),
         invalid('@Prop({ type: Boolean, required: REQUIRED }) readonly a!: boolean', ['requiredLiteral']),
