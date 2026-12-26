@@ -37,6 +37,7 @@ temp
 .opencode/
 .pi/
 CLAUDE.local.md
+AGENTS.override.md
 
 # Operating system
 .DS_Store
