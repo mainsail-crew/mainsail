@@ -24,6 +24,7 @@
                     :key="button.key"
                     :color="button.color"
                     :loading="button.loading"
+                    :aria-label="button.text"
                     icon
                     tile
                     @click="button.click">
