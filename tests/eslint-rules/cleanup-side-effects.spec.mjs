@@ -6,6 +6,11 @@ run('cleanup-side-effects', {
             mounted() { window.addEventListener('blur', this.a); this.t = setInterval(this.a, 1); this.o = new ResizeObserver(this.a) }
             beforeDestroy() { window.removeEventListener('blur', this.a); clearTimeout(this.t); this.o?.disconnect() }
         `),
+        // a call without `window`
+        component(`
+            mounted() { addEventListener('blur', this.a); window.addEventListener('focus', this.a) }
+            beforeDestroy() { window.removeEventListener('blur', this.a); removeEventListener('focus', this.a) }
+        `),
         // the event name is a variable
         component(`
             mounted() { EVENTS.forEach((event) => document.addEventListener(event, this.a)) }
@@ -64,6 +69,7 @@ run('cleanup-side-effects', {
     ],
     invalid: [
         { code: component(`mounted() { window.addEventListener('blur', this.a) }`), errors: errors('listener') },
+        { code: component(`mounted() { addEventListener('blur', this.a) }`), errors: errors('listener') },
         { code: component('mounted() { window.setInterval(this.a, 1) }'), errors: errors('leak') },
         { code: component('mounted() { new MutationObserver(this.a) }'), errors: errors('leak') },
         {

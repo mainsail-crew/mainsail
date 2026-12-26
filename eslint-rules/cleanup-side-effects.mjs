@@ -47,7 +47,8 @@ const getCapture = (options) => {
 
 /** A listener on window or document. The event is null if it is a variable. */
 const getListener = (sourceCode, { callee, arguments: [event, handler, options] }) => {
-    const target = callee.object?.name
+    // `addEventListener()` is the same as `window.addEventListener()`
+    const target = callee.type === 'Identifier' ? 'window' : callee.object?.name
     if (!GLOBAL_TARGETS.includes(target)) return null
 
     const fn = unwrap(handler)
