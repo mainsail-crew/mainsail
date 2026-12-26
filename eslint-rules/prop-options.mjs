@@ -76,7 +76,7 @@ export default {
             }
 
             if (!isRequired && !defaultOption) {
-                // Vue already sets a missing Boolean prop to false, so this default does not change the behavior
+                // Vue already sets a missing Boolean prop to false. The default only changes an explicit `undefined`.
                 const fix = type.value.name === 'Boolean' ? replaceRequired(options, 'default: false') : null
                 context.report({ node: decorator, messageId: 'missingDefault', fix })
                 return
