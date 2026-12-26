@@ -39,6 +39,25 @@ describe('server/updateManager/mutations', () => {
         expect(state.updateResponse.messages[1].date).toBeInstanceOf(Date)
     })
 
+    it('only replaces a progress of the same update', () => {
+        const state = getDefaultState()
+        const messages = () => state.updateResponse.messages.map((entry) => entry.message)
+
+        mutations.addUpdateResponse(state, response('Receiving objects: 20%'))
+        mutations.addUpdateResponse(state, response('Receiving objects: 40%'))
+        expect(messages()).toEqual(['Receiving objects: 40%'])
+
+        mutations.addUpdateResponse(state, response('Error updating klipper', true))
+        mutations.addUpdateResponse(state, response('Receiving objects: 5%'))
+        mutations.addUpdateResponse(state, response('Receiving objects: 10%'))
+        expect(messages()).toEqual(['Receiving objects: 40%', 'Error updating klipper', 'Receiving objects: 10%'])
+
+        // the connection was lost during the update
+        mutations.completeUpdateResponse(state)
+        mutations.addUpdateResponse(state, response('Receiving objects: 1%'))
+        expect(messages().slice(-2)).toEqual(['Receiving objects: 10%', 'Receiving objects: 1%'])
+    })
+
     it('completes the update response and keeps the messages', () => {
         const state = getDefaultState()
         mutations.addUpdateResponse(state, response('first'))
