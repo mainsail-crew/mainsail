@@ -1,4 +1,4 @@
-import { decoratorNames, findOption } from './utils.mjs'
+import { decoratorNames, findOption, optionName } from './utils.mjs'
 
 const GLOBAL_TARGETS = ['window', 'document']
 const OBSERVERS = ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']
@@ -38,11 +38,11 @@ const getCapture = (options) => {
     if (options.type === 'Literal') return options.value === true
     if (options.type !== 'ObjectExpression') return null
 
-    const capture = findOption(options, 'capture')
-    if (capture) return getCapture(capture.value)
+    // the last one wins, and `...options` or `[name]` (without a known name) can contain capture
+    const last = options.properties.findLast((property) => ['capture', null].includes(optionName(property)))
+    if (!last) return false
 
-    // `{ ...options }` can contain capture
-    return options.properties.some(({ type }) => type === 'SpreadElement') ? null : false
+    return optionName(last) === null ? null : getCapture(last.value)
 }
 
 /** A listener on window or document. The event is null if it is a variable. */
@@ -50,11 +50,12 @@ const getListener = (sourceCode, { callee, arguments: [event, handler, options] 
     const target = callee.object?.name
     if (!GLOBAL_TARGETS.includes(target)) return null
 
+    const fn = unwrap(handler)
     return {
         target,
         event: event?.type === 'Literal' ? event.value : null,
         // an inline function or bind() creates a new function each time, so it can't be removed
-        handler: ['Identifier', 'MemberExpression'].includes(handler?.type) ? sourceCode.getText(handler) : null,
+        handler: ['Identifier', 'MemberExpression'].includes(fn?.type) ? sourceCode.getText(fn) : null,
         capture: getCapture(options),
     }
 }

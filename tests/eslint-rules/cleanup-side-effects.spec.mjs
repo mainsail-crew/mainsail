@@ -24,6 +24,11 @@ run('cleanup-side-effects', {
             mounted() { this.t = setInterval(this.a, 1) as unknown as number }
             beforeDestroy() { this.o!.disconnect(); clearInterval(this.t as number) }
         `),
+        // type assertions on the handler
+        component(`
+            mounted() { window.addEventListener('x', this.a as EventListener); window.addEventListener('y', this.b!) }
+            beforeDestroy() { window.removeEventListener('x', this.a as EventListener); window.removeEventListener('y', this.b) }
+        `),
         // methods that use each other
         component(`
             mounted() { this.t = setInterval(this.a, 1) }
@@ -40,6 +45,11 @@ run('cleanup-side-effects', {
         component(`
             mounted() { window.addEventListener('blur', this.a, { capture: CAPTURE }); window.addEventListener('focus', this.a, { ...OPTIONS }) }
             beforeDestroy() { window.removeEventListener('blur', this.a, true); window.removeEventListener('focus', this.a, true) }
+        `),
+        // a later spread or computed name can override capture
+        component(`
+            mounted() { window.addEventListener('blur', this.a, { capture: true, ...OPTIONS }); window.addEventListener('focus', this.a, { 'capture': true, [NAME]: false }) }
+            beforeDestroy() { window.removeEventListener('blur', this.a); window.removeEventListener('focus', this.a) }
         `),
         // the options are a variable
         component(`
@@ -114,10 +124,26 @@ run('cleanup-side-effects', {
             errors: errors('listener'),
         },
         {
+            // capture overrides the spread
+            code: component(`
+                mounted() { window.addEventListener('blur', this.a, { ...OPTIONS, capture: true }) }
+                beforeDestroy() { window.removeEventListener('blur', this.a) }
+            `),
+            errors: errors('listener'),
+        },
+        {
             // two different functions
             code: component(`
                 mounted() { window.addEventListener('blur', () => this.a()) }
                 beforeDestroy() { window.removeEventListener('blur', () => this.a()) }
+            `),
+            errors: errors('listener'),
+        },
+        {
+            // a type assertion on an inline function
+            code: component(`
+                mounted() { window.addEventListener('x', (() => this.a()) as EventListener) }
+                beforeDestroy() { window.removeEventListener('x', (() => this.a()) as EventListener) }
             `),
             errors: errors('listener'),
         },
