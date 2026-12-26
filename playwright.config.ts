@@ -6,7 +6,8 @@ export default defineConfig({
     testDir: './e2e',
     forbidOnly: !!process.env.CI,
     reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
-    use: { baseURL, trace: 'retain-on-failure' },
+    // the service worker would answer requests from its cache instead of the mocks
+    use: { baseURL, serviceWorkers: 'block', trace: 'retain-on-failure' },
     projects: [
         {
             name: 'chromium',
