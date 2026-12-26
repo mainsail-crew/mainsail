@@ -24,11 +24,11 @@ jobs:
 
       # run all checks, even if one of them fails
       - name: Run ESLint
-        run: npx eslint --max-warnings 0 .
+        run: npm run lint
 
       - name: Run Prettier
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npx prettier --check .
+        run: npm run format:check
 
       # vue-tsc needs components.d.ts, which the build generates
       - name: Build

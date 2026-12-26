@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { includeIgnoreFile } from 'eslint/config'
 import eslint from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
@@ -20,12 +22,9 @@ const BARE_STRINGS = [
 ]
 
 export default defineConfigWithVueTs(
+    includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url))),
     {
         ignores: [
-            'dist/',
-            'dev-dist/',
-            'i18n-extract/',
-            'components.d.ts',
             'src/types/vuex/',
             'src/plugins/codemirror/lezer/*.parser.ts',
             'src/plugins/codemirror/lezer/*.terms.ts',
