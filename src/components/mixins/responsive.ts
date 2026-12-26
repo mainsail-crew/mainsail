@@ -34,9 +34,7 @@ export default class ResponsiveMixin extends BaseMixin {
     }
 
     beforeDestroy() {
-        if (this.$el instanceof Element) {
-            this.observer?.unobserve(this.$el)
-        }
+        this.observer?.disconnect()
     }
 
     private onResize(entries: ResizeObserverEntry[]) {

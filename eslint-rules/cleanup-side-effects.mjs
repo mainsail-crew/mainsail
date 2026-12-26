@@ -4,7 +4,6 @@ const GLOBAL_TARGETS = ['window', 'document']
 const OBSERVERS = ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']
 // both functions clear both timer types
 const CLEAR_TIMER = ['clearInterval', 'clearTimeout']
-const RELEASE_OBSERVER = ['disconnect', 'unobserve']
 const LISTENER_METHODS = ['addEventListener', 'removeEventListener']
 const TYPE_WRAPPERS = ['TSAsExpression', 'TSNonNullExpression', 'ChainExpression']
 const DESTROY_HOOK = 'beforeDestroy'
@@ -142,7 +141,8 @@ export default {
                 const name = calleeName(node)
                 if (name === 'setInterval') component.intervals.push(node)
                 if (CLEAR_TIMER.includes(name)) memberOf(node).timers.add(thisProperty(node.arguments[0]))
-                if (RELEASE_OBSERVER.includes(name)) memberOf(node).observers.add(thisProperty(node.callee.object))
+                // unobserve() only releases one element
+                if (name === 'disconnect') memberOf(node).observers.add(thisProperty(node.callee.object))
 
                 const listener = getListener(context.sourceCode, node)
                 if (!listener) return

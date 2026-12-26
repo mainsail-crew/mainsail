@@ -97,6 +97,14 @@ run('cleanup-side-effects', {
             errors: errors('leak'),
         })),
         {
+            // unobserve() only releases one element
+            code: component(`
+                mounted() { this.o = new ResizeObserver(this.a) }
+                beforeDestroy() { this.o.unobserve(this.$el) }
+            `),
+            errors: errors('leak'),
+        },
+        {
             // another timer
             code: component(`
                 mounted() { this.t = setInterval(this.a, 1); this.u = setInterval(this.a, 1) }
