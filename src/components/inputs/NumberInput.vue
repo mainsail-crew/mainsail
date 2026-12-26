@@ -70,7 +70,7 @@ export default class NumberInput extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly param: string
     // props defining incoming data
     @Prop({ type: Number, required: true }) declare readonly target: number
-    @Prop({ type: Number, required: false, default: null }) declare readonly defaultValue: number
+    @Prop({ type: Number, required: false, default: null }) declare readonly defaultValue: number | null
     // props for internal processing
     @Prop({ type: Number, required: true }) declare readonly min: number
     @Prop({ type: Number, default: null }) declare readonly max: number | null
@@ -116,7 +116,9 @@ export default class NumberInput extends Mixins(BaseMixin) {
     }
 
     resetToDefault(): void {
-        this.value = this.defaultValue?.toString()
+        if (this.defaultValue === null) return
+
+        this.value = this.defaultValue.toString()
         this.submit()
     }
 

@@ -148,7 +148,7 @@ export default class MacroButton extends Mixins(BaseMixin) {
     declare readonly color: string
 
     @Prop({ type: String, default: null })
-    declare readonly alias: string | TranslateResult
+    declare readonly alias: string | TranslateResult | null
 
     @Prop({ type: Boolean, default: false })
     declare readonly disabled: boolean
