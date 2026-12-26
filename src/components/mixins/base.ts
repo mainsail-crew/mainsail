@@ -194,7 +194,7 @@ export default class BaseMixin extends Vue {
                 return { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h12' }
 
             default:
-                return { timeStyle: 'short' }
+                return { timeStyle: 'medium' }
         }
     }
 

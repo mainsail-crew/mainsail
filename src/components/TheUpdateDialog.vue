@@ -1,71 +1,25 @@
 <template>
-    <v-dialog :value="application !== ''" persistent max-width="800" class="mx-0">
-        <v-card :loading="!complete">
-            <template slot="progress">
-                <v-progress-linear color="primary" indeterminate></v-progress-linear>
-            </template>
-            <v-toolbar flat dense>
-                <v-toolbar-title>
-                    <span class="subheading">
-                        <v-icon left>{{ mdiUpdate }}</v-icon>
-                        <template v-if="application.substr(0, 8) === 'recover_' && !complete">
-                            {{ $t('App.UpdateDialog.Recovering', { software: application.substr(8) }) }}
-                        </template>
-                        <template v-else-if="application.substr(0, 8) === 'recover_'">
-                            {{ $t('App.UpdateDialog.RecoveringDone', { software: application.substr(8) }) }}
-                        </template>
-                        <template v-else-if="!complete">
-                            {{ $t('App.UpdateDialog.Updating', { software: application }) }}
-                        </template>
-                        <template v-else>
-                            {{ $t('App.UpdateDialog.UpdatingDone', { software: application }) }}
-                        </template>
-                    </span>
-                </v-toolbar-title>
-            </v-toolbar>
-            <v-card-text class="px-3">
-                <v-row>
-                    <v-col class="py-6 px-0">
-                        <overlay-scrollbars ref="updaterLogScroll" class="updaterLogScroll">
-                            <v-data-table
-                                :headers="headers"
-                                :items="messages"
-                                item-key="date"
-                                hide-default-footer
-                                hide-default-header
-                                disable-pagination
-                                class="updaterLog"
-                                :custom-sort="customSort"
-                                sort-by="date"
-                                :sort-desc="true"
-                                color="primary">
-                                <template #no-data>
-                                    <div class="py-2">{{ $t('App.UpdateDialog.Empty') }}</div>
-                                </template>
-
-                                <template #item="{ item }">
-                                    <tr>
-                                        <td class="log-cell title-cell py-2">
-                                            {{ formatTime(item.date) }}
-                                        </td>
-                                        <td class="log-cell content-cell pl-0 py-2" colspan="2" style="width: 100%">
-                                            <span v-if="item.message" class="message" v-html="item.message"></span>
-                                        </td>
-                                    </tr>
-                                </template>
-                            </v-data-table>
-                        </overlay-scrollbars>
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col class="text-center pt-5">
-                        <v-btn text :disabled="!complete" color="primary" @click="close">
-                            {{ $t('Buttons.Close') }}
-                        </v-btn>
-                    </v-col>
-                </v-row>
+    <v-dialog :value="application !== ''" persistent max-width="800" :fullscreen="isMobile">
+        <panel
+            card-class="update-dialog"
+            :class="{ 'update-dialog--fullscreen': isMobile }"
+            :icon="mdiUpdate"
+            :title="title"
+            :loading="!complete"
+            :collapsible="false"
+            :margin-bottom="false">
+            <v-card-text class="pa-0">
+                <div ref="terminal" class="terminal px-4 py-3">
+                    <div v-if="messages.length === 0">{{ $t('App.UpdateDialog.Empty') }}</div>
+                    <the-update-dialog-entry v-for="(message, index) in messages" :key="index" :entry="message" />
+                </div>
             </v-card-text>
-        </v-card>
+            <v-card-actions class="justify-center py-3">
+                <v-btn text :disabled="!complete" color="primary" @click="close">
+                    {{ $t('Buttons.Close') }}
+                </v-btn>
+            </v-card-actions>
+        </panel>
     </v-dialog>
 </template>
 
@@ -75,31 +29,31 @@ import { Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { ServerUpdateManagerStateMessage } from '@/store/server/updateManager/types'
 import { mdiUpdate } from '@mdi/js'
-import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
+
+/** About one line in px, so the log also follows if it isn't scrolled down exactly to the end */
+const SCROLL_BOTTOM_TOLERANCE = 20
 
 @Component
 export default class TheUpdateDialog extends Mixins(BaseMixin) {
-    @Ref() readonly updaterLogScroll!: OverlayScrollbarsComponent
-
     mdiUpdate = mdiUpdate
 
-    headers = [
-        {
-            text: 'Date',
-            value: 'date',
-            width: '1%',
-            dateType: 'Date',
-        },
-        {
-            text: 'Message',
-            sortable: false,
-            value: 'message',
-            width: '99%',
-        },
-    ]
+    @Ref() readonly terminal!: HTMLDivElement | undefined
 
     get application() {
         return this.$store.state.server.updateManager.updateResponse.application ?? ''
+    }
+
+    get title() {
+        if (this.application.startsWith('recover_')) {
+            const software = this.application.substring('recover_'.length)
+            if (this.complete) return this.$t('App.UpdateDialog.RecoveringDone', { software })
+
+            return this.$t('App.UpdateDialog.Recovering', { software })
+        }
+
+        if (this.complete) return this.$t('App.UpdateDialog.UpdatingDone', { software: this.application })
+
+        return this.$t('App.UpdateDialog.Updating', { software: this.application })
     }
 
     get messages(): ServerUpdateManagerStateMessage[] {
@@ -108,40 +62,6 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
 
     get complete() {
         return this.$store.state.server.updateManager.updateResponse.complete ?? true
-    }
-
-    customSort(items: ServerUpdateManagerStateMessage[], sortBy: string[], sortDesc: boolean[]) {
-        const sortKey = sortBy[0]
-        const isDescending = sortDesc[0]
-
-        items.sort((a, b) => {
-            if (sortKey === 'date') {
-                const aDate = new Date(a.date).getTime()
-                const bDate = new Date(b.date).getTime()
-
-                if (!isDescending) return bDate - aDate
-
-                return aDate - bDate
-            }
-
-            if (sortKey === 'message') {
-                if (!isDescending) return a.message.toLowerCase().localeCompare(b.message.toLowerCase())
-
-                return b.message.toLowerCase().localeCompare(a.message.toLowerCase())
-            }
-
-            return 0
-        })
-
-        return items
-    }
-
-    formatTime(date: Date) {
-        const hours = date.getHours() < 10 ? '0' + date.getHours().toString() : date.getHours()
-        const minutes = date.getMinutes() < 10 ? '0' + date.getMinutes().toString() : date.getMinutes()
-        const seconds = date.getSeconds() < 10 ? '0' + date.getSeconds().toString() : date.getSeconds()
-
-        return hours + ':' + minutes + ':' + seconds
     }
 
     async close() {
@@ -163,28 +83,62 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
         }
     }
 
+    isAtBottom(): boolean {
+        if (!this.terminal) return true
+
+        const { scrollHeight, scrollTop, clientHeight } = this.terminal
+        return scrollHeight - scrollTop - clientHeight <= SCROLL_BOTTOM_TOLERANCE
+    }
+
     @Watch('messages')
-    messagesChanged() {
-        setTimeout(() => {
-            this.updaterLogScroll.osInstance()?.scroll({ y: '100%' })
-        }, 50)
+    async messagesChanged() {
+        // check the position before the new message is rendered, to not scroll away if the user has scrolled up
+        const wasAtBottom = this.isAtBottom()
+        await this.$nextTick()
+        if (!wasAtBottom) return
+
+        // the dialog renders its content lazily, so the element doesn't exist before the first update
+        if (!this.terminal) return
+
+        this.terminal.scrollTop = this.terminal.scrollHeight
     }
 }
 </script>
 
 <style scoped>
-.updaterLogScroll {
+.terminal {
     height: 350px;
-    max-height: 350px;
-    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: #000;
+    color: #e0e0e0;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    scrollbar-color: #6b6b6b #000;
 }
 
-.updaterLog .title-cell {
-    white-space: nowrap;
-    vertical-align: top;
+/* let the log fill the space between the toolbar and the close button */
+.update-dialog--fullscreen,
+.update-dialog--fullscreen ::v-deep > div:last-child {
+    display: flex;
+    flex-direction: column;
 }
 
-.updaterLog.v-data-table > .v-data-table__wrapper > table > tbody > tr > td {
-    height: auto;
+.update-dialog--fullscreen {
+    height: 100%;
+}
+
+.update-dialog--fullscreen ::v-deep > .panel-toolbar {
+    flex: none;
+}
+
+.update-dialog--fullscreen ::v-deep > div:last-child,
+.update-dialog--fullscreen .v-card__text {
+    flex: 1;
+    min-height: 0;
+}
+
+.update-dialog--fullscreen .terminal {
+    height: 100%;
 }
 </style>

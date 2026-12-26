@@ -1,6 +1,7 @@
 import semver from 'semver'
 import type {
     ServerUpdateManagerStateCommit,
+    ServerUpdateManagerStateMessage,
     ServerUpdateManagerStateSoftware,
     ServerUpdateManagerStateSystem,
 } from '@/store/server/updateManager/types'
@@ -93,4 +94,63 @@ export const hasUpdate = (software: ServerUpdateManagerStateSoftware): boolean =
     if (software.configured_type === 'git_repo') return software.commits_behind.length > 0
 
     return isNewerVersion(software.version, software.remote_version)
+}
+
+/*
+ * Update log
+ */
+
+/** Matches e.g. `Install...5%`, `Download...7%, Remaining: 134 MiB` and `Downloading foo: 1 KiB / 2 KiB [50%]` */
+const PROGRESS_REGEX = /^(.+?)(?:\.{3}|:)\s*\[?\d(?:.*\d)?%(?!\w)/
+const PROGRESS_DONE_REGEX = /\b100%/
+/** Matches the details of a system update, e.g. `Preparing: libc6 (2.41-12)` and `GET: http://deb.debian.org/debian` */
+const PACKAGE_REGEX = /^(?:GET: .+|[A-Z][a-z]+: \S+ \(.*\))$/
+
+/** Returns the name of the progress (e.g. `Install`) or null if the message doesn't report a progress */
+const getProgressName = (message: string): string | null => message.match(PROGRESS_REGEX)?.[1] ?? null
+
+const isRunningProgress = (message: string): boolean =>
+    getProgressName(message) !== null && !PROGRESS_DONE_REGEX.test(message)
+
+/**
+ * Git overwrites its progress with carriage returns, but Moonraker only splits the output at line feeds. So one
+ * message contains all steps of the progress. Like in a terminal, only the last step of each line is kept.
+ */
+const applyCarriageReturns = (message: string): string =>
+    message
+        .split(/\r?\n/)
+        .map((line) => {
+            const steps = line.split('\r').filter((step) => step.trim() !== '')
+            return steps.pop()?.trimEnd() ?? ''
+        })
+        .join('\n')
+
+/**
+ * Appends a message to the update log. Like in a terminal, a progress message replaces the previous one of the
+ * same progress, even if there are other messages in between. Package messages are added above a running progress,
+ * so it stays in the last line. Messages of other applications are never replaced or moved, because the log can contain
+ * more than one update.
+ */
+export const appendMessage = (
+    messages: ServerUpdateManagerStateMessage[],
+    { application, date, message }: ServerUpdateManagerStateMessage
+): ServerUpdateManagerStateMessage[] => {
+    const entry = { application, date, message: applyCarriageReturns(message) }
+    const last = messages[messages.length - 1]
+    if (last?.application === application && isRunningProgress(last.message) && PACKAGE_REGEX.test(entry.message))
+        return [...messages.slice(0, -1), entry, last]
+
+    const name = getProgressName(entry.message)
+    if (name === null) return [...messages, entry]
+
+    const previous = messages
+        .filter((message) => message.application === application && getProgressName(message.message) === name)
+        .pop()
+    if (!previous) return [...messages, entry]
+
+    // finished progress has to stay, e.g. of the previous repo in a full update, unless it is directly repeated
+    const isRepeated = previous === last && PROGRESS_DONE_REGEX.test(entry.message)
+    if (PROGRESS_DONE_REGEX.test(previous.message) && !isRepeated) return [...messages, entry]
+
+    return [...messages.filter((message) => message !== previous), entry]
 }

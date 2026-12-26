@@ -2,6 +2,7 @@ import { getDefaultState, getDefaultUpdateResponse } from './index'
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
+import { appendMessage } from '@/store/server/updateManager/helpers'
 import type { UpdateManagerResponseNotification } from '@/types/moonraker/UpdateManagerRPC'
 
 export const mutations: MutationTree<ServerUpdateManagerState> = {
@@ -17,7 +18,11 @@ export const mutations: MutationTree<ServerUpdateManagerState> = {
         Vue.set(state, 'updateResponse', {
             application: payload.application,
             complete: payload.complete,
-            messages: [...state.updateResponse.messages, { date: new Date(), message: payload.message }],
+            messages: appendMessage(state.updateResponse.messages, {
+                application: payload.application,
+                date: new Date(),
+                message: payload.message,
+            }),
         })
     },
 
