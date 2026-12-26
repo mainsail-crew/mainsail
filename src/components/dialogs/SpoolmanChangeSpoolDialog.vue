@@ -92,9 +92,9 @@ export default class SpoolmanChangeSpoolDialog extends Mixins(BaseMixin) {
     mdiRefresh = mdiRefresh
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: false, default: null }) declare readonly tool: string | null
-    @Prop({ type: String, required: false, default: null }) declare readonly afcLane: string | null
-    @Prop({ type: Boolean, required: false, default: true }) declare readonly setActiveSpool: boolean
+    @Prop({ type: String, default: null }) readonly tool!: string | null
+    @Prop({ type: String, default: null }) readonly afcLane!: string | null
+    @Prop({ type: Boolean, default: true }) readonly setActiveSpool!: boolean
 
     search = ''
     isRefreshing = false

@@ -18,7 +18,7 @@ import { escapePath } from '@/plugins/helpers'
 @Component
 export default class StartPrintDialogThumbnail extends Mixins(BaseMixin) {
     @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
-    @Prop({ type: String, required: true, default: '' }) readonly currentPath!: string
+    @Prop({ type: String, required: true }) readonly currentPath!: string
 
     get bigThumbnailBackground() {
         return this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground

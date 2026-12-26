@@ -38,7 +38,7 @@ export default class UpdateHintAlert extends Mixins(BaseMixin) {
     mdiOpenInNew = mdiOpenInNew
 
     @Prop({ type: Object, required: true }) readonly repo!: ServerUpdateManagerStateSoftware
-    @Prop({ type: Boolean, required: false, default: false }) readonly boolTitle!: boolean
+    @Prop({ type: Boolean, default: false }) readonly boolTitle!: boolean
 
     get name(): string {
         return this.repo.name

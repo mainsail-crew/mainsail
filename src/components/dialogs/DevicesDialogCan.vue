@@ -62,8 +62,8 @@ export default class DevicesDialogCan extends Mixins(BaseMixin) {
     loading = false
     loaded = false
 
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Boolean, default: false }) hideSystemEntries!: boolean
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Boolean, default: false }) readonly hideSystemEntries!: boolean
 
     async refresh() {
         this.loading = true

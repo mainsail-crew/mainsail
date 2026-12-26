@@ -29,23 +29,17 @@ export default class MoveToInput extends Mixins(BaseMixin) {
     @VModel({ type: String })
     declare position: string
 
-    @Prop({ type: String, required: true })
-    declare readonly currentPos: string
+    @Prop({ type: String, required: true }) readonly currentPos!: string
 
-    @Prop({ type: String, required: true })
-    declare readonly label: string
+    @Prop({ type: String, required: true }) readonly label!: string
 
-    @Prop({ type: String, required: true })
-    declare readonly suffix: string
+    @Prop({ type: String, required: true }) readonly suffix!: string
 
-    @Prop({ type: Number, required: false, default: 1 })
-    declare readonly step: number
+    @Prop({ type: Number, default: 1 }) readonly step!: number
 
-    @Prop({ type: Boolean, required: false })
-    declare readonly disabled: boolean
+    @Prop({ type: Boolean, default: false }) readonly disabled!: boolean
 
-    @Prop({ type: Boolean, required: false })
-    declare readonly readonly: boolean
+    @Prop({ type: Boolean, default: false }) readonly readonly!: boolean
 
     onBlur() {
         if (this.position !== this.currentPos) {

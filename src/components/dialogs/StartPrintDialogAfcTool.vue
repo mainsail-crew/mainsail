@@ -52,9 +52,9 @@ export default class StartPrintDialogAfc extends Mixins(BaseMixin, AfcMixin) {
     mdiCheckCircle = mdiCheckCircle
     mdiChevronDown = mdiChevronDown
 
-    @Prop({ type: Object, required: true }) declare readonly file: FileStateGcodefile
-    @Prop({ type: Number, required: true }) declare readonly toolIndex: number
-    @Prop({ type: Boolean, required: false, default: false }) declare readonly borderTop: boolean
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: Number, required: true }) readonly toolIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly borderTop!: boolean
 
     get toolName() {
         return `T${this.toolIndex}`

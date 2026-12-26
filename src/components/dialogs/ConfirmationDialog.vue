@@ -30,12 +30,12 @@ export default class ConfirmationDialog extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) title!: string
-    @Prop({ type: String, required: true }) text!: string
-    @Prop({ type: String, required: true }) actionButtonText!: string
-    @Prop({ type: String, default: '' }) cancelButtonText!: string
-    @Prop({ type: String, default: 'error' }) actionButtonColor!: string
-    @Prop({ type: String, default: null }) icon!: string | null
+    @Prop({ type: String, required: true }) readonly title!: string
+    @Prop({ type: String, required: true }) readonly text!: string
+    @Prop({ type: String, required: true }) readonly actionButtonText!: string
+    @Prop({ type: String, default: '' }) readonly cancelButtonText!: string
+    @Prop({ type: String, default: 'error' }) readonly actionButtonColor!: string
+    @Prop({ type: String, default: null }) readonly icon!: string | null
 
     get iconToUse() {
         return this.icon ?? this.mdiAlert

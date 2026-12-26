@@ -70,7 +70,7 @@ type WebcamPages = keyof GuiState['view']['webcam']['currentCam']
     },
 })
 export default class WebcamPanel extends Mixins(BaseMixin, WebcamMixin) {
-    @Prop({ type: String, default: 'dashboard' }) declare currentPage?: WebcamPages
+    @Prop({ type: String, default: 'dashboard' }) readonly currentPage!: WebcamPages
 
     mdiWebcam = mdiWebcam
     mdiMenuDown = mdiMenuDown

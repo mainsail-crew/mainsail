@@ -131,9 +131,9 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
     white: number | null = null
     loading = false
 
-    @Prop({ type: String, default: null }) declare type: string | null
-    @Prop({ type: String, default: null }) declare name: string | null
-    @Prop({ type: String, default: null }) declare presetId: string | null
+    @Prop({ type: String, default: null }) readonly type!: string | null
+    @Prop({ type: String, default: null }) readonly name!: string | null
+    @Prop({ type: String, default: null }) readonly presetId!: string | null
 
     get rules() {
         return {

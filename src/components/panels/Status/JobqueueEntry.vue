@@ -63,9 +63,9 @@ export default class StatusPanelJobqueueEntry extends Mixins(BaseMixin) {
     mdiPlay = mdiPlay
     mdiPlaylistRemove = mdiPlaylistRemove
 
-    @Prop({ type: Object, required: true }) job!: ServerJobQueueStateJob
-    @Prop({ type: Boolean, default: false }) showPrintButton!: boolean
-    @Prop({ type: Boolean, default: false }) showHandle!: boolean
+    @Prop({ type: Object, required: true }) readonly job!: ServerJobQueueStateJob
+    @Prop({ type: Boolean, default: false }) readonly showPrintButton!: boolean
+    @Prop({ type: Boolean, default: false }) readonly showHandle!: boolean
 
     showContextMenu = false
     contextMenuX = 0

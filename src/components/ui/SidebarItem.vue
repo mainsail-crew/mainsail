@@ -34,7 +34,7 @@ import { NaviPoint } from '@/components/mixins/navigation'
 
 @Component
 export default class SidebarItem extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) item!: NaviPoint
+    @Prop({ type: Object, required: true }) readonly item!: NaviPoint
 
     get navigationStyle() {
         return this.$store.state.gui.uiSettings.navigationStyle

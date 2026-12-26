@@ -23,8 +23,8 @@ export default class HistoryListPanelExportCsv extends Mixins(BaseMixin, History
     formatFilesize = formatFilesize
     mdiDatabaseExportOutline = mdiDatabaseExportOutline
 
-    @Prop({ type: Array, required: true }) headers!: HistoryListPanelCol[]
-    @Prop({ type: Array, required: true }) tableFields!: HistoryListPanelCol[]
+    @Prop({ type: Array, required: true }) readonly headers!: HistoryListPanelCol[]
+    @Prop({ type: Array, required: true }) readonly tableFields!: HistoryListPanelCol[]
 
     get existsSlicerCol() {
         return this.headers.find((header) => header.value === 'slicer')?.visible ?? false

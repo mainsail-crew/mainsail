@@ -26,7 +26,7 @@ import { mdiDragVertical, mdiCheckboxMarked, mdiCheckboxBlankOutline } from '@md
 export default class SettingsNavigationTab extends Mixins(NavigationMixin, BaseMixin, ThemeMixin) {
     mdiDragVertical = mdiDragVertical
 
-    @Prop({ type: Object, required: true }) naviPoint!: NaviPoint
+    @Prop({ type: Object, required: true }) readonly naviPoint!: NaviPoint
 
     get title() {
         return this.naviPoint.title

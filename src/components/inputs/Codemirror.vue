@@ -38,17 +38,13 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
 
     @Ref('editor') editor!: HTMLElement
 
-    @Prop({ type: String, required: false, default: '' })
-    declare readonly code: string
+    @Prop({ type: String, default: '' }) readonly code!: string
 
-    @Prop({ type: String, required: false, default: '' })
-    declare value: string
+    @Prop({ type: String, default: '' }) readonly value!: string
 
-    @Prop({ type: String, required: false, default: 'codemirror' })
-    declare readonly name: string
+    @Prop({ type: String, default: 'codemirror' }) readonly name!: string
 
-    @Prop({ type: String, required: false, default: '' })
-    declare readonly fileExtension: string
+    @Prop({ type: String, default: '' }) readonly fileExtension!: string
 
     @Watch('value')
     valueChanged(newVal: string) {

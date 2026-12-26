@@ -10,9 +10,9 @@ import { EditorState } from '@codemirror/state'
 @Component({})
 export default class CodeStream extends Vue {
     @PropSync('currentline') currentLineNumber!: number
-    @Prop({ type: String, default: '' }) declare document: string
-    @Prop({ type: Boolean, default: false }) declare isSimulating: boolean
-    @Prop({ type: Boolean, default: false }) declare shown: boolean
+    @Prop({ type: String, default: '' }) readonly document!: string
+    @Prop({ type: Boolean, default: false }) readonly isSimulating!: boolean
+    @Prop({ type: Boolean, default: false }) readonly shown!: boolean
 
     view: EditorView | undefined = undefined
 

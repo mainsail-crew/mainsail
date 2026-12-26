@@ -60,7 +60,7 @@ import type { V4l2Device } from '@/types/moonraker/MachineRPC'
     components: { TextfieldWithCopy },
 })
 export default class DevicesDialogVideoDeviceV4l2 extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: V4l2Device
+    @Prop({ type: Object, required: true }) readonly device!: V4l2Device
 
     get identicalResolutions() {
         const resolutions = this.device.modes.map((mode) => mode.resolutions.sort(sortResolutions).join(','))

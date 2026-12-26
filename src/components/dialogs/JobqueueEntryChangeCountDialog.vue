@@ -59,7 +59,7 @@ export default class JobqueueEntryChangeCountDialog extends Mixins(BaseMixin) {
     mdiCounter = mdiCounter
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, required: true }) job!: ServerJobQueueStateJob
+    @Prop({ type: Object, required: true }) readonly job!: ServerJobQueueStateJob
     @Ref() readonly inputField!: FocusableRef
 
     count = 1

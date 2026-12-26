@@ -23,7 +23,7 @@ interface ToolMacroVariables {
     components: {},
 })
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin) {
-    @Prop({ type: String, required: true }) name!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get macro(): ToolMacroVariables | undefined {
         const objectName = Object.keys(this.$store.state.printer).find(

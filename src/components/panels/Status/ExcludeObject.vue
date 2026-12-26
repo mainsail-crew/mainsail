@@ -55,7 +55,7 @@ export default class StatusPanelExcludeObject extends Mixins(BaseMixin) {
     boolShowExcludeObjectDialog = false
     excludeObjectDialogName = ''
 
-    @Prop({ type: Boolean, required: true }) declare readonly showDialog: boolean
+    @Prop({ type: Boolean, required: true }) readonly showDialog!: boolean
 
     get showDialogPass() {
         return this.showDialog

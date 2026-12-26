@@ -50,8 +50,8 @@ import { SpoolmanSpool } from '@/types/spoolman'
 import AfcMixin from '@/components/mixins/afc'
 @Component({})
 export default class SpoolmanChangeSpoolDialogRow extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: Object, required: true }) declare readonly spool: SpoolmanSpool
-    @Prop({ type: Number, required: true }) declare readonly max_id_digits: number
+    @Prop({ type: Object, required: true }) readonly spool!: SpoolmanSpool
+    @Prop({ type: Number, required: true }) readonly max_id_digits!: number
 
     get color() {
         const color = this.spool.filament?.color_hex ?? '000'

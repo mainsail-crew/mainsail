@@ -67,8 +67,8 @@ import CommandHelpModalEntry from '@/components/console/CommandHelpModalEntry.vu
     components: { CommandHelpModalEntry, Panel },
 })
 export default class CommandHelpModal extends Mixins(BaseMixin) {
-    @Prop({ type: Boolean, required: false, default: false }) readonly isMini!: boolean
-    @Prop({ type: Boolean, required: false, default: false }) readonly inToolbar!: boolean
+    @Prop({ type: Boolean, default: false }) readonly isMini!: boolean
+    @Prop({ type: Boolean, default: false }) readonly inToolbar!: boolean
 
     cmdListSearch = ''
     isOpen = false

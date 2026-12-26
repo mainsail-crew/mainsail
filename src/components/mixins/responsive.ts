@@ -14,7 +14,7 @@ export type ResponsiveBreakpoints = Record<string, (el: DOMRect) => boolean>
 
 @Component
 export default class ResponsiveMixin extends BaseMixin {
-    @Prop({ type: Object, required: true }) declare protected breakpoints: ResponsiveBreakpoints
+    @Prop({ type: Object, required: true }) readonly breakpoints!: ResponsiveBreakpoints
 
     observer?: ResizeObserver
 

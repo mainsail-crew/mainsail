@@ -29,7 +29,7 @@ import { SpoolmanSpool } from '@/types/spoolman'
     components: { Panel, SpoolmanChangeSpoolDialog },
 })
 export default class SpoolmanPanelActiveSpool extends Mixins(BaseMixin) {
-    @Prop({ type: Boolean, required: false, default: false }) readonly small!: boolean
+    @Prop({ type: Boolean, default: false }) readonly small!: boolean
 
     get listItemContentClass() {
         if (this.small) return 'my-0'

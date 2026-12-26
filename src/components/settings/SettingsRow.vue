@@ -27,12 +27,12 @@ import { TranslateResult } from 'vue-i18n'
 
 @Component
 export default class SettingsRow extends Mixins(BaseMixin) {
-    @Prop({ type: Boolean, required: false, default: false }) readonly loading!: boolean
-    @Prop({ type: String, required: false, default: '' }) readonly icon!: string
+    @Prop({ type: Boolean, default: false }) readonly loading!: boolean
+    @Prop({ type: String, default: '' }) readonly icon!: string
     @Prop({ type: String, required: true }) readonly title!: string | TranslateResult
     @Prop({ type: String, default: null }) readonly subTitle!: string | TranslateResult | null
-    @Prop({ type: Boolean, required: false, default: false }) readonly dynamicSlotWidth!: boolean
-    @Prop({ type: Boolean, required: false, default: false }) readonly mobileSecondRow!: boolean
+    @Prop({ type: Boolean, default: false }) readonly dynamicSlotWidth!: boolean
+    @Prop({ type: Boolean, default: false }) readonly mobileSecondRow!: boolean
     @Prop({ type: Boolean, default: false }) readonly dense!: boolean
 
     get firstColClasses() {

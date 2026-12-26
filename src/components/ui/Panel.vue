@@ -48,15 +48,15 @@ export default class Panel extends Mixins(BaseMixin) {
     mdiChevronDown = mdiChevronDown
     panelToolbarHeight = panelToolbarHeight
 
-    @Prop({ type: String, default: null }) declare readonly icon: string | null
-    @Prop({ type: String, required: true, default: '' }) declare readonly title: string | TranslateResult
-    @Prop({ type: Boolean, default: false }) declare readonly collapsible: boolean
-    @Prop({ type: String, required: true }) declare readonly cardClass: string
-    @Prop({ type: String, default: '' }) declare readonly toolbarColor: string
-    @Prop({ type: String, default: '' }) declare readonly toolbarClass: string
-    @Prop({ type: Boolean, default: false }) declare readonly loading: boolean
-    @Prop({ type: Boolean, default: true }) declare readonly marginBottom: boolean
-    @Prop({ type: Boolean, default: false }) declare readonly hideButtonsOnCollapse: boolean
+    @Prop({ type: String, default: null }) readonly icon!: string | null
+    @Prop({ type: String, required: true }) readonly title!: string | TranslateResult
+    @Prop({ type: Boolean, default: false }) readonly collapsible!: boolean
+    @Prop({ type: String, required: true }) readonly cardClass!: string
+    @Prop({ type: String, default: '' }) readonly toolbarColor!: string
+    @Prop({ type: String, default: '' }) readonly toolbarClass!: string
+    @Prop({ type: Boolean, default: false }) readonly loading!: boolean
+    @Prop({ type: Boolean, default: true }) readonly marginBottom!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hideButtonsOnCollapse!: boolean
 
     get expand() {
         return this.$store.getters['gui/getPanelExpand'](this.cardClass, this.viewport)

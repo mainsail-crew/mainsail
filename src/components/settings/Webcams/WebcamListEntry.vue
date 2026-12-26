@@ -42,8 +42,8 @@ export default class WebcamListEntry extends Mixins(BaseMixin, WebcamMixin) {
     mdiDelete = mdiDelete
     mdiLightbulbOutline = mdiLightbulbOutline
 
-    @Prop({ type: Object, default: () => {} }) private webcam!: GuiWebcamStateWebcam
-    @Prop({ type: Boolean, default: false }) private boolBorderTop!: boolean
+    @Prop({ type: Object, default: () => {} }) readonly webcam!: GuiWebcamStateWebcam
+    @Prop({ type: Boolean, default: false }) readonly boolBorderTop!: boolean
 
     get icon() {
         return this.convertWebcamIcon(this.webcam.icon)

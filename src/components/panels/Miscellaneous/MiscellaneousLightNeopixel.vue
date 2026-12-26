@@ -47,8 +47,8 @@ export default class MiscellaneousLightNeopixel extends Mixins(BaseMixin) {
     mdiLightbulbOnOutline = mdiLightbulbOnOutline
     mdiLightbulbOutline = mdiLightbulbOutline
 
-    @Prop({ type: String, required: true }) declare readonly type: string
-    @Prop({ type: String, required: true }) declare readonly name: string
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     showDialog = false
 

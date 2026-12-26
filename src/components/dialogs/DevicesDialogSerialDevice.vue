@@ -40,6 +40,6 @@ import type { SerialDevice } from '@/types/moonraker/MachineRPC'
     components: { TextfieldWithCopy },
 })
 export default class DevicesDialogSerialDevice extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: SerialDevice
+    @Prop({ type: Object, required: true }) readonly device!: SerialDevice
 }
 </script>

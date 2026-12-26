@@ -23,7 +23,7 @@ export default class TemperaturePanelListItemNevermoreValue extends Mixins(BaseM
     @Prop({ type: Object, required: true }) readonly printerObject!: { [key: string]: number }
     @Prop({ type: String, required: true }) readonly objectName!: string
     @Prop({ type: String, required: true }) readonly keyName!: string
-    @Prop({ type: Boolean, required: false, default: true }) readonly small!: boolean
+    @Prop({ type: Boolean, default: true }) readonly small!: boolean
 
     get cssStyle() {
         const style = { cursor: 'default', fontSize: '1em' }

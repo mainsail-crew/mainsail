@@ -45,7 +45,7 @@ export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
     mdiFile = mdiFile
     mdiFolder = mdiFolder
 
-    @Prop({ type: Object, required: true }) declare readonly item: FileStateGcodefile | ServerJobQueueStateJob
+    @Prop({ type: Object, required: true }) readonly item!: FileStateGcodefile | ServerJobQueueStateJob
 
     get bigThumbnailBackground() {
         return this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground

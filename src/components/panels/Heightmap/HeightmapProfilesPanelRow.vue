@@ -79,8 +79,8 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiProgressUpload = mdiProgressUpload
 
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: true }) profile!: BedMeshProfile
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly profile!: BedMeshProfile
 
     showRemove = false
     showRename = false

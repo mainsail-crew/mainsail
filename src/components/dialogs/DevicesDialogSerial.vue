@@ -40,7 +40,7 @@ export default class DevicesDialogSerial extends Mixins(BaseMixin) {
     loading = false
     loaded = false
 
-    @Prop({ type: Boolean, default: false }) hideSystemEntries!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hideSystemEntries!: boolean
 
     get filteredDevices() {
         if (!this.hideSystemEntries) return this.devices

@@ -48,7 +48,7 @@ export default class TopCornerMenuService extends Mixins(BaseMixin, ServiceMixin
     mdiRestart = mdiRestart
     mdiStop = mdiStop
 
-    @Prop({ type: String, required: true }) service!: string
+    @Prop({ type: String, required: true }) readonly service!: string
 
     showRestartDialog = false
     showStopDialog = false

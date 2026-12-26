@@ -42,7 +42,7 @@ export default class HeightmapRenameProfileDialog extends Mixins(BaseMixin) {
     mdiGrid = mdiGrid
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) name!: string
+    @Prop({ type: String, required: true }) readonly name!: string
     @Ref() readonly input!: FocusableRef
 
     isInvalidName = false
