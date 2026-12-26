@@ -109,6 +109,7 @@ export default defineConfigWithVueTs(
             'mainsail/cleanup-side-effects': 'error',
             'mainsail/mdi-js-icons': 'error',
             'mainsail/prop-options': 'error',
+            'mainsail/ref-declaration': 'error',
         },
     },
 
