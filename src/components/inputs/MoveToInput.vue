@@ -30,15 +30,10 @@ export default class MoveToInput extends Mixins(BaseMixin) {
     declare position: string
 
     @Prop({ type: String, required: true }) readonly currentPos!: string
-
     @Prop({ type: String, required: true }) readonly label!: string
-
     @Prop({ type: String, required: true }) readonly suffix!: string
-
     @Prop({ type: Number, default: 1 }) readonly step!: number
-
     @Prop({ type: Boolean, default: false }) readonly disabled!: boolean
-
     @Prop({ type: Boolean, default: false }) readonly readonly!: boolean
 
     onBlur() {

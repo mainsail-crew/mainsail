@@ -122,23 +122,14 @@ export default class MiscellaneousSlider extends Mixins(BaseMixin) {
     private sliderValue = 0
 
     @Prop({ type: Number, required: true }) readonly target!: number
-
     @Prop({ type: Number, default: 1 }) readonly max!: number
-
     @Prop({ type: String, default: '' }) readonly name!: string
-
     @Prop({ type: String, default: '' }) readonly type!: string
-
     @Prop({ type: Boolean, default: false }) readonly controllable!: boolean
-
     @Prop({ type: Boolean, default: false }) readonly pwm!: boolean
-
     @Prop({ type: Number, default: null }) readonly rpm!: number | null
-
     @Prop({ type: Number, default: 1 }) readonly multi!: number
-
     @Prop({ type: Number, default: 0 }) readonly off_below!: number
-
     @Prop({ type: String, default: '' }) readonly colorOrder!: string
 
     get value(): number {

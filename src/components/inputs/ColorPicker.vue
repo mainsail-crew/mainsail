@@ -19,7 +19,6 @@ export default class ColorPicker extends Mixins(BaseMixin) {
     readonly picker!: HTMLElement
 
     @Prop({ type: [Object, String], default: '#ffffff' }) readonly color!: IroColor
-
     @Prop({ type: Object, default: () => ({}) }) readonly options!: ColorPickerProps
 
     @Watch('color', { deep: true })
