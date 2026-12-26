@@ -14,9 +14,9 @@
                         </span>
                     </template>
                     <span>
-                        <div class="font-weight-bold">{{ spoolFilamentHeadline }}</div>
-                        <div>{{ spoolFilamentName }}</div>
-                        <div v-if="spoolMaterial">{{ spoolMaterialDetails }}</div>
+                        <div v-if="spoolFilamentHeadline" class="font-weight-bold">{{ spoolFilamentHeadline }}</div>
+                        <div v-if="spoolFilamentName">{{ spoolFilamentName }}</div>
+                        <div v-if="hasMaterialDetails">{{ spoolMaterialDetails }}</div>
                         <div v-if="spoolWeightsOutput !== undefined">{{ spoolWeightsOutput }}</div>
                     </span>
                 </v-tooltip>
@@ -97,7 +97,10 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get tooltipDisabled(): boolean {
-        return this.spoolId === 0
+        if (this.spoolId !== 0) return false
+
+        // the weight does not count, because AFC also reports one for lanes without filament data
+        return !this.spoolFilamentVendor && !this.spoolFilamentName && !this.hasMaterialDetails
     }
 
     get spool(): SpoolmanSpool | null {
@@ -105,7 +108,8 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get spoolFilamentHeadline(): string {
-        const array = [`#${this.spoolId}`]
+        const array: string[] = []
+        if (this.spoolId !== 0) array.push(`#${this.spoolId}`)
         if (this.spoolFilamentVendor) array.push(this.spoolFilamentVendor)
 
         return array.join(' | ')
@@ -169,12 +173,16 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
         return this.spoolMaterial || '--'
     }
 
+    get hasMaterialDetails(): boolean {
+        return !!this.spoolMaterial || this.spoolExtruderTemp !== undefined || this.spoolBedTemp !== undefined
+    }
+
     get spoolMaterialDetails(): string {
         return this.buildAfcMaterialDetails(this.spoolMaterial, this.spoolExtruderTemp, this.spoolBedTemp)
     }
 
     get spoolFilamentVendor(): string | undefined {
-        return this.spool?.filament?.vendor?.name
+        return this.spool?.filament?.vendor?.name || this.lane.spool_vendor || undefined
     }
 
     get spoolFilamentName(): string {
@@ -186,11 +194,11 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get spoolExtruderTemp(): number | undefined {
-        return this.spool?.filament?.settings_extruder_temp
+        return this.spool?.filament?.settings_extruder_temp ?? this.lane.extruder_temp ?? undefined
     }
 
     get spoolBedTemp(): number | undefined {
-        return this.spool?.filament?.settings_bed_temp
+        return this.spool?.filament?.settings_bed_temp ?? this.lane.bed_temp ?? undefined
     }
 
     get spoolUsedWeight(): number | undefined {

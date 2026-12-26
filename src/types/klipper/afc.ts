@@ -151,6 +151,7 @@ export interface AfcLaneStatus {
     spool_id: number | null
     color: string | null
     filament_name: string | null
+    spool_vendor?: string | null
     multi_color_hexes: string[] | null
     color_mode?: '' | 'coaxial' | 'gradient'
     initial_weight: number | null
