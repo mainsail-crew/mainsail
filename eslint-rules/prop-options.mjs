@@ -1,6 +1,12 @@
-import { checkBlankLine, checkDeclaration, declarationMessages, findDecorator, hasComments } from './utils.mjs'
-
-const findOption = (options, name) => options.properties.find(({ key }) => key?.name === name)
+import {
+    checkBlankLine,
+    checkDeclaration,
+    declarationMessages,
+    findDecorator,
+    findOption,
+    hasComments,
+    optionName,
+} from './utils.mjs'
 
 const isNullLiteral = (node) => node?.type === 'Literal' && node.raw === 'null'
 
@@ -33,7 +39,7 @@ export default {
             if (hasComments(sourceCode, options.range)) return null
 
             const kept = options.properties
-                .filter(({ key }) => key?.name !== 'required')
+                .filter((property) => optionName(property) !== 'required')
                 .map((property) => sourceCode.getText(property))
             if (addition) kept.push(addition)
 

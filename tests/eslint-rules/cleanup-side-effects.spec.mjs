@@ -36,6 +36,11 @@ run('cleanup-side-effects', {
             mounted() { window.addEventListener('blur', this.a, true); window.addEventListener('focus', this.a, { passive: true }) }
             beforeDestroy() { window.removeEventListener('blur', this.a, { capture: true }); window.removeEventListener('focus', this.a) }
         `),
+        // the value of capture is unknown
+        component(`
+            mounted() { window.addEventListener('blur', this.a, { capture: CAPTURE }); window.addEventListener('focus', this.a, { ...OPTIONS }) }
+            beforeDestroy() { window.removeEventListener('blur', this.a, true); window.removeEventListener('focus', this.a, true) }
+        `),
         // the options are a variable
         component(`
             mounted() { window.addEventListener('blur', this.a, OPTIONS) }
@@ -96,6 +101,14 @@ run('cleanup-side-effects', {
             // another capture option
             code: component(`
                 mounted() { window.addEventListener('blur', this.a, true) }
+                beforeDestroy() { window.removeEventListener('blur', this.a) }
+            `),
+            errors: errors('listener'),
+        },
+        {
+            // a quoted option
+            code: component(`
+                mounted() { window.addEventListener('blur', this.a, { 'capture': true }) }
                 beforeDestroy() { window.removeEventListener('blur', this.a) }
             `),
             errors: errors('listener'),

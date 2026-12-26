@@ -1,4 +1,4 @@
-import { decoratorNames } from './utils.mjs'
+import { decoratorNames, findOption } from './utils.mjs'
 
 const GLOBAL_TARGETS = ['window', 'document']
 const OBSERVERS = ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']
@@ -32,15 +32,17 @@ const storedIn = (node) => {
     return null
 }
 
-const findOption = (options, name) => options.properties.find(({ key }) => key?.name === name)?.value
-
 /** The third argument is a boolean or an object. It is null if the value is unknown, e.g. a variable. */
 const getCapture = (options) => {
     if (!options) return false
     if (options.type === 'Literal') return options.value === true
-    if (options.type === 'ObjectExpression') return findOption(options, 'capture')?.value === true
+    if (options.type !== 'ObjectExpression') return null
 
-    return null
+    const capture = findOption(options, 'capture')
+    if (capture) return getCapture(capture.value)
+
+    // `{ ...options }` can contain capture
+    return options.properties.some(({ type }) => type === 'SpreadElement') ? null : false
 }
 
 /** A listener on window or document. The event is null if it is a variable. */
@@ -59,7 +61,7 @@ const getListener = (sourceCode, { callee, arguments: [event, handler, options] 
 
 /** `{ signal }` removes the listener. The rule does not check that `abort()` is called. */
 const hasSignal = ({ arguments: [, , options] }) =>
-    options?.type === 'ObjectExpression' && options.properties.some(({ key }) => key?.name === 'signal')
+    options?.type === 'ObjectExpression' && findOption(options, 'signal') !== undefined
 
 const isSameOrUnknown = (a, b) => a === null || b === null || a === b
 

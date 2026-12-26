@@ -5,6 +5,11 @@ export const decoratorNames = (node) =>
 export const findDecorator = (node, name) =>
     (node.decorators ?? []).find(({ expression }) => (expression.callee?.name ?? expression.name) === name)
 
+/** `{ name: 1 }` and `{ 'name': 1 }` -> 'name' */
+export const optionName = ({ key, computed }) => (computed ? null : (key?.name ?? key?.value ?? null))
+
+export const findOption = (options, name) => options.properties.find((property) => optionName(property) === name)
+
 /** Messages of checkDeclaration() and checkBlankLine() */
 export const declarationMessages = {
     declaration:

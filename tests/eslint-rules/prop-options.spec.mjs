@@ -24,6 +24,7 @@ run('prop-options', {
         component(`${PROP_A}\n\n// note\n${PROP_B}`),
         // blank lines around the props
         component(`a = 1\n\n${PROP_B}\n\nc = 1`),
+        component("@Prop({ 'type': String, 'required': true }) readonly a!: string"),
         // the name can be a string or a variable
         component("@Prop({ type: String, required: true }) readonly 'a'!: string"),
         component('@Prop({ type: String, required: true }) readonly [NAME]!: string'),
