@@ -5,7 +5,8 @@ const baseURL = 'http://localhost:4173'
 export default defineConfig({
     testDir: './e2e',
     forbidOnly: !!process.env.CI,
-    use: { baseURL },
+    reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
+    use: { baseURL, trace: 'retain-on-failure' },
     projects: [
         {
             name: 'chromium',

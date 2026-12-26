@@ -56,6 +56,15 @@ jobs:
       - name: Run Playwright tests
         run: npm run test
 
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
   vitest:
     name: Vitest
     runs-on: ubuntu-latest
