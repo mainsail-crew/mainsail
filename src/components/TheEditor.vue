@@ -56,16 +56,21 @@
                     </v-btn>
                 </template>
                 <v-card-text class="pa-0 d-flex">
-                    <keep-alive v-if="show">
+                    <keep-alive v-if="show" :key="fileroot + '/' + filepath + '/' + filename">
                         <codemirror-async
                             v-if="!markdownPreview"
                             ref="editor"
                             v-model="sourcecode"
                             :name="filename"
                             :file-extension="fileExtension"
+                            :include-navigation="includeNavigation"
+                            :include-directory="filepath"
+                            :include-files="includeFiles"
+                            :read-only="navigating"
                             class="codemirror"
                             :class="{ withSidebar: existsFileStructure && fileStructureSidebar }"
-                            @ready="restorePosition"
+                            @openInclude="openInclude"
+                            @ready="editorReady"
                             @lineChange="lineChanges" />
                         <markdown-preview-async v-else :source="sourcecode" :source-url="sourceUrl" />
                     </keep-alive>
@@ -113,7 +118,7 @@
                 :title="$t('Editor.UnsavedChanges')"
                 :margin-bottom="false">
                 <template #buttons>
-                    <v-btn icon tile @click="dialogConfirmChange = false">
+                    <v-btn icon tile :disabled="navigating || loaderBool" @click="cancelConfirmation">
                         <v-icon>{{ mdiCloseThick }}</v-icon>
                     </v-btn>
                 </template>
@@ -127,20 +132,21 @@
                 </v-card-text>
                 <v-card-actions>
                     <v-spacer />
-                    <v-btn text @click="discardChanges">
+                    <v-btn text :disabled="navigating || loaderBool" @click="discardChanges">
                         {{ $t('Editor.DontSave') }}
                     </v-btn>
-                    <v-btn text color="primary" @click="save">
-                        {{ $t('Editor.SaveClose') }}
+                    <v-btn text color="primary" :disabled="navigating || loaderBool" @click="saveAndClose">
+                        {{ $t(pendingInclude ? 'Editor.SaveContinue' : 'Editor.SaveClose') }}
                     </v-btn>
-                    <template v-if="restartServiceNameExists">
-                        <v-btn text color="primary" @click="save(restartServiceName)">
+                    <template v-if="restartServiceNameExists && !pendingInclude">
+                        <v-btn text color="primary" :disabled="loaderBool" @click="save(restartServiceName)">
                             {{ $t('Editor.SaveRestart') }}
                         </v-btn>
                     </template>
                 </v-card-actions>
             </panel>
         </v-dialog>
+        <v-overlay :value="navigating" :z-index="300"><v-progress-circular indeterminate /></v-overlay>
         <devices-dialog v-model="dialogDevices" />
     </div>
 </template>
@@ -168,6 +174,17 @@ import { ConfigFileSection } from '@/store/files/types'
 import type { EditorView } from '@codemirror/view'
 import { EditorPositionMemory } from '@/plugins/codemirror/EditorPositionMemory'
 
+import axios from 'axios'
+import { resolveIncludePath } from '@/plugins/codemirror/configIncludes'
+
+interface IncludeFile {
+    path: string
+    permissions: string
+    size?: number
+}
+
+const INCLUDE_REQUEST_TIMEOUT = 30_000
+
 const editorPositions = new EditorPositionMemory()
 
 @Component({
@@ -179,6 +196,10 @@ const editorPositions = new EditorPositionMemory()
     },
 })
 export default class TheEditor extends Mixins(BaseMixin) {
+    navigating = false
+    pendingInclude: string | null = null
+    includeFiles: string[] = []
+
     dialogConfirmChange = false
     dialogDevices = false
     markdownEditing = false
@@ -186,6 +207,8 @@ export default class TheEditor extends Mixins(BaseMixin) {
     structureActive: number[] = []
     structureOpen: number[] = []
     structureActiveChangedBySidebar: boolean = false
+
+    private includeFilesRequest = 0
 
     /**
      * Icons
@@ -201,6 +224,15 @@ export default class TheEditor extends Mixins(BaseMixin) {
     mdiFormatListCheckbox = mdiFormatListCheckbox
 
     @Ref() readonly editor!: Codemirror
+
+    get includeNavigation(): boolean {
+        return this.fileroot === 'config' && this.fileExtension === 'cfg'
+    }
+
+    get loaderBool(): boolean {
+        const loaders = this.$store.state.editor.loaders
+        return (loaders?.download?.isLoading ?? false) || (loaders?.upload?.isLoading ?? false)
+    }
 
     get changed() {
         return this.$store.state.editor.changed ?? false
@@ -385,11 +417,102 @@ export default class TheEditor extends Mixins(BaseMixin) {
         return this.configFileStructure.length > 0
     }
 
+    async loadIncludeFiles() {
+        const request = ++this.includeFilesRequest
+        const response = await axios.get<{ result: IncludeFile[] }>(
+            this.$store.getters['socket/getUrl'] + '/server/files/list',
+            { params: { root: 'config' }, timeout: INCLUDE_REQUEST_TIMEOUT }
+        )
+        if (request !== this.includeFilesRequest || !this.show || this.fileroot !== 'config') return null
+        const files = response.data.result.filter((file) => file.permissions.includes('r'))
+        this.includeFiles = files.map((file) => file.path)
+        return files
+    }
+
+    openInclude(include: string) {
+        if (!this.includeNavigation) return
+        const path = resolveIncludePath(this.filepath, include)
+        if (path) this.requestNavigation(path)
+    }
+
+    requestNavigation(path: string) {
+        if (this.navigating || this.loaderBool || this.dialogConfirmChange) return
+        if (path === [this.filepath, this.filename].filter(Boolean).join('/')) return
+        if (this.confirmUnsavedChanges && this.changed && this.isWriteable) {
+            this.pendingInclude = path
+            this.dialogConfirmChange = true
+            return
+        }
+        void this.navigateInclude(path)
+    }
+
+    async navigateInclude(path: string, save = false) {
+        if (this.navigating || this.loaderBool) return
+        this.navigating = true
+        try {
+            const files = await this.loadIncludeFiles()
+            if (!files) return
+            const file = files.find((file) => file.path === path)
+            if (!file) {
+                this.$toast.error(this.$t('Editor.IncludeNotFound', { path }).toString())
+                return
+            }
+            if (save) {
+                const saved = await this.$store.dispatch('editor/saveFile', {
+                    content: this.sourcecode,
+                    restartServiceName: null,
+                    timeout: INCLUDE_REQUEST_TIMEOUT,
+                })
+                if (!saved) return
+            }
+            const separator = file.path.lastIndexOf('/')
+            const opened = await this.$store.dispatch('editor/openFile', {
+                root: 'config',
+                path: file.path.slice(0, Math.max(0, separator)),
+                filename: file.path.slice(separator + 1),
+                permissions: file.permissions,
+                size: file.size,
+                timeout: INCLUDE_REQUEST_TIMEOUT,
+            })
+            if (!opened) return
+            this.cancelConfirmation()
+            this.structureActive = []
+            this.structureOpen = []
+        } catch {
+            this.$toast.error(this.$t('Editor.FailedLoad', { filename: path }).toString())
+        } finally {
+            this.navigating = false
+        }
+    }
+
+    cancelConfirmation() {
+        this.dialogConfirmChange = false
+        this.pendingInclude = null
+    }
+
+    async saveAndClose() {
+        if (this.navigating || this.loaderBool) return
+        if (this.pendingInclude) return this.navigateInclude(this.pendingInclude, true)
+
+        const saved = await this.$store.dispatch('editor/saveFile', {
+            content: this.sourcecode,
+            restartServiceName: null,
+        })
+        if (saved) {
+            this.cancelConfirmation()
+            this.$store.dispatch('editor/close')
+        }
+    }
+
     toggleFileStructure() {
         this.fileStructureSidebar = !this.fileStructureSidebar
     }
 
-    restorePosition(view: EditorView) {
+    editorReady(view: EditorView) {
+        if (this.includeNavigation && !this.navigating) {
+            void this.loadIncludeFiles().catch(() => {})
+        }
+
         if (this.fileroot !== 'config') return
 
         const key = JSON.stringify([this.$store.getters['socket/getUrl'], this.fileroot, this.filepath, this.filename])
@@ -397,15 +520,19 @@ export default class TheEditor extends Mixins(BaseMixin) {
     }
 
     escClose() {
+        if (this.dialogConfirmChange || this.navigating) return
         if (this.escToClose) this.close()
     }
 
     close() {
+        if (this.navigating) return
         if (this.confirmUnsavedChanges) this.promptUnsavedChanges()
         else this.$store.dispatch('editor/close')
     }
 
     discardChanges() {
+        if (this.navigating || this.loaderBool) return
+        if (this.pendingInclude) return this.navigateInclude(this.pendingInclude)
         this.dialogConfirmChange = false
         this.$store.dispatch('editor/close')
     }
@@ -416,7 +543,7 @@ export default class TheEditor extends Mixins(BaseMixin) {
     }
 
     save(restartServiceName: string | null = null) {
-        if (!this.isWriteable) return
+        if (!this.isWriteable || this.navigating || this.loaderBool) return
 
         this.dialogConfirmChange = false
 
@@ -471,8 +598,12 @@ export default class TheEditor extends Mixins(BaseMixin) {
     }
 
     @Watch('show')
-    showChanged() {
+    showChanged(show: boolean) {
         this.markdownEditing = false
+        if (show) return
+        this.includeFilesRequest++
+        this.cancelConfirmation()
+        this.includeFiles = []
     }
 }
 </script>
