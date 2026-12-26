@@ -41,10 +41,10 @@ const squareLogoVendors = ['3MS', 'AngryBeaver', 'EMU', 'ERCF', 'KMS']
     components: { MmuUnitFooterClimate },
 })
 export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly unitIndex!: number
-    @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit
-    @Prop({ default: true }) readonly showDetails!: boolean
-    @Prop({ default: true }) readonly showFooter!: boolean
+    @Prop({ type: Number, required: true }) readonly unitIndex!: number
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
+    @Prop({ type: Boolean, default: true }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: true }) readonly showFooter!: boolean
 
     get unitDisplayName(): string {
         const name = this.mmuMachineUnit?.name

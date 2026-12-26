@@ -101,11 +101,8 @@ export default class NotificationMenuEntry extends Mixins(BaseMixin) {
     expand = false
     showMaintenanceDetails = false
 
-    @Prop({ required: true })
-    declare readonly entry: GuiNotificationStateEntry
-
-    @Prop({ default: true })
-    declare readonly parentState: boolean
+    @Prop({ type: Object, required: true }) readonly entry!: GuiNotificationStateEntry
+    @Prop({ type: Boolean, default: true }) readonly parentState!: boolean
 
     get formatedText() {
         return this.entry.description.replace(

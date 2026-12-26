@@ -66,23 +66,23 @@ export default class NumberInput extends Mixins(BaseMixin) {
     private invalidChars: string[] = ['e', 'E', '+']
 
     // input field name and identifier
-    @Prop({ required: true }) declare readonly label: TranslateResult | string
-    @Prop({ type: String, required: true }) declare readonly param: string
+    @Prop({ type: String, required: true }) readonly label!: TranslateResult | string
+    @Prop({ type: String, required: true }) readonly param!: string
     // props defining incoming data
-    @Prop({ type: Number, required: true }) declare readonly target: number
-    @Prop({ type: Number, required: false, default: null }) declare readonly defaultValue: number
+    @Prop({ type: Number, required: true }) readonly target!: number
+    @Prop({ type: Number, default: null }) readonly defaultValue!: number | null
     // props for internal processing
-    @Prop({ type: Number, required: true }) declare readonly min: number
-    @Prop({ default: null }) declare readonly max: number | null
-    @Prop({ type: Number, required: true }) declare readonly dec: number
-    @Prop({ type: Number, required: false, default: 1 }) declare readonly step: number
-    @Prop({ type: String, required: false }) declare readonly unit: string
+    @Prop({ type: Number, required: true }) readonly min!: number
+    @Prop({ type: Number, default: null }) readonly max!: number | null
+    @Prop({ type: Number, required: true }) readonly dec!: number
+    @Prop({ type: Number, default: 1 }) readonly step!: number
+    @Prop({ type: String, default: null }) readonly unit!: string | null
     // spinner related props
-    @Prop({ type: Boolean, required: false, default: false }) declare readonly hasSpinner: boolean
-    @Prop({ type: Number, required: false, default: 1 }) declare readonly spinnerFactor: number
+    @Prop({ type: Boolean, default: false }) readonly hasSpinner!: boolean
+    @Prop({ type: Number, default: 1 }) readonly spinnerFactor!: number
     // props for general internal behaviour
-    @Prop({ type: Boolean, required: false, default: false }) declare readonly disabled: boolean
-    @Prop({ type: Boolean, required: false, default: false }) declare readonly outputErrorMsg: boolean
+    @Prop({ type: Boolean, default: false }) readonly disabled!: boolean
+    @Prop({ type: Boolean, default: false }) readonly outputErrorMsg!: boolean
 
     created(): void {
         this.value = this.target.toString()
@@ -116,7 +116,9 @@ export default class NumberInput extends Mixins(BaseMixin) {
     }
 
     resetToDefault(): void {
-        this.value = this.defaultValue?.toString()
+        if (this.defaultValue === null) return
+
+        this.value = this.defaultValue.toString()
         this.submit()
     }
 

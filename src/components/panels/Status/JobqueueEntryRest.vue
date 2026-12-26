@@ -20,7 +20,7 @@ import { mdiFileMultiple } from '@mdi/js'
 export default class StatusPanelJobqueueEntryRest extends Mixins(BaseMixin) {
     mdiFileMultiple = mdiFileMultiple
 
-    @Prop({ type: Array, required: true }) jobs!: ServerJobQueueStateJob[]
+    @Prop({ type: Array, required: true }) readonly jobs!: ServerJobQueueStateJob[]
 
     get sums() {
         const sums = {

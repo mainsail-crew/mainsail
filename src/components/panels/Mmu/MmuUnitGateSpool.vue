@@ -117,12 +117,12 @@ import { SpoolmanSpool } from '@/types/spoolman'
 export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     GATE_EMPTY = GATE_EMPTY
 
-    @Prop({ default: '#AD8762' }) readonly spoolWheelColor!: string
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ default: false }) readonly showDetails!: boolean
-    @Prop({ default: false }) readonly isSelected!: boolean
-    @Prop({ default: '' }) readonly svgClass!: string
-    @Prop({ default: false }) readonly unhighlightSpools!: boolean
+    @Prop({ type: String, default: '#AD8762' }) readonly spoolWheelColor!: string
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: false }) readonly isSelected!: boolean
+    @Prop({ type: String, default: '' }) readonly svgClass!: string
+    @Prop({ type: Boolean, default: false }) readonly unhighlightSpools!: boolean
 
     get showUnavailableSpoolColor(): boolean {
         return this.$store.state.gui.view.mmu.showUnavailableSpoolColor ?? false

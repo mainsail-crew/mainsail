@@ -19,7 +19,7 @@ import BaseMixin from '@/components/mixins/base'
 
 @Component
 export default class ConsoleTableEntry extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly event!: ServerStateEvent
+    @Prop({ type: Object, required: true }) readonly event!: ServerStateEvent
 
     get entryStyle() {
         const classes = ['ma-0', 'flex-nowrap']

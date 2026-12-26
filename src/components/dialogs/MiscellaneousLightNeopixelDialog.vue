@@ -135,10 +135,10 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
     mdiLightbulbOutline = mdiLightbulbOutline
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) type!: string
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: false }) group!: GuiMiscellaneousStateEntry
-    @Prop({ type: Number, default: 1 }) index!: number
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, default: null }) readonly group!: GuiMiscellaneousStateEntry | null
+    @Prop({ type: Number, default: 1 }) readonly index!: number
 
     get outputName() {
         return convertName(this.name)

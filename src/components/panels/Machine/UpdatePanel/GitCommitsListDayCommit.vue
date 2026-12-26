@@ -42,8 +42,8 @@ import Panel from '@/components/ui/Panel.vue'
 export default class GitCommitsListDayCommit extends Mixins(BaseMixin) {
     mdiDotsHorizontal = mdiDotsHorizontal
 
-    @Prop({ required: true }) readonly commit!: ServerUpdateManagerStateCommit
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ type: Object, required: true }) readonly commit!: ServerUpdateManagerStateCommit
+    @Prop({ type: Object, required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
 
     showDetails = false
 

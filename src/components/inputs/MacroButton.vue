@@ -141,20 +141,11 @@ export default class MacroButton extends Mixins(BaseMixin) {
     paramsDialog = false
     loading = false
 
-    @Prop({ required: true })
-    declare readonly macro: GuiMacrosStateMacrogroupMacro | PrinterStateMacro
-
-    @Prop({ default: 'primary' })
-    declare readonly color: string
-
-    @Prop({ default: null })
-    declare readonly alias: string | TranslateResult
-
-    @Prop({ default: false })
-    declare readonly disabled: boolean
-
-    @Prop({ default: null })
-    declare readonly icon: string | null
+    @Prop({ type: Object, required: true }) readonly macro!: GuiMacrosStateMacrogroupMacro | PrinterStateMacro
+    @Prop({ type: String, default: 'primary' }) readonly color!: string
+    @Prop({ type: String, default: null }) readonly alias!: string | TranslateResult | null
+    @Prop({ type: Boolean, default: false }) readonly disabled!: boolean
+    @Prop({ type: String, default: null }) readonly icon!: string | null
 
     get klipperMacro(): PrinterStateMacro | null {
         return this.$store.getters['printer/getMacro'](this.macro.name)

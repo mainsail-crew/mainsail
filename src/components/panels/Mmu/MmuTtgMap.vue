@@ -68,9 +68,9 @@ import MmuTtgMapGroup from '@/components/panels/Mmu/MmuTtgMapGroup.vue'
     components: { MmuTtgMapGroup, MmuTtgMapGate },
 })
 export default class MmuTtgMap extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ default: TOOL_GATE_UNKNOWN }) readonly selectedTool!: number
-    @Prop({ default: GATE_UNKNOWN }) readonly selectedGate!: number
-    @Prop({ default: null }) readonly filteredTtgMap!: { tool: number; gate: number }[] | null
+    @Prop({ type: Number, default: TOOL_GATE_UNKNOWN }) readonly selectedTool!: number
+    @Prop({ type: Number, default: GATE_UNKNOWN }) readonly selectedGate!: number
+    @Prop({ type: Array, default: null }) readonly filteredTtgMap!: { tool: number; gate: number }[] | null
 
     get gateX() {
         return MmuTtgMap_START_X + MmuTtgMap_LEADER + MmuTtgMap_MAP_SPACE + MmuTtgMap_LEADER + 40

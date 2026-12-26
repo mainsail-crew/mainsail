@@ -107,7 +107,7 @@ export default class StatusPanelHistoryEntry extends Mixins(BaseMixin) {
     mdiPlaylistPlus = mdiPlaylistPlus
     mdiPrinter = mdiPrinter
 
-    @Prop({ type: Object, required: true }) job!: ServerHistoryStateJobWithCount
+    @Prop({ type: Object, required: true }) readonly job!: ServerHistoryStateJobWithCount
 
     showContextMenu = false
     contextMenuX = 0

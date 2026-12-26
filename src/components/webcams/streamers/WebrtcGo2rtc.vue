@@ -62,8 +62,8 @@ export default class WebrtcGo2rtc extends Mixins(BaseMixin, WebcamMixin) {
     userMuted = false
     playbackBlocked = false
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Prop({ type: String, default: null }) readonly page!: string | null
     @Ref() readonly video!: HTMLVideoElement
 

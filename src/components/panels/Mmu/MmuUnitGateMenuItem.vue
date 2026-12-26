@@ -15,7 +15,7 @@ import MmuMixin, { MmuUnitGateContextMenuItem } from '@/components/mixins/mmu'
 @Component
 export default class MmuUnitGateMenuItem extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ type: Object, required: true }) readonly item!: MmuUnitGateContextMenuItem
-    @Prop({ required: true }) readonly gateIndex!: number
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
 
     get isDisabled(): boolean {
         if (!this.item.disabled) return false

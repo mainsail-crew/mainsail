@@ -143,7 +143,7 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
     imageHeight = 200
     resizeObserver: ResizeObserver | null = null
 
-    @Prop({ type: Object, required: true }) declare printer: FarmPrinterState
+    @Prop({ type: Object, required: true }) readonly printer!: FarmPrinterState
     @Ref() readonly imageDiv!: Vue
     @Ref() readonly panel!: Vue
 

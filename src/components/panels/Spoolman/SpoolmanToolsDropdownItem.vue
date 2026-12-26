@@ -19,7 +19,7 @@ import { SpoolmanSpool } from '@/types/spoolman'
     components: {},
 })
 export default class SpoolmanToolsDropdownItem extends Mixins(BaseMixin) {
-    @Prop({ required: false, default: false }) readonly objectName!: string
+    @Prop({ type: String, required: true }) readonly objectName!: string
 
     showChangeSpoolDialog = false
 

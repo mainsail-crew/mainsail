@@ -54,9 +54,9 @@ export default class StatusPanelExcludeObjectDialog extends Mixins(BaseMixin) {
     mdiSelectionRemove = mdiSelectionRemove
     mdiCloseThick = mdiCloseThick
 
-    @Prop({ required: true }) declare readonly showDialog: boolean
-    @Prop({ required: true }) declare readonly excludeObjectDialogBool: boolean
-    @Prop({ required: true }) declare readonly excludeObjectDialogName: string
+    @Prop({ type: Boolean, required: true }) readonly showDialog!: boolean
+    @Prop({ type: Boolean, required: true }) readonly excludeObjectDialogBool!: boolean
+    @Prop({ type: String, required: true }) readonly excludeObjectDialogName!: string
 
     hideDialog() {
         this.$emit('update:showDialog', false)

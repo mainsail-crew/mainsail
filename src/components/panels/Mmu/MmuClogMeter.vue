@@ -90,7 +90,7 @@ import MmuMixin, { ENCODER_DETECTION_AUTO, ENCODER_DETECTION_OFF } from '@/compo
 
 @Component
 export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
-    @Ref('dialCircle') dialCircle!: SVGCircleElement
+    @Ref() readonly dialCircle!: SVGCircleElement
 
     ENCODER_DETECTION_AUTO = ENCODER_DETECTION_AUTO
 

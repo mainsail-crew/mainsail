@@ -32,7 +32,7 @@ interface TempChartTooltipPosition {
 
 @Component
 export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
-    @Ref('tempchart') readonly tempchart!: EChartRef | undefined
+    @Ref() readonly tempchart!: EChartRef | undefined
 
     hoverChart = false
     isVisible = true

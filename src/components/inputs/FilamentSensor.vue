@@ -34,11 +34,11 @@ export default class FilamentSensor extends Mixins(BaseMixin) {
 
     convertName = convertName
 
-    @Prop({ type: String, required: true }) declare readonly type: string
-    @Prop({ type: String, required: true }) declare readonly name: string
-    @Prop({ type: Boolean, required: true }) declare readonly enabled: boolean
-    @Prop({ type: Boolean, required: true }) declare readonly filament_detected: boolean
-    @Prop({ type: Number }) declare readonly filament_diameter: number
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Boolean, required: true }) readonly enabled!: boolean
+    @Prop({ type: Boolean, required: true }) readonly filament_detected!: boolean
+    @Prop({ type: Number, default: null }) readonly filament_diameter!: number | null
 
     get statusColor() {
         if (!this.enabled) return 'gray'
@@ -48,7 +48,7 @@ export default class FilamentSensor extends Mixins(BaseMixin) {
     }
 
     get statusText() {
-        if (this.filament_diameter !== undefined && this.filament_detected) {
+        if (this.filament_diameter !== null && this.filament_detected) {
             return this.filament_diameter.toPrecision(3) + 'mm'
         }
         if (this.filament_detected) return this.$t('Panels.MiscellaneousPanel.RunoutSensor.Detected')

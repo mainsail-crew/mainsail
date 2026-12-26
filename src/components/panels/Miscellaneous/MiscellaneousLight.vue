@@ -22,8 +22,8 @@ import type { LedSettings } from '@/types/klipper/settings'
     components: { MiscellaneousLightNeopixel },
 })
 export default class MiscellaneousLight extends Mixins(BaseMixin) {
-    @Prop({ type: String, required: true }) declare readonly type: string
-    @Prop({ type: String, required: true }) declare readonly name: string
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get config(): Partial<LedSettings> {
         const configname = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`

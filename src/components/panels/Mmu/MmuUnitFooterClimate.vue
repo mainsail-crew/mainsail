@@ -44,7 +44,7 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
     mdiWater = mdiWater
     mdiThermometer = mdiThermometer
 
-    @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
 
     get numGates() {
         return this.mmuMachineUnit?.num_gates ?? 0

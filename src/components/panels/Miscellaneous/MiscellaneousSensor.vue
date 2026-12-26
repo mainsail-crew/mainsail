@@ -23,9 +23,9 @@ export default class MiscellaneousSensor extends Mixins(BaseMixin) {
     convertName = convertName
     unitToSymbol = unitToSymbol
 
-    @Prop({ type: String, required: true }) declare readonly name: string
-    @Prop({ type: Number, required: true }) declare readonly value: number
-    @Prop({ type: String, required: false }) declare readonly unit: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Number, required: true }) readonly value!: number
+    @Prop({ type: String, required: true }) readonly unit!: string
 
     get output() {
         const value = isNaN(this.value) ? '--' : this.value

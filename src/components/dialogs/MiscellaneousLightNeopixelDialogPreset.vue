@@ -13,7 +13,7 @@ import { GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/type
 
 @Component
 export default class MiscellaneousLightNeopixelDialogPreset extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) preset!: GuiMiscellaneousStateEntryPreset
+    @Prop({ type: Object, required: true }) readonly preset!: GuiMiscellaneousStateEntryPreset
 
     get name() {
         return this.preset.name

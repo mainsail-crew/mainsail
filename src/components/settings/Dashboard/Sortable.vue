@@ -53,8 +53,8 @@ export default class SettingsDashboardSortable extends Mixins(DashboardMixin) {
     mdiInformation = mdiInformation
     mdiLock = mdiLock
 
-    @Prop({ type: String, required: true }) declare readonly viewportName: string
-    @Prop({ type: Number, required: false, default: 1 }) declare readonly column: number
+    @Prop({ type: String, required: true }) readonly viewportName!: string
+    @Prop({ type: Number, default: 1 }) readonly column!: number
 
     get layoutname() {
         if (this.column) return `${this.viewportName}Layout${this.column}`

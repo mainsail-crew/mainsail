@@ -20,7 +20,7 @@ interface LedEffectState {
 
 @Component
 export default class LedEffectButton extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     isLoading = false
 

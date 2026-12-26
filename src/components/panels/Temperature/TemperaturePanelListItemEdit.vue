@@ -50,7 +50,7 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
     @VModel({ type: Boolean }) showDialog!: boolean
     @Prop({ type: String, required: true }) readonly objectName!: string
     @Prop({ type: String, required: true }) readonly name!: string
-    @Prop({ required: true }) readonly additionalSensorName!: string | null
+    @Prop({ type: String, default: null }) readonly additionalSensorName!: string | null
     @Prop({ type: String, required: true }) readonly formatName!: string
     @Prop({ type: String, required: true }) readonly icon!: string
     @Prop({ type: String, required: true }) readonly color!: string

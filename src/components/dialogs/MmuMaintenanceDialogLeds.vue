@@ -46,7 +46,7 @@ import type { MmuLedsStatus } from '@/types/klipper/happyHare'
 
 @Component
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly unitName!: string
+    @Prop({ type: String, required: true }) readonly unitName!: string
 
     get title() {
         return `MMU Leds - ${convertName(this.unitName)}`

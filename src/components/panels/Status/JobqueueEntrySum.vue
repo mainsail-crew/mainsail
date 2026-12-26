@@ -17,7 +17,7 @@ import BaseMixin from '@/components/mixins/base'
 import { ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
 @Component
 export default class StatusPanelJobqueueEntrySum extends Mixins(BaseMixin) {
-    @Prop({ type: Array, required: true }) jobs!: ServerJobQueueStateJob[]
+    @Prop({ type: Array, required: true }) readonly jobs!: ServerJobQueueStateJob[]
 
     get sums() {
         const sums = {

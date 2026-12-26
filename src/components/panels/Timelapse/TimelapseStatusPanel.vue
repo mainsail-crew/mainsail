@@ -89,7 +89,7 @@ export default class TimelapseStatusPanel extends Mixins(BaseMixin, TimelapseMix
     isSavingFrames = false
     scale = 1
 
-    @Ref('timelapsePreview') timelapsePreview!: HTMLImageElement
+    @Ref() readonly timelapsePreview!: HTMLImageElement
 
     get frameUrl() {
         const frame = this.$store.state.server.timelapse?.lastFrame?.file ?? null

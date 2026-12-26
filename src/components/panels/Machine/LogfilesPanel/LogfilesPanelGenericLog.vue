@@ -14,7 +14,7 @@ import { mdiDownload } from '@mdi/js'
 export default class LogfilesPanel extends Mixins(BaseMixin) {
     mdiDownload = mdiDownload
 
-    @Prop({ type: String, required: true }) name!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get filename() {
         return this.name + '.log'

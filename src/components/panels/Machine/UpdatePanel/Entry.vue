@@ -163,7 +163,7 @@ export default class UpdatePanelEntry extends Mixins(BaseMixin) {
 
     toggleAnomalies = false
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateSoftware
+    @Prop({ type: Object, required: true }) readonly repo!: ServerUpdateManagerStateSoftware
 
     get name(): string {
         const description = this.repo.info_tags.find((tag) => tag.startsWith('desc='))

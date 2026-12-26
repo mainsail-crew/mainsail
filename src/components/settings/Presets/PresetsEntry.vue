@@ -25,7 +25,7 @@ export default class PresetsEntry extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiDelete = mdiDelete
 
-    @Prop({ required: true }) readonly preset!: GuiPresetsStatePreset
+    @Prop({ type: Object, required: true }) readonly preset!: GuiPresetsStatePreset
 
     get subTitle() {
         const output: string[] = []

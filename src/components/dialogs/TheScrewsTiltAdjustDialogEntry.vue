@@ -30,8 +30,8 @@ export default class TheScrewsTiltAdjustDialogEntry extends Mixins(BaseMixin, Co
     mdiRotateLeft = mdiRotateLeft
     mdiCloseThick = mdiCloseThick
     mdiRotateRight = mdiRotateRight
-    @Prop({ required: true }) declare readonly name: string
-    @Prop({ required: true }) declare readonly result: ScrewsTiltAdjustResult
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly result!: ScrewsTiltAdjustResult
     get settings(): Partial<ScrewsTiltAdjustSettings> {
         return this.$store.state.printer.configfile?.settings?.screws_tilt_adjust ?? {}
     }

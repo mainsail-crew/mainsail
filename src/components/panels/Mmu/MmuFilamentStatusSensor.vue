@@ -20,10 +20,10 @@ import type { MmuStatus } from '@/types/klipper/happyHare'
 
 @Component
 export default class MmuFilamentStatusSensor extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly sensorName!: keyof MmuStatus['sensors']
-    @Prop({ required: true }) readonly sensorText!: string
-    @Prop({ required: true }) readonly yPosition!: number
-    @Prop({ default: false }) readonly outsideZone!: boolean
+    @Prop({ type: String, required: true }) readonly sensorName!: keyof MmuStatus['sensors']
+    @Prop({ type: String, required: true }) readonly sensorText!: string
+    @Prop({ type: Number, required: true }) readonly yPosition!: number
+    @Prop({ type: Boolean, default: false }) readonly outsideZone!: boolean
 
     get hasSensor() {
         return this.hasMmuSensor(this.sensorName)

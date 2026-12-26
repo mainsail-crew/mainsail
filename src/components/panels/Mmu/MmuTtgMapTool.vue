@@ -16,8 +16,8 @@ import MmuMixin, {
 
 @Component
 export default class MmuTtgMapTool extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly tool!: number
-    @Prop({ default: TOOL_GATE_UNKNOWN }) readonly selectedTool!: number
+    @Prop({ type: Number, required: true }) readonly tool!: number
+    @Prop({ type: Number, default: TOOL_GATE_UNKNOWN }) readonly selectedTool!: number
 
     get name() {
         return `T${this.tool}`

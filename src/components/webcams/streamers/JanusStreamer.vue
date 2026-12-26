@@ -40,8 +40,8 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
     aspectRatio: null | number = null
     status: string = 'connecting'
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Ref() readonly stream!: HTMLVideoElement
 
     get url() {

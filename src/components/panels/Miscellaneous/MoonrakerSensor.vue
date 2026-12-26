@@ -30,7 +30,7 @@ import type { ServerSensor } from '@/store/server/sensor/types'
 export default class MoonrakerSensor extends Mixins(BaseMixin) {
     convertName = convertName
 
-    @Prop({ type: String, required: true }) declare readonly name: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get sensor(): ServerSensor | null {
         return this.$store.getters['server/sensor/getSensor'](this.name)

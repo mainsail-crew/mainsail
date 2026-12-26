@@ -24,8 +24,8 @@ export default class MoonrakerSensorValue extends Mixins(BaseMixin) {
     convertName = convertName
     unitToSymbol = unitToSymbol
 
-    @Prop({ type: String, required: true }) declare readonly sensor: string
-    @Prop({ type: String, required: true }) declare readonly valueName: string
+    @Prop({ type: String, required: true }) readonly sensor!: string
+    @Prop({ type: String, required: true }) readonly valueName!: string
 
     get sensorData(): SensorValues {
         const sensor: ServerSensor | null = this.$store.getters['server/sensor/getSensor'](this.sensor)

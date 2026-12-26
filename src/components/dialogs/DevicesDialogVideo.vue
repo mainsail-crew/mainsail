@@ -43,7 +43,7 @@ export default class DevicesDialogVideo extends Mixins(BaseMixin) {
     loading = false
     loaded = false
 
-    @Prop({ type: Boolean, default: false }) hideSystemEntries!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hideSystemEntries!: boolean
 
     get filteredLibcameraDevices() {
         if (this.hideSystemEntries) {

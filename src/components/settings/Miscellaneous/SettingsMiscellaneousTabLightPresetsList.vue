@@ -33,8 +33,8 @@ import { GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/type
     components: { SettingsRow },
 })
 export default class SettingsMiscellaneousTabLightPresetsList extends Mixins(BaseMixin) {
-    @Prop({ type: String, required: true }) declare type: string
-    @Prop({ type: String, required: true }) declare name: string
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get entry() {
         const entries = this.$store.state.gui.miscellaneous.entries ?? {}

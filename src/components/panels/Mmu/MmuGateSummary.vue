@@ -23,8 +23,8 @@ import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component({})
 export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ default: false }) readonly compact!: boolean
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly compact!: boolean
 
     get gateStatus() {
         return this.getMmuGateStatus(this.gateIndex)

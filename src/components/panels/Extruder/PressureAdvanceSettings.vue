@@ -52,8 +52,8 @@ const DEFAULT_SMOOTH_TIME = 0.04
     components: { NumberInput, Responsive },
 })
 export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
-    @Prop({ default: false }) readonly isSmall!: boolean
-    @Prop({ required: true }) readonly extruder!: string
+    @Prop({ type: Boolean, default: false }) readonly isSmall!: boolean
+    @Prop({ type: String, required: true }) readonly extruder!: string
 
     /** An extruder or extruder_stepper object */
     get extruderObject(): Partial<ExtruderStepperStatus> | undefined {

@@ -47,6 +47,7 @@ import TheScrewsTiltAdjustDialog from '@/components/dialogs/TheScrewsTiltAdjustD
 import { setAndLoadLocale } from './plugins/i18n'
 import TheMacroPrompt from '@/components/dialogs/TheMacroPrompt.vue'
 import { AppRoute } from '@/routes'
+import { windowBeforeUnloadFunction } from '@/plugins/helpers'
 
 @Component({
     components: {
@@ -395,6 +396,22 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         if (oldVal) this.refreshSpoolman()
     }
 
+    get editorChanged(): boolean {
+        return this.$store.state.editor.changed ?? false
+    }
+
+    // TheEditor is destroyed when the connection is lost, but its unsaved changes stay in the store
+    @Watch('editorChanged')
+    editorChangedChanged(newVal: boolean): void {
+        if (!newVal) {
+            window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
+            return
+        }
+
+        if (this.$store.state.gui.editor.confirmUnsavedChanges)
+            window.addEventListener('beforeunload', windowBeforeUnloadFunction)
+    }
+
     stopSpoolmanRefresh(): void {
         if (this.spoolmanRefreshTimer === null) return
 
@@ -429,6 +446,9 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     beforeDestroy(): void {
+        window.removeEventListener('resize', this.appHeight)
+        window.removeEventListener('orientationchange', this.appHeight)
+        window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
         this.stopSpoolmanRefresh()
     }
 }

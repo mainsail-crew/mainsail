@@ -31,8 +31,7 @@ import { defaultLogoColor } from '@/store/variables'
 export default class MainsailLogo extends Mixins(BaseMixin) {
     private internalColor = defaultLogoColor
 
-    @Prop({ required: false, default: '' })
-    declare readonly color: string
+    @Prop({ type: String, default: '' }) readonly color!: string
 
     @Watch('color')
     colorChanged(newVal: string) {

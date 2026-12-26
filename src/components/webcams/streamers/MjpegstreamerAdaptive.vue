@@ -49,11 +49,11 @@ export default class MjpegstreamerAdaptive extends Mixins(BaseMixin, WebcamMixin
 
     aspectRatio: null | number = null
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
-    @Prop({ default: true }) readonly showFps!: boolean
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Boolean, default: true }) readonly showFps!: boolean
 
-    @Ref('image') readonly image!: HTMLImageElement
+    @Ref() readonly image!: HTMLImageElement
 
     get wrapperStyle() {
         return this.getWrapperStyle(this.aspectRatio, this.camSettings.rotation)

@@ -234,7 +234,7 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
     mdiDelete = mdiDelete
     mdiMenuDown = mdiMenuDown
 
-    @Prop({ type: Object, required: true }) private webcam!: GuiWebcamStateWebcam
+    @Prop({ type: Object, required: true }) readonly webcam!: GuiWebcamStateWebcam
     @Prop({ type: String, default: 'create' }) readonly type!: 'create' | 'edit'
 
     selectIcon = false

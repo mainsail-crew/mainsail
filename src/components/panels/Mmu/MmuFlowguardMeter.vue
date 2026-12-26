@@ -130,7 +130,7 @@ import MmuMixin from '@/components/mixins/mmu'
 
 @Component
 export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
-    @Ref('dialCircle') dialCircle!: SVGCircleElement
+    @Ref() readonly dialCircle!: SVGCircleElement
 
     ROTATION_TIME = 1
     CIRCUMFERENCE = 2 * Math.PI * 50

@@ -15,14 +15,10 @@ import { ColorPickerProps, IroColorPicker as IroCP } from '@jaames/iro/dist/Colo
 export default class ColorPicker extends Mixins(BaseMixin) {
     colorPicker: IroCP | null = null
 
-    @Ref('picker')
-    readonly picker!: HTMLElement
+    @Ref() readonly picker!: HTMLElement
 
-    @Prop({ type: [Object, String], default: '#ffffff' })
-    readonly color!: IroColor
-
-    @Prop({ type: Object, default: () => ({}) })
-    readonly options!: ColorPickerProps
+    @Prop({ type: [Object, String], default: '#ffffff' }) readonly color!: IroColor
+    @Prop({ type: Object, default: () => ({}) }) readonly options!: ColorPickerProps
 
     @Watch('color', { deep: true })
     colorChanged(value: string) {

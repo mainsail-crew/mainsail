@@ -33,8 +33,8 @@ import GitCommitsListDayCommit from '@/components/panels/Machine/UpdatePanel/Git
     components: { Panel, GitCommitsListDayCommit },
 })
 export default class GitCommitsListDay extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly groupedCommits!: ServerUpdateManagerStateGroupedCommits
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
+    @Prop({ type: Object, required: true }) readonly groupedCommits!: ServerUpdateManagerStateGroupedCommits
+    @Prop({ type: Object, required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
 
     get groupedCommitsDate() {
         return new Date(this.groupedCommits.date).toLocaleDateString(this.browserLocale, {

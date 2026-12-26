@@ -25,8 +25,8 @@ import { v4 as uuidv4 } from 'uuid'
 export default class TextfieldWithCopy extends Mixins(BaseMixin) {
     mdiContentCopy = mdiContentCopy
 
-    @Prop({ type: String, required: true }) label!: string
-    @Prop({ type: String, required: true }) value!: string
+    @Prop({ type: String, required: true }) readonly label!: string
+    @Prop({ type: String, required: true }) readonly value!: string
 
     isShowTooltip = false
     cssClassName = ''

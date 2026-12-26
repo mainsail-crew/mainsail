@@ -9,9 +9,9 @@ import type { LedStatus } from '@/types/klipper/status'
 
 @Component
 export default class MiscellaneousLightNeopixelState extends Mixins(BaseMixin) {
-    @Prop({ type: String, required: true }) declare readonly type: string
-    @Prop({ type: String, required: true }) declare readonly name: string
-    @Prop({ type: Number, required: true }) declare readonly index: number
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Number, required: true }) readonly index!: number
 
     get printerObject(): Partial<LedStatus> {
         return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}

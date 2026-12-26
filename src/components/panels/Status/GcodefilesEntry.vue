@@ -118,8 +118,8 @@ export default class StatusPanelGcodefilesEntry extends Mixins(BaseMixin, Contro
     mdiRenameBox = mdiRenameBox
     mdiDelete = mdiDelete
 
-    @Prop({ type: Object, required: true }) item!: FileStateGcodefile
-    @Prop({ type: Number, required: true }) contentTdWidth!: number
+    @Prop({ type: Object, required: true }) readonly item!: FileStateGcodefile
+    @Prop({ type: Number, required: true }) readonly contentTdWidth!: number
 
     contextMenuShow = false
     contextMenuX = 0

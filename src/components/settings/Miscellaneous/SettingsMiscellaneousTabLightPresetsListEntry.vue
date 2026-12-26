@@ -25,9 +25,9 @@ export default class SettingsMiscellaneousTabLightPresetsListEntry extends Mixin
     mdiDelete = mdiDelete
     mdiPencil = mdiPencil
 
-    @Prop({ type: String, required: true }) declare type: string
-    @Prop({ type: String, required: true }) declare name: string
-    @Prop({ type: Object, required: true }) declare preset: GuiMiscellaneousStateEntryPreset
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly preset!: GuiMiscellaneousStateEntryPreset
 
     get settings(): Partial<LedSettings> {
         if (!this.type || !this.name) return {}
