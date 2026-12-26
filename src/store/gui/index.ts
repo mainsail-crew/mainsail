@@ -156,9 +156,6 @@ export const getDefaultState = (): GuiState => {
             showGCode: false,
             cncMode: false,
         },
-        navigation: {
-            entries: [],
-        },
         uiSettings: {
             mode: defaultMode,
             theme: defaultTheme,
