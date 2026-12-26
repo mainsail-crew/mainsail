@@ -128,23 +128,22 @@ const applyCarriageReturns = (message: string): string =>
 /**
  * Appends a message to the update log. Like in a terminal, a progress message replaces the previous one of the
  * same progress, even if there are other messages in between. Package messages are added above a running progress,
- * so it stays in the last line. Messages of other applications are never replaced or moved, because the log can contain
- * more than one update.
+ * so it stays in the last line. Messages of other updates are never replaced or moved.
  */
 export const appendMessage = (
     messages: ServerUpdateManagerStateMessage[],
-    { application, date, message }: ServerUpdateManagerStateMessage
+    { run, date, message }: ServerUpdateManagerStateMessage
 ): ServerUpdateManagerStateMessage[] => {
-    const entry = { application, date, message: applyCarriageReturns(message) }
+    const entry = { run, date, message: applyCarriageReturns(message) }
     const last = messages[messages.length - 1]
-    if (last?.application === application && isRunningProgress(last.message) && PACKAGE_REGEX.test(entry.message))
+    if (last?.run === run && isRunningProgress(last.message) && PACKAGE_REGEX.test(entry.message))
         return [...messages.slice(0, -1), entry, last]
 
     const name = getProgressName(entry.message)
     if (name === null) return [...messages, entry]
 
     const previous = messages
-        .filter((message) => message.application === application && getProgressName(message.message) === name)
+        .filter((message) => message.run === run && getProgressName(message.message) === name)
         .pop()
     if (!previous) return [...messages, entry]
 

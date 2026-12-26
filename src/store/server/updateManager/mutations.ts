@@ -15,14 +15,16 @@ export const mutations: MutationTree<ServerUpdateManagerState> = {
     },
 
     addUpdateResponse(state, payload: UpdateManagerResponseNotification): void {
+        const { complete, messages } = state.updateResponse
+        const lastRun = messages[messages.length - 1]?.run ?? 0
+        // Moonraker only runs one update at a time, so the next message after a completed update starts a new run.
+        // The proc_id is not used, because it is a memory address and can be the same for two updates.
+        const run = complete ? lastRun + 1 : lastRun
+
         Vue.set(state, 'updateResponse', {
             application: payload.application,
             complete: payload.complete,
-            messages: appendMessage(state.updateResponse.messages, {
-                application: payload.application,
-                date: new Date(),
-                message: payload.message,
-            }),
+            messages: appendMessage(messages, { run, date: new Date(), message: payload.message }),
         })
     },
 

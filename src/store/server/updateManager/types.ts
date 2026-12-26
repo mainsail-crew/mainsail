@@ -39,7 +39,8 @@ export interface ServerUpdateManagerStateUpdateResponse extends Pick<
 }
 
 export interface ServerUpdateManagerStateMessage {
-    application: string
+    /** Number of the update that sent the message, because the log can contain more than one update */
+    run: number
     date: Date
     message: string
 }
