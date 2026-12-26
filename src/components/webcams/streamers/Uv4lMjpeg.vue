@@ -27,7 +27,7 @@ export default class Uv4lMjpeg extends Mixins(BaseMixin, WebcamMixin) {
     @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ type: String, default: null }) readonly printerUrl!: string | null
 
-    @Ref('image') readonly image!: HTMLImageElement
+    @Ref() readonly image!: HTMLImageElement
 
     get url() {
         return this.convertUrl(this.camSettings?.stream_url, this.printerUrl)

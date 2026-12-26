@@ -24,7 +24,7 @@ export default class HtmlVideo extends Mixins(BaseMixin, WebcamMixin) {
     @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
     @Prop({ type: String, default: null }) readonly printerUrl!: string | null
 
-    @Ref('video') readonly video!: HTMLVideoElement
+    @Ref() readonly video!: HTMLVideoElement
     get url() {
         return this.convertUrl(this.camSettings?.stream_url, this.printerUrl)
     }

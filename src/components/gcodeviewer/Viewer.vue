@@ -359,8 +359,8 @@ export default class Viewer extends Mixins(BaseMixin) {
     resizeObserver: ResizeObserver | null = null
 
     @Prop({ type: String, default: '' }) readonly filename!: string
-    @Ref('fileInput') declare fileInput: HTMLInputElement
-    @Ref('viewerCanvasContainer') declare viewerCanvasContainer: HTMLElement
+    @Ref() readonly fileInput!: HTMLInputElement
+    @Ref() readonly viewerCanvasContainer!: HTMLElement
 
     get renderQualities() {
         return [

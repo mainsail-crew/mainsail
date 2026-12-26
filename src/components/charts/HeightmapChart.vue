@@ -55,7 +55,7 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin, Them
     @Prop({ type: Boolean, default: false }) readonly scaleGradient!: boolean
     @Prop({ type: Number, default: 1 }) readonly scaleZMax!: number
 
-    @Ref('heightmap') readonly heightmap!: EChartRef | undefined
+    @Ref() readonly heightmap!: EChartRef | undefined
 
     declare private appliedScaleZMax: number
 

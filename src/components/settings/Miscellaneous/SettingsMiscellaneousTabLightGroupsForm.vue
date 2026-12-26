@@ -80,7 +80,7 @@ export default class SettingsMiscellaneousTabLightGroupsForm extends Mixins(Base
     @Prop({ type: String, default: null }) readonly name!: string | null
     @Prop({ type: String, default: null }) readonly groupId!: string | null
 
-    @Ref('form') declare form: HTMLFormElement
+    @Ref() readonly form!: HTMLFormElement
 
     get rules() {
         return {

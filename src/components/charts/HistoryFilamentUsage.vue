@@ -21,7 +21,7 @@ import { ServerHistoryStateJob } from '@/store/server/history/types'
 
 @Component
 export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin, ThemeMixin) {
-    @Ref('historyFilamentUsage') readonly historyFilamentUsage!: EChartRef | undefined
+    @Ref() readonly historyFilamentUsage!: EChartRef | undefined
 
     formatTooltip(params: TopLevelFormatterParams): string {
         const entry = Array.isArray(params) ? params[0] : params

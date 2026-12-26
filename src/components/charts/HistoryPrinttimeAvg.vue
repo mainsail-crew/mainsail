@@ -20,7 +20,7 @@ import HistoryMixin from '@/components/mixins/history'
 
 @Component
 export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin, ThemeMixin) {
-    @Ref('historyPrinttimeAvg') readonly historyPrinttimeAvg!: EChartRef | undefined
+    @Ref() readonly historyPrinttimeAvg!: EChartRef | undefined
 
     get chartOptions(): ECBasicOption {
         return {

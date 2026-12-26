@@ -36,7 +36,7 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
     private codemirror: null | EditorView = null
     private cminstance: null | EditorView = null
 
-    @Ref('editor') editor!: HTMLElement
+    @Ref() readonly editor!: HTMLElement
 
     @Prop({ type: String, default: '' }) readonly code!: string
     @Prop({ type: String, default: '' }) readonly value!: string

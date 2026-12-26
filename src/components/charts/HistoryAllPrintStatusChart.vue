@@ -24,7 +24,7 @@ import { HistoryStatsValueNames, ServerHistoryStateAllPrintStatusEntry } from '@
 @Component
 export default class HistoryAllPrintStatusChart extends Mixins(BaseMixin, ThemeMixin, HistoryStatsMixin) {
     @Prop({ type: String, default: 'jobs' }) readonly valueName!: HistoryStatsValueNames
-    @Ref('historyAllPrintStatus') readonly historyAllPrintStatus!: EChartRef | undefined
+    @Ref() readonly historyAllPrintStatus!: EChartRef | undefined
 
     getNumericTooltipValue(value: unknown): number {
         const rawValue = Array.isArray(value) ? value[0] : value
