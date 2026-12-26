@@ -50,8 +50,8 @@ jobs:
       - name: Build the application
         run: npm run build
 
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps --only-shell chromium
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps --only-shell chromium webkit
 
       - name: Run Playwright tests
         run: npm run test

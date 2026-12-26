@@ -13,6 +13,10 @@ export default defineConfig({
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
         },
+        {
+            name: 'webkit',
+            use: { ...devices['Desktop Safari'] },
+        },
     ],
     // serves the existing build in dist/, so run `npm run build` first
     webServer: {
