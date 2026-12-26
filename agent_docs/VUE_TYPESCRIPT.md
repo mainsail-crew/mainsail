@@ -25,8 +25,6 @@ See canonical example: [examples/VueComponentExample.vue](examples/VueComponentE
 
 Use explicit types for props, return values, and complex objects.
 
-Define `type`, `required`, and `default` for all props.
-
 ## Template Best Practices
 
 Extract complex logic into computed properties.
