@@ -61,6 +61,14 @@ run('prop-options', {
         // the value of a variable is unknown, so there is no fix
         invalid("@Prop({ type: String, required: REQUIRED, default: '' }) readonly a!: string", ['requiredLiteral']),
         invalid('@Prop({ type: Boolean, required: REQUIRED }) readonly a!: boolean', ['requiredLiteral']),
+        // a spread or computed name can contain required or default, so there is no fix
+        invalid("@Prop({ ...BASE, type: String, required: false, default: '' }) readonly a!: string", [
+            'requiredFalse',
+        ]),
+        invalid("@Prop({ [NAME]: true, type: String, 'required': false, default: '' }) readonly a!: string", [
+            'requiredFalse',
+        ]),
+        invalid('@Prop({ ...BASE, type: Boolean }) readonly a!: boolean', ['missingDefault']),
 
         // declaration
         ...[
@@ -72,6 +80,9 @@ run('prop-options', {
             '@Prop({ type: String, required: true })\nreadonly a!: string',
         ].map((code) => invalid(code, ['declaration'], '@Prop({ type: String, required: true }) readonly a!: string')),
         invalid('@Prop({ type: String, required: true }) readonly a', ['declaration']),
+        // a fix would combine `!` with an initial value, which is invalid TypeScript
+        invalid("@Prop({ type: String, required: true }) a: string = 'x'", ['declaration']),
+        invalid("@Prop({ type: String, required: true }) readonly a!: string = 'x'", ['declaration']),
         // a fix keeps the name as it is written
         invalid(
             "@Prop({ type: String, required: true }) 'a': string",

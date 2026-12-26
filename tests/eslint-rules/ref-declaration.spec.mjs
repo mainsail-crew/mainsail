@@ -40,6 +40,9 @@ run('ref-declaration', {
             '@Ref() private readonly a!: HTMLElement',
             '@Ref()\nreadonly a!: HTMLElement',
         ].map((code) => invalid(code, ['declaration'], REF_A)),
+        // a fix would combine `!` with an initial value, which is invalid TypeScript
+        invalid('@Ref() a: HTMLElement | null = null', ['declaration']),
+        invalid('@Ref() readonly a!: HTMLElement | null = null', ['declaration']),
         // a fix would remove undefined from the type
         invalid('@Ref() readonly a?: HTMLElement', ['optional']),
 

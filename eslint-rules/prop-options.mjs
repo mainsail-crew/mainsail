@@ -36,7 +36,9 @@ export default {
 
         /** Writes the options without `required`. */
         const replaceRequired = (options, addition) => (fixer) => {
-            if (hasComments(sourceCode, options.range)) return null
+            // `...options` or `[name]` can contain `required` or `default`, so a fix could change the behavior
+            const hasUnknownName = options.properties.some((property) => optionName(property) === null)
+            if (hasUnknownName || hasComments(sourceCode, options.range)) return null
 
             const kept = options.properties
                 .filter((property) => optionName(property) !== 'required')

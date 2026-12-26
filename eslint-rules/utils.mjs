@@ -5,7 +5,7 @@ export const decoratorNames = (node) =>
 export const findDecorator = (node, name) =>
     (node.decorators ?? []).find(({ expression }) => (expression.callee?.name ?? expression.name) === name)
 
-/** `{ name: 1 }` and `{ 'name': 1 }` -> 'name' */
+/** `{ name: 1 }` and `{ 'name': 1 }` -> 'name'. It is null for `{ [name]: 1 }` and `{ ...name }`. */
 export const optionName = ({ key, computed }) => (computed ? null : (key?.name ?? key?.value ?? null))
 
 export const findOption = (options, name) => options.properties.find((property) => optionName(property) === name)
@@ -13,7 +13,7 @@ export const findOption = (options, name) => options.properties.find((property) 
 /** Messages of checkDeclaration() and checkBlankLine() */
 export const declarationMessages = {
     declaration:
-        'Write `readonly {{name}}!: Type` on the line where `@{{decorator}}()` ends, without `declare`, `?`, `public`, `protected` or `private`.',
+        'Write `readonly {{name}}!: Type` on the line where `@{{decorator}}()` ends, without `declare`, `?`, `public`, `protected`, `private` or an initial value.',
     blankLine: 'Remove the blank line between the `@{{decorator}}()` declarations.',
 }
 
@@ -25,16 +25,17 @@ export const keyText = (sourceCode, { key, computed }) =>
     computed ? `[${sourceCode.getText(key)}]` : sourceCode.getText(key)
 
 /** Checks for `@Decorator() readonly name!: Type`. */
-export const checkDeclaration = (context, node, decorator, { fixable = true } = {}) => {
+export const checkDeclaration = (context, node, decorator) => {
     const { sourceCode } = context
     const name = keyText(sourceCode, node)
     const end = node.typeAnnotation?.range[0]
     // everything between the decorator and the type
     const range = [node.decorators.at(-1).range[1], end ?? node.range[1]]
     const expected = ` readonly ${name}!`
-    if (end && sourceCode.text.slice(...range) === expected) return
+    if (end && !node.value && sourceCode.text.slice(...range) === expected) return
 
-    const canFix = fixable && end && !hasComments(sourceCode, range)
+    // TypeScript does not allow `!` together with an initial value, and a fix must not remove the value
+    const canFix = end && !node.value && !hasComments(sourceCode, range)
     context.report({
         node: node.key,
         messageId: 'declaration',
