@@ -179,5 +179,6 @@ export default defineConfig({
     test: {
         environment: 'node',
         include: ['tests/**/*.spec.{ts,mjs}'],
+        setupFiles: ['tests/setup.ts'],
     },
 })
