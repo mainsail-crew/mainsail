@@ -15,10 +15,14 @@ export const declarationMessages = {
 export const hasComments = (sourceCode, [start, end]) =>
     sourceCode.getAllComments().some(({ range }) => range[0] >= start && range[1] <= end)
 
+/** The name of a class member as it is written: `name`, `'name'` or `[NAME]` */
+export const keyText = (sourceCode, { key, computed }) =>
+    computed ? `[${sourceCode.getText(key)}]` : sourceCode.getText(key)
+
 /** Checks for `@Decorator() readonly name!: Type`. */
 export const checkDeclaration = (context, node, decorator, { fixable = true } = {}) => {
     const { sourceCode } = context
-    const { name } = node.key
+    const name = keyText(sourceCode, node)
     const end = node.typeAnnotation?.range[0]
     // everything between the decorator and the type
     const range = [node.decorators.at(-1).range[1], end ?? node.range[1]]

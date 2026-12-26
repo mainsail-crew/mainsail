@@ -18,6 +18,7 @@ export default {
             type: '@Prop needs an object with a runtime `type`: `@Prop({ type: String, required: true }) readonly title!: string`.',
             missingDefault:
                 'An optional prop needs a `default`. Add one, e.g. `default: null` (or `default: false` for `Boolean`), or set `required: true`.',
+            requiredLiteral: 'Write `required: true`, or remove `required` and add a `default`.',
             requiredFalse: 'Remove `required: false`. A prop with a `default` is always optional.',
             requiredWithDefault: 'Use either `required: true` or a `default`. A required prop does not need a default.',
             nullType: 'The default is `null`, so add `| null` to the type of the prop.',
@@ -48,6 +49,11 @@ export default {
             }
 
             const required = findOption(options, 'required')
+            if (required && typeof required.value.value !== 'boolean') {
+                context.report({ node: required, messageId: 'requiredLiteral' })
+                return
+            }
+
             const isRequired = required?.value.value === true
             const defaultOption = findOption(options, 'default')
 

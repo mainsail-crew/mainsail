@@ -16,6 +16,7 @@ run('ref-declaration', {
         component("@Ref('other') readonly a!: HTMLElement"),
         component(`${REF_A}\n${REF_B}`),
         component(`${REF_A}\n\n// note\n${REF_B}`),
+        component("@Ref() readonly 'a'!: HTMLElement"),
         component('a?: HTMLElement'),
         // other decorators
         component('@Prop() a?: string'),
@@ -27,6 +28,7 @@ run('ref-declaration', {
         // unknown names
         vue(component(REF_A), '<div :ref="name" />'),
         vue(component('@Ref(NAME) readonly a!: HTMLElement'), '<div />'),
+        vue(component('@Ref() readonly [NAME]!: HTMLElement'), '<div />'),
         // no template
         { filename: 'Foo.vue', code: `<script lang="ts">\n${component(REF_A)}\n</script>` },
     ],
@@ -45,11 +47,17 @@ run('ref-declaration', {
         invalid("@Ref('a') readonly a!: HTMLElement", ['redundantName'], REF_A),
         invalid("@Ref('a') a!: HTMLElement", ['redundantName', 'declaration'], REF_A),
 
+        invalid("@Ref('a',) readonly a!: HTMLElement", ['redundantName'], REF_A),
+        invalid("@Ref('a') readonly 'a'!: HTMLElement", ['redundantName'], "@Ref() readonly 'a'!: HTMLElement"),
+        // a fix must not remove comments
+        invalid("@Ref(/* note */ 'a') readonly a!: HTMLElement", ['redundantName']),
+
         // blank lines
         invalid(`${REF_A}\n\n${REF_B}`, ['blankLine'], `${REF_A}\n${REF_B}`),
 
         // the ref is not in the template
         { ...vue(component(REF_A), '<div ref="b" />'), errors: errors('missingRef') },
+        { ...vue(component("@Ref() readonly 'a'!: HTMLElement"), '<div ref="b" />'), errors: errors('missingRef') },
         { ...vue(component(REF_A), '<div class="a" />'), errors: errors('missingRef') },
         {
             ...vue(component("@Ref('other') readonly a!: HTMLElement"), '<div ref="a" />'),

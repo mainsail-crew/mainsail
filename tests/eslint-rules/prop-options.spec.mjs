@@ -24,6 +24,9 @@ run('prop-options', {
         component(`${PROP_A}\n\n// note\n${PROP_B}`),
         // blank lines around the props
         component(`a = 1\n\n${PROP_B}\n\nc = 1`),
+        // the name can be a string or a variable
+        component("@Prop({ type: String, required: true }) readonly 'a'!: string"),
+        component('@Prop({ type: String, required: true }) readonly [NAME]!: string'),
         component('a = 1'),
         // other decorators
         component('@Ref() a?: HTMLElement'),
@@ -54,6 +57,9 @@ run('prop-options', {
         ),
         invalid("@Prop({ type: String, required: true, default: '' }) readonly a!: string", ['requiredWithDefault']),
         invalid('@Prop({ type: String, default: null }) readonly a!: string', ['nullType']),
+        // the value of a variable is unknown, so there is no fix
+        invalid("@Prop({ type: String, required: REQUIRED, default: '' }) readonly a!: string", ['requiredLiteral']),
+        invalid('@Prop({ type: Boolean, required: REQUIRED }) readonly a!: boolean', ['requiredLiteral']),
 
         // declaration
         ...[
@@ -65,6 +71,17 @@ run('prop-options', {
             '@Prop({ type: String, required: true })\nreadonly a!: string',
         ].map((code) => invalid(code, ['declaration'], '@Prop({ type: String, required: true }) readonly a!: string')),
         invalid('@Prop({ type: String, required: true }) readonly a', ['declaration']),
+        // a fix keeps the name as it is written
+        invalid(
+            "@Prop({ type: String, required: true }) 'a': string",
+            ['declaration'],
+            "@Prop({ type: String, required: true }) readonly 'a'!: string"
+        ),
+        invalid(
+            '@Prop({ type: String, required: true }) [NAME]: string',
+            ['declaration'],
+            '@Prop({ type: String, required: true }) readonly [NAME]!: string'
+        ),
 
         // blank lines
         invalid(`${PROP_A}\n\n    ${PROP_B}`, ['blankLine'], `${PROP_A}\n    ${PROP_B}`),

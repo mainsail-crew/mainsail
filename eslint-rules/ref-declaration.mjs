@@ -1,4 +1,11 @@
-import { checkBlankLine, checkDeclaration, declarationMessages, findDecorator } from './utils.mjs'
+import { checkBlankLine, checkDeclaration, declarationMessages, findDecorator, hasComments, keyText } from './utils.mjs'
+
+/** The runtime name of a class member, or null for a variable: `[NAME]` */
+const propertyName = ({ key, computed }) => {
+    if (key.type === 'Literal') return String(key.value)
+
+    return computed ? null : key.name
+}
 
 /** One form for all refs: `@Ref() readonly video!: HTMLVideoElement`, with a matching `ref="video"` in the template */
 export default {
@@ -24,20 +31,27 @@ export default {
                 const decorator = findDecorator(node, 'Ref')
                 if (!decorator) return
 
-                const { name } = node.key
-                const [argument] = decorator.expression.arguments ?? []
+                const { expression } = decorator
+                const [argument] = expression.arguments ?? []
+                const name = propertyName(node)
+                const ref = argument ? argument.value : name
 
                 // a name in a variable is unknown
-                if (!argument || argument.type === 'Literal') refs.push({ node, ref: argument?.value ?? name })
+                if (typeof ref === 'string') refs.push({ node, ref })
 
-                if (argument?.value === name) {
-                    const fix = (fixer) => fixer.remove(argument)
+                if (argument && typeof ref === 'string' && ref === name) {
+                    // without the closing bracket, so it does not touch the fix of the declaration
+                    const range = [expression.callee.range[1], expression.range[1] - 1]
+                    const fix = (fixer) =>
+                        hasComments(context.sourceCode, range) ? null : fixer.replaceTextRange(range, '(')
                     context.report({ node: argument, messageId: 'redundantName', fix })
                 }
 
                 // the type must change too, so there is no fix
-                if (node.optional) context.report({ node: node.key, messageId: 'optional', data: { name } })
-                else checkDeclaration(context, node, 'Ref')
+                if (node.optional) {
+                    const data = { name: keyText(context.sourceCode, node) }
+                    context.report({ node: node.key, messageId: 'optional', data })
+                } else checkDeclaration(context, node, 'Ref')
 
                 checkBlankLine(context, node, 'Ref')
             },
