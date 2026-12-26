@@ -148,7 +148,7 @@
 <script lang="ts">
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { escapePath, splitExtension, windowBeforeUnloadFunction } from '@/plugins/helpers'
+import { escapePath, splitExtension } from '@/plugins/helpers'
 import Panel from '@/components/ui/Panel.vue'
 import CodemirrorAsync from '@/components/inputs/CodemirrorAsync'
 import type Codemirror from '@/components/inputs/Codemirror.vue'
@@ -458,16 +458,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
                 })
             }
         })
-    }
-
-    @Watch('changed')
-    changedChanged(newVal: boolean) {
-        if (!newVal) {
-            window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
-            return
-        }
-
-        if (this.confirmUnsavedChanges) window.addEventListener('beforeunload', windowBeforeUnloadFunction)
     }
 
     @Watch('show')
