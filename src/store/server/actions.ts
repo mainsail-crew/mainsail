@@ -58,6 +58,7 @@ export const actions = {
 
         commit('reset')
         dispatch('announcements/reset')
+        dispatch('authorization/reset')
         dispatch('history/reset')
         dispatch('jobQueue/reset')
         dispatch('power/reset')

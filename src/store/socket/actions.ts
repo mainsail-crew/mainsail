@@ -140,6 +140,14 @@ export const actions = {
                 dispatch('server/sensor/notifySensorUpdate', payload.params[0], { root: true })
                 break
 
+            case 'notify_user_created':
+                dispatch('server/authorization/notifyUserCreated', undefined, { root: true })
+                break
+
+            case 'notify_user_deleted':
+                dispatch('server/authorization/notifyUserDeleted', payload.params[0], { root: true })
+                break
+
             default:
                 window.console.debug(payload)
         }

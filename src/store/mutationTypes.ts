@@ -19,6 +19,7 @@ import type { mutations as printer } from '@/store/printer/mutations'
 import type { mutations as printerTempHistory } from '@/store/printer/tempHistory/mutations'
 import type { mutations as server } from '@/store/server/mutations'
 import type { mutations as serverAnnouncements } from '@/store/server/announcements/mutations'
+import type { mutations as serverAuthorization } from '@/store/server/authorization/mutations'
 import type { mutations as serverHistory } from '@/store/server/history/mutations'
 import type { mutations as serverJobQueue } from '@/store/server/jobQueue/mutations'
 import type { mutations as serverPower } from '@/store/server/power/mutations'
@@ -61,6 +62,7 @@ export type RootMutations = ModuleMutations<typeof root> &
     ModuleMutations<typeof printerTempHistory, 'printer/tempHistory/'> &
     ModuleMutations<typeof server, 'server/'> &
     ModuleMutations<typeof serverAnnouncements, 'server/announcements/'> &
+    ModuleMutations<typeof serverAuthorization, 'server/authorization/'> &
     ModuleMutations<typeof serverHistory, 'server/history/'> &
     ModuleMutations<typeof serverJobQueue, 'server/jobQueue/'> &
     ModuleMutations<typeof serverPower, 'server/power/'> &
