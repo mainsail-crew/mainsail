@@ -14,9 +14,10 @@ const EMPTY_TYPES = new Map([
     ['undefined', 'TSUndefinedKeyword'],
 ])
 
-/** `string | null` contains 'TSNullKeyword'. An alias is not resolved. */
+/** `string | null`, `any` and `unknown` contain 'TSNullKeyword'. An alias is not resolved. */
 const containsType = (type, name) =>
-    type?.type === name || (type?.type === 'TSUnionType' && type.types.some((part) => containsType(part, name)))
+    [name, 'TSAnyKeyword', 'TSUnknownKeyword'].includes(type?.type) ||
+    (type?.type === 'TSUnionType' && type.types.some((part) => containsType(part, name)))
 
 /** One form for all props: `@Prop({ type: String, default: '' }) readonly title!: string` */
 export default {

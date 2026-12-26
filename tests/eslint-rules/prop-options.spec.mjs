@@ -16,6 +16,8 @@ run('prop-options', {
         component('@Prop({ type: Boolean, default: false }) readonly a!: boolean'),
         component('@Prop({ type: String, default: null }) readonly a!: string | null'),
         component('@Prop({ type: String, default: undefined }) readonly a!: string | undefined'),
+        component('@Prop({ type: Object, default: undefined }) readonly a!: unknown'),
+        component('@Prop({ type: Object, default: null }) readonly a!: any'),
         component("@Prop({ type: Array, default() { return ['a'] } }) readonly a!: string[]"),
         // Prettier wraps the options of a long line
         component('@Prop({\n    type: String,\n    required: true,\n}) readonly a!: string'),
