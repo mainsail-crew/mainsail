@@ -213,6 +213,10 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
         return this.$store.state.gui.uiSettings.primary ?? defaultPrimaryColor
     }
 
+    beforeDestroy() {
+        window.removeEventListener('mousemove', this.moveTooltip)
+    }
+
     convertX(x: number) {
         return x
     }
