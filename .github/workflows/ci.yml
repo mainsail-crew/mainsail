@@ -32,8 +32,8 @@ jobs:
           name: mainsail-latest.zip
           path: dist/mainsail.zip
 
-  cypress:
-    name: Cypress Tests
+  playwright:
+    name: Playwright Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,10 +50,20 @@ jobs:
       - name: Build the application
         run: npm run build
 
-      - name: Cypress run
-        uses: cypress-io/github-action@v7
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Run Playwright tests
+        run: npm run test
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
-          start: npm run preview
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
 
   vitest:
     name: Vitest

@@ -26,7 +26,6 @@ export default defineConfigWithVueTs(
             'i18n-extract/',
             'components.d.ts',
             'src/types/vuex/',
-            'cypress/',
             'src/plugins/codemirror/lezer/*.parser.ts',
             'src/plugins/codemirror/lezer/*.terms.ts',
         ],

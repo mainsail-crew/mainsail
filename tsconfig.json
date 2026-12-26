@@ -4,7 +4,6 @@
         "module": "esnext",
         "strict": true,
         "jsx": "preserve",
-        "importHelpers": true,
         "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "esModuleInterop": true,
@@ -14,7 +13,7 @@
         "noEmit": true,
         "sourceMap": true,
         "skipLibCheck": true,
-        "types": ["cypress", "vite/client"],
+        "types": ["vite/client"],
         "paths": {
             "@/*": ["./src/*"],
             "typed_janus_js": ["./node_modules/typed_janus_js/dist/index.d.ts"],
@@ -23,7 +22,7 @@
             "unplugin-vue-components/resolvers": ["./node_modules/unplugin-vue-components/dist/resolvers.d.ts"]
         },
         "lib": ["esnext", "dom", "dom.iterable", "scripthost"],
-        "typeRoots": ["./node_modules/@types", "./node_modules/cypress/types", "./node_modules/vuetify/types"]
+        "typeRoots": ["./node_modules/@types", "./node_modules/vuetify/types"]
     },
     "vueCompilerOptions": {
         "target": 2.7,
@@ -35,6 +34,8 @@
     },
     "include": [
         "vite.config.ts",
+        "playwright.config.ts",
+        "e2e/**/*.ts",
         "src/types/*.d.ts",
         "components.d.ts",
         "src/main.ts",
