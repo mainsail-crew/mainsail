@@ -9,9 +9,8 @@ components.d.ts
 
 # Tests & reports
 /coverage/
-cypress/downloads/
-cypress/screenshots/
-cypress/videos/
+/playwright-report/
+/test-results/
 i18n-extract
 
 # Environment & local config
