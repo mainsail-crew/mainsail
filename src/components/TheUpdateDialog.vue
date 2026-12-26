@@ -28,7 +28,6 @@
                     <v-col class="py-6 px-0">
                         <overlay-scrollbars ref="updaterLogScroll" class="updaterLogScroll">
                             <v-data-table
-                                ref="updaterLog"
                                 :headers="headers"
                                 :items="messages"
                                 item-key="date"
@@ -81,7 +80,6 @@ import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
 @Component
 export default class TheUpdateDialog extends Mixins(BaseMixin) {
     @Ref() readonly updaterLogScroll!: OverlayScrollbarsComponent
-    @Ref() readonly updaterLog!: HTMLDivElement
 
     mdiUpdate = mdiUpdate
 
