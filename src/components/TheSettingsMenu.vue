@@ -81,9 +81,11 @@ import SettingsGCodeViewerTab from '@/components/settings/SettingsGCodeViewerTab
 import SettingsEditorTab from '@/components/settings/SettingsEditorTab.vue'
 import SettingsTimelapseTab from '@/components/settings/SettingsTimelapseTab.vue'
 import SettingsNavigationTab from '@/components/settings/SettingsNavigationTab.vue'
+import SettingsUsersTab from '@/components/settings/SettingsUsersTab.vue'
 
 import Panel from '@/components/ui/Panel.vue'
 import {
+    mdiAccountMultiple,
     mdiCloseThick,
     mdiCodeTags,
     mdiCog,
@@ -124,6 +126,7 @@ import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
         SettingsMiscellaneousTab,
         SettingsNavigationTab,
         SettingsHeightmapTab,
+        SettingsUsersTab,
     },
 })
 export default class TheSettingsMenu extends Mixins(BaseMixin) {
@@ -214,6 +217,14 @@ export default class TheSettingsMenu extends Mixins(BaseMixin) {
                 icon: mdiTimelapse,
                 name: 'timelapse',
                 title: this.$t('Settings.TimelapseTab.Timelapse'),
+            })
+        }
+
+        if (this.moonrakerComponents.includes('authorization')) {
+            tabs.push({
+                icon: mdiAccountMultiple,
+                name: 'users',
+                title: this.$t('Settings.UsersTab.Users'),
             })
         }
 

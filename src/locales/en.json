@@ -150,6 +150,7 @@
         "Confirm": "Confirm",
         "Delete": "Delete",
         "No": "No",
+        "Remove": "Remove",
         "Save": "Save",
         "Yes": "Yes"
     },
@@ -1574,6 +1575,29 @@
             "UiSettings": "UI-Settings"
         },
         "Update": "update",
+        "UsersTab": {
+            "AddUser": "Add User",
+            "ChangePassword": "Change Password",
+            "CreatedOn": "Created on {date}",
+            "CurrentPassword": "Current password",
+            "CurrentUser": "{username} (you)",
+            "DeleteUser": "Delete User",
+            "DeleteUserQuestion": "Do you really want to delete the user \"{username}\"?",
+            "NewPassword": "New password",
+            "NoUsers": "No users available",
+            "Password": "Password",
+            "PasswordEqualsUsername": "The password must differ from the username",
+            "PasswordsDoNotMatch": "The passwords do not match",
+            "PasswordTooShort": "The password needs at least {count} characters",
+            "RemoveUser": "Remove User",
+            "RemoveUserQuestion": "This only removes the copy of the user \"{username}\" from Moonraker. The LDAP user is not deleted and can log in again. Do you want to continue?",
+            "RepeatPassword": "Repeat password",
+            "RequestFailed": "The request failed. Please try again.",
+            "Required": "This field is required",
+            "Username": "Username",
+            "UsernameTooLong": "The username can have up to {count} characters",
+            "Users": "Users"
+        },
         "WebcamsTab": {
             "AddWebcam": "add webcam",
             "AspectRatio": "Aspect ratio",
