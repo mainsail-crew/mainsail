@@ -3,6 +3,7 @@ import pluginVue from 'eslint-plugin-vue'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import pluginJsonc from 'eslint-plugin-jsonc'
+import pluginPlaywright from 'eslint-plugin-playwright'
 import globals from 'globals'
 import mainsail from './eslint-rules/index.mjs'
 
@@ -111,6 +112,11 @@ export default defineConfigWithVueTs(
             'mainsail/prop-options': 'error',
             'mainsail/ref-declaration': 'error',
         },
+    },
+
+    {
+        ...pluginPlaywright.configs['flat/recommended'],
+        files: ['e2e/**/*.ts'],
     },
 
     ...pluginJsonc.configs['flat/base'],
