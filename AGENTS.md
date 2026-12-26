@@ -9,6 +9,7 @@ Mainsail is a Vue 2.7 + TypeScript web interface for Klipper 3D printer firmware
 
 - `npm run serve` - Dev server (port 8080)
 - `npm run build` - Production build
+- `npm run check` - Lint, format check, type check and unit tests (fresh checkout: run `npm run build` once first)
 - `npm run lint:fix` - Fix linting
 - `npm run format` - Format code
 - `npm run test:unit` - Unit tests (Vitest)
