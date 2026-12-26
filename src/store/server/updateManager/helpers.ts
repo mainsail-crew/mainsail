@@ -128,21 +128,24 @@ const applyCarriageReturns = (message: string): string =>
 /**
  * Appends a message to the update log. Like in a terminal, a progress message replaces the previous one of the
  * same progress, even if there are other messages in between. Package messages are added above a running progress,
- * so it stays in the last line.
+ * so it stays in the last line. Messages of other applications are never replaced or moved, because the log can contain
+ * more than one update.
  */
 export const appendMessage = (
     messages: ServerUpdateManagerStateMessage[],
-    { date, message }: ServerUpdateManagerStateMessage
+    { application, date, message }: ServerUpdateManagerStateMessage
 ): ServerUpdateManagerStateMessage[] => {
-    const entry = { date, message: applyCarriageReturns(message) }
+    const entry = { application, date, message: applyCarriageReturns(message) }
     const last = messages[messages.length - 1]
-    if (last && isRunningProgress(last.message) && PACKAGE_REGEX.test(entry.message))
+    if (last?.application === application && isRunningProgress(last.message) && PACKAGE_REGEX.test(entry.message))
         return [...messages.slice(0, -1), entry, last]
 
     const name = getProgressName(entry.message)
     if (name === null) return [...messages, entry]
 
-    const previous = messages.filter(({ message }) => getProgressName(message) === name).pop()
+    const previous = messages
+        .filter((message) => message.application === application && getProgressName(message.message) === name)
+        .pop()
     if (!previous) return [...messages, entry]
 
     // finished progress has to stay, e.g. of the previous repo in a full update, unless it is directly repeated

@@ -39,6 +39,7 @@ export interface ServerUpdateManagerStateUpdateResponse extends Pick<
 }
 
 export interface ServerUpdateManagerStateMessage {
+    application: string
     date: Date
     message: string
 }

@@ -116,7 +116,7 @@ describe('server/updateManager/helpers appendMessage', () => {
     const log = (...messages: string[]) =>
         messages
             .reduce<ServerUpdateManagerStateMessage[]>(
-                (entries, message) => appendMessage(entries, { date: new Date(), message }),
+                (entries, message) => appendMessage(entries, { application: 'full', date: new Date(), message }),
                 []
             )
             .map((entry) => entry.message)
@@ -209,6 +209,18 @@ describe('server/updateManager/helpers appendMessage', () => {
         ]
 
         expect(log(...messages)).toEqual(messages)
+    })
+
+    it('does not replace or move the progress of another application', () => {
+        const entry = (application: string, message: string) => ({ application, date: new Date(), message })
+        const running = entry('klipper', 'Install...50%')
+        const finished = entry('klipper', 'Install...100%')
+        const progress = entry('system', 'Install...100%')
+        const packageMessage = entry('system', 'Preparing: libc6 (2.41)')
+
+        expect(appendMessage([running], progress)).toEqual([running, progress])
+        expect(appendMessage([finished], progress)).toEqual([finished, progress])
+        expect(appendMessage([running], packageMessage)).toEqual([running, packageMessage])
     })
 
     it('keeps repeated messages without a progress', () => {

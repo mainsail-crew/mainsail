@@ -18,7 +18,11 @@ export const mutations: MutationTree<ServerUpdateManagerState> = {
         Vue.set(state, 'updateResponse', {
             application: payload.application,
             complete: payload.complete,
-            messages: appendMessage(state.updateResponse.messages, { date: new Date(), message: payload.message }),
+            messages: appendMessage(state.updateResponse.messages, {
+                application: payload.application,
+                date: new Date(),
+                message: payload.message,
+            }),
         })
     },
 
