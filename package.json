@@ -86,7 +86,7 @@
         "@types/jmuxer": "^2.0.3",
         "@types/lodash.kebabcase": "^4.1.6",
         "@types/lodash.throttle": "^4.1.6",
-        "@types/node": "^20.19.0",
+        "@types/node": "^24.0.0",
         "@types/overlayscrollbars": "^1.12.1",
         "@types/semver": "^7.3.8",
         "@typescript-eslint/parser": "^8.62.1",
@@ -138,7 +138,7 @@
         "last 2 edge major versions"
     ],
     "engines": {
-        "node": "^20.19.0 || >=22.12.0"
+        "node": ">=22.12.0"
     },
     "overrides": {
         "minimatch@>=9.0.0 <9.0.7": "~9.0.7",
