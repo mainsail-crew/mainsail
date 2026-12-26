@@ -1,5 +1,8 @@
 import { component, errors, run } from './helpers.mjs'
 
+const PROP_A = '@Prop({ type: String, required: true }) readonly a!: string'
+const PROP_B = '@Prop({ type: String, required: true }) readonly b!: string'
+
 const invalid = (code, messageIds, output) => ({
     code: component(code),
     errors: errors(...messageIds),
@@ -15,6 +18,12 @@ run('prop-options', {
         component("@Prop({ type: Array, default() { return ['a'] } }) readonly a!: string[]"),
         // Prettier wraps the options of a long line
         component('@Prop({\n    type: String,\n    required: true,\n}) readonly a!: string'),
+        // props are one block, a comment can start a new group
+        component(`${PROP_A}\n${PROP_B}`),
+        component(`${PROP_A}\n// note\n${PROP_B}`),
+        component(`${PROP_A}\n\n// note\n${PROP_B}`),
+        // blank lines around the props
+        component(`a = 1\n\n${PROP_B}\n\nc = 1`),
         component('a = 1'),
         // other decorators
         component('@Ref() a?: HTMLElement'),
@@ -56,6 +65,10 @@ run('prop-options', {
             '@Prop({ type: String, required: true })\nreadonly a!: string',
         ].map((code) => invalid(code, ['declaration'], '@Prop({ type: String, required: true }) readonly a!: string')),
         invalid('@Prop({ type: String, required: true }) readonly a', ['declaration']),
+
+        // blank lines
+        invalid(`${PROP_A}\n\n    ${PROP_B}`, ['blankLine'], `${PROP_A}\n    ${PROP_B}`),
+        invalid(`${PROP_A}\n\n\n${PROP_B}`, ['blankLine'], `${PROP_A}\n${PROP_B}`),
 
         // a fix must not remove comments
         invalid('@Prop({ type: String, required: true }) /* note */ a!: string', ['declaration']),

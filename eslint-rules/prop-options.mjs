@@ -24,6 +24,7 @@ export default {
             nullType: 'The default is `null`, so add `| null` to the type of the prop.',
             declaration:
                 'Write `readonly {{name}}!: Type` on the line where `@Prop()` ends, without `declare`, `?`, `public`, `protected` or `private`.',
+            blankLine: 'Remove the blank line between the props.',
         },
     },
     create(context) {
@@ -87,6 +88,20 @@ export default {
             context.report({ node: node.key, messageId: 'declaration', data: { name }, fix })
         }
 
+        /** Props are one block. Only a comment can separate them into groups. */
+        const checkBlankLine = (node) => {
+            const members = node.parent.body
+            const previous = members[members.indexOf(node) - 1]
+            if (!previous || !findDecorator(previous, 'Prop')) return
+
+            const range = [previous.range[1], node.range[0]]
+            const gap = sourceCode.text.slice(...range)
+            if (!/^\s*\n\s*\n\s*$/.test(gap)) return
+
+            const fix = (fixer) => fixer.replaceTextRange(range, gap.slice(gap.lastIndexOf('\n')))
+            context.report({ node, messageId: 'blankLine', fix })
+        }
+
         return {
             PropertyDefinition(node) {
                 const decorator = findDecorator(node, 'Prop')
@@ -94,6 +109,7 @@ export default {
 
                 checkOptions(node, decorator)
                 checkDeclaration(node)
+                checkBlankLine(node)
             },
         }
     },
