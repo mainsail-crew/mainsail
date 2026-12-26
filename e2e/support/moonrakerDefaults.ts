@@ -1,8 +1,6 @@
 import type { RPCMethods, RPCParams, RPCResult } from '@/types/moonraker'
 import type { PrinterInfo, PrinterObjectsStatus } from '@/types/moonraker/PrinterRPC'
 import type { ServerInfo } from '@/types/moonraker/ServerRPC'
-import { NAMESPACE_NOT_FOUND } from '@/types/moonraker'
-import { MoonrakerError } from './moonrakerError'
 
 /*
  * Default data of a ready printer without a running print.
@@ -12,13 +10,6 @@ import { MoonrakerError } from './moonrakerError'
 /** A fixed result or a function, that gets the params and returns the result or throws a MoonrakerError */
 export type MockResponse<M extends RPCMethods> = RPCResult<M> | ((params: RPCParams<M>) => RPCResult<M>)
 export type MockResponses = { [M in RPCMethods]?: MockResponse<M> }
-
-/** The namespaces exist, so Mainsail doesn't handle the printer as a new installation */
-const databaseNamespaces: Record<string, unknown> = {
-    mainsail: { initVersion: '2.20.0' },
-    maintenance: {},
-    history_notes: {},
-}
 
 const temperatureHistory = {
     temperatures: [20, 20, 20],
@@ -158,21 +149,13 @@ export const defaultPrinterObjects: PrinterObjectsStatus = {
     'gcode_macro CANCEL_PRINT': {},
 }
 
-/** The printer.objects.* methods are missing here, because the mock answers them with its printer objects */
+/** The printer.objects.* and server.database.* methods are missing here, because the mock keeps their state */
 export const defaultResponses: MockResponses = {
     'server.connection.identify': { connection_id: 1 },
     'server.info': serverInfo,
     'server.config': { config: { server: { host: '0.0.0.0', port: 7125 } }, orig: {}, files: [] },
     'server.gcode_store': { gcode_store: [] },
     'server.temperature_store': { extruder: temperatureHistory, heater_bed: temperatureHistory },
-    'server.database.list': { namespaces: Object.keys(databaseNamespaces), backups: [] },
-    'server.database.get_item': ({ namespace, key }) => {
-        if (key !== undefined || !(namespace in databaseNamespaces))
-            throw new MoonrakerError(NAMESPACE_NOT_FOUND, `Namespace ${namespace} not found`)
-
-        return { namespace, key: null, value: databaseNamespaces[namespace] }
-    },
-    'server.database.post_item': (params) => params,
     'server.files.get_directory': (params) => ({
         dirs: [],
         files: [],
