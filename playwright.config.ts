@@ -17,6 +17,10 @@ export default defineConfig({
             name: 'webkit',
             use: { ...devices['Desktop Safari'] },
         },
+        {
+            name: 'firefox',
+            use: { ...devices['Desktop Firefox'] },
+        },
     ],
     // serves the existing build in dist/, so run `npm run build` first
     webServer: {
