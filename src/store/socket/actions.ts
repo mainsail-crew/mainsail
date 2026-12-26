@@ -10,6 +10,7 @@ import {
     SocketStateUpdate,
 } from '@/store/socket/types'
 import { RootState } from '@/store/types'
+import type { AccessUserNotification } from '@/types/moonraker/AccessRPC'
 import i18n from '@/plugins/i18n'
 import { convertName } from '@/plugins/helpers'
 import { isRefreshTokenRejected } from '@/plugins/httpClient'
@@ -146,6 +147,12 @@ export const actions = {
 
             case 'notify_user_deleted':
                 dispatch('server/authorization/notifyUserDeleted', payload.params[0], { root: true })
+                // Moonraker also ends the sessions of a deleted user, but sends no notify_user_logged_out
+                dispatch('notifyUserLoggedOut', payload.params[0])
+                break
+
+            case 'notify_user_logged_out':
+                dispatch('notifyUserLoggedOut', payload.params[0])
                 break
 
             default:
@@ -231,6 +238,20 @@ export const actions = {
             commit('clearAuth')
             Vue.$refreshTokenStorage.remove()
         }
+    },
+
+    /**
+     * Moonraker ends all sessions of a user at once, so a logout in one tab or device also affects all others.
+     * Reconnecting shows the login dialog, if a login is required. Unlike a page reload, it keeps unsaved changes.
+     */
+    notifyUserLoggedOut({ commit, state }, payload: AccessUserNotification): void {
+        if (state.username !== payload.username) return
+
+        commit('clearAuth')
+        // all tabs share the stored token, so it may belong to another user who logged in later
+        if (Vue.$refreshTokenStorage.get()?.username === payload.username) Vue.$refreshTokenStorage.remove()
+
+        Vue.$socket.reconnect()
     },
 
     async refreshAccessToken({ commit, state }) {

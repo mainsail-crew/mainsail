@@ -162,3 +162,71 @@ describe('socket/restoreSession', () => {
         expect(remove).not.toHaveBeenCalled()
     })
 })
+
+describe('socket/notifyUserLoggedOut', () => {
+    const originalSocket = Vue.$socket
+    const originalStorage = Vue.$refreshTokenStorage
+    const reconnect = vi.fn()
+    const remove = vi.fn()
+    let storedUsername: string
+
+    const createLoggedInStore = () => {
+        const store = createStore()
+        store.commit('socket/setAuthTokens', {
+            accessToken: 'access',
+            refreshToken: 'refresh',
+            username: 'stefan',
+            source: 'moonraker',
+        })
+
+        return store
+    }
+
+    const socketState = (store: Store<unknown>) => (store.state as { socket: SocketState }).socket
+
+    beforeEach(() => {
+        reconnect.mockReset()
+        remove.mockReset()
+        storedUsername = 'stefan'
+        Vue.$socket = { reconnect } as unknown as typeof Vue.$socket
+        Vue.$refreshTokenStorage = {
+            get: () => ({ username: storedUsername }),
+            remove,
+        } as unknown as typeof Vue.$refreshTokenStorage
+    })
+
+    afterEach(() => {
+        Vue.$socket = originalSocket
+        Vue.$refreshTokenStorage = originalStorage
+    })
+
+    it('ends the session and reconnects if the user of this client logged out', async () => {
+        const store = createLoggedInStore()
+
+        await store.dispatch('socket/notifyUserLoggedOut', { username: 'stefan' })
+
+        expect(socketState(store)).toMatchObject({ accessToken: null, refreshToken: null, username: null })
+        expect(remove).toHaveBeenCalledOnce()
+        expect(reconnect).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the session if another user logged out', async () => {
+        const store = createLoggedInStore()
+
+        await store.dispatch('socket/notifyUserLoggedOut', { username: 'anna' })
+
+        expect(socketState(store).accessToken).toBe('access')
+        expect(remove).not.toHaveBeenCalled()
+        expect(reconnect).not.toHaveBeenCalled()
+    })
+
+    it('keeps the stored token of another user', async () => {
+        storedUsername = 'anna'
+        const store = createLoggedInStore()
+
+        await store.dispatch('socket/notifyUserLoggedOut', { username: 'stefan' })
+
+        expect(remove).not.toHaveBeenCalled()
+        expect(reconnect).toHaveBeenCalledOnce()
+    })
+})
