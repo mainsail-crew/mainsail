@@ -10,6 +10,7 @@
         "allowImportingTsExtensions": true,
         "allowSyntheticDefaultImports": true,
         "experimentalDecorators": true,
+        "useDefineForClassFields": false,
         "noEmit": true,
         "sourceMap": true,
         "skipLibCheck": true,
