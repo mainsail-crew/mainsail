@@ -163,6 +163,28 @@ describe('socket/restoreSession', () => {
     })
 })
 
+describe('socket/requireLogin', () => {
+    const originalSocket = Vue.$socket
+
+    afterEach(() => {
+        Vue.$socket = originalSocket
+    })
+
+    it.each([null, 'access'])('closes the connection and shows the login dialog (access token: %s)', async (token) => {
+        const close = vi.fn()
+        Vue.$socket = { close } as unknown as typeof Vue.$socket
+        const store = createStore()
+        store.commit('socket/setAuthInfo', { loginRequired: false, trusted: true })
+        store.commit('socket/setAuthTokens', { accessToken: token, refreshToken: token })
+        expect(store.getters['socket/isLoginRequired']).toBe(false)
+
+        await store.dispatch('socket/requireLogin')
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(store.getters['socket/isLoginRequired']).toBe(true)
+    })
+})
+
 describe('socket/notifyUserLoggedOut', () => {
     const originalSocket = Vue.$socket
     const originalStorage = Vue.$refreshTokenStorage

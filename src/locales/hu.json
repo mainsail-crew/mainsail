@@ -161,7 +161,6 @@
         "Connecting": "Csatlakozás ehhez: {host}",
         "ErrorMessage": "Hibaüzenet: {message}",
         "Failed": "Kapcsolódás sikeretelen",
-        "Help": "Súgó",
         "Initializing": "Inicializálás",
         "TryAgain": "Próbáld újra"
     },

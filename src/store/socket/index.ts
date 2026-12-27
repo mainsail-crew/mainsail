@@ -20,7 +20,6 @@ export const getDefaultState = (): SocketState => {
         isConnected: false,
         isConnecting: false,
         connectingFailed: false,
-        connectionFailedMessage: null,
         loadings: [],
         initializationStep: null,
         initializationProgress: null,

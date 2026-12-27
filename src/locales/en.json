@@ -165,7 +165,6 @@
         "Connecting": "Connecting to {host}",
         "ErrorMessage": "Error message: {message}",
         "Failed": "Connection failed",
-        "Help": "Help",
         "IdentifyingClient": "Identifying client...",
         "InitComponents": {
             "Announcements": "Announcements",

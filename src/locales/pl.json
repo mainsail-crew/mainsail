@@ -161,7 +161,6 @@
         "Connecting": "Łączenie z {host}",
         "ErrorMessage": "Komunikat błędu: {message}",
         "Failed": "Połączenie nieudane",
-        "Help": "Pomoc",
         "Initializing": "Inicjowanie",
         "TryAgain": "Spróbuj ponownie"
     },

@@ -12,7 +12,6 @@ export interface SocketState {
     isConnected: boolean
     isConnecting: boolean
     connectingFailed: boolean
-    connectionFailedMessage: string | null
     loadings: string[]
     initializationStep: string | null
     initializationProgress: number | null

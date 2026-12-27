@@ -176,8 +176,14 @@ export const actions = {
         window.console.log(payload)
     },
 
-    setConnectionFailed({ commit }, payload?: string) {
-        commit('setDisconnected', payload)
+    /**
+     * Shows the login dialog, if Moonraker rejects a connection that /access/info reported as trusted.
+     * The stored refresh token is kept, because Moonraker did not reject the token itself.
+     */
+    requireLogin({ commit }): void {
+        Vue.$socket.close()
+        commit('clearAuth')
+        commit('setData', { isTrustedClient: false })
     },
 
     setInitializationStep({ commit }, payload: string | null) {

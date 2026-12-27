@@ -14,10 +14,6 @@
                     <v-divider class="mt-4 mb-5" />
                 </template>
                 <div class="text-center mt-3">
-                    <v-btn v-if="helpButtonUrl" class="text--disabled mr-3" :href="helpButtonUrl" target="_blank">
-                        <v-icon left>{{ mdiHelp }}</v-icon>
-                        {{ $t('ConnectionDialog.Help') }}
-                    </v-btn>
                     <v-btn class="primary--text" @click="reconnect">{{ $t('ConnectionDialog.TryAgain') }}</v-btn>
                 </div>
             </v-card-text>
@@ -41,7 +37,7 @@ import BaseMixin from '@/components/mixins/base'
 
 import ThemeMixin from '@/components/mixins/theme'
 import ConnectionStatus from '@/components/ui/ConnectionStatus.vue'
-import { mdiConnection, mdiHelp } from '@mdi/js'
+import { mdiConnection } from '@mdi/js'
 
 @Component({
     components: {
@@ -50,7 +46,6 @@ import { mdiConnection, mdiHelp } from '@mdi/js'
 })
 export default class TheConnectingDialog extends Mixins(BaseMixin, ThemeMixin) {
     mdiConnection = mdiConnection
-    mdiHelp = mdiHelp
 
     counter = 0
 
@@ -103,10 +98,6 @@ export default class TheConnectingDialog extends Mixins(BaseMixin, ThemeMixin) {
         return this.formatHostname
     }
 
-    get connectionFailedMessage() {
-        return this.$store.state.socket.connectionFailedMessage ?? null
-    }
-
     get errorMessageNeutral() {
         if (this.initializationError) return this.$t('ConnectionDialog.InitializationFailed')
 
@@ -117,19 +108,7 @@ export default class TheConnectingDialog extends Mixins(BaseMixin, ThemeMixin) {
         if (this.initializationError)
             return this.$t('ConnectionDialog.ErrorMessage', { message: this.initializationError })
 
-        if (this.connectionFailedMessage)
-            return this.$t('ConnectionDialog.ErrorMessage', { message: this.connectionFailedMessage })
-
         return null
-    }
-
-    get helpButtonUrl() {
-        if (!this.$store.state.socket.connectionFailedMessage && !this.initializationError) return null
-
-        const message = this.initializationError ?? this.connectionFailedMessage
-        if (!message) return null
-        const slug = encodeURIComponent(message.toLowerCase())
-        return `https://docs.mainsail.xyz/faq/mainsail_errors/connection-${slug}`
     }
 
     reconnect() {

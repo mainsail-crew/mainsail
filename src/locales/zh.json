@@ -161,7 +161,6 @@
         "Connecting": "连接{host}",
         "ErrorMessage": "错误信息：{message}",
         "Failed": "连接失败",
-        "Help": "帮助",
         "Initializing": "正在初始化",
         "TryAgain": "重试"
     },

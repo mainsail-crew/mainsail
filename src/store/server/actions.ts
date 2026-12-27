@@ -99,7 +99,7 @@ export const actions = {
     initFailed({ dispatch, rootState }, error: unknown): void {
         const message = (error instanceof Error || isJsonRpcError(error) ? error.message : '') || 'Unknown error'
         if (message === 'Unauthorized') {
-            dispatch('socket/setConnectionFailed', message, { root: true })
+            dispatch('socket/requireLogin', undefined, { root: true })
             return
         }
 

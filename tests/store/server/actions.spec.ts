@@ -26,7 +26,7 @@ const windowStub = {
 }
 const invalidateInit = vi.fn()
 const setInitializationError = vi.fn()
-const setConnectionFailed = vi.fn()
+const requireLogin = vi.fn()
 /** Fake of printer/init, it gets the store to set the Klippy state like the real action */
 let printerInit: (store: Store<unknown>) => void
 
@@ -53,7 +53,7 @@ const createStore = (progress = vi.fn()) => {
                     setInitializationStepComponent: () => undefined,
                     setInitializationProgress: (_, value) => progress(value),
                     setInitializationError: (_, message: string) => setInitializationError(message),
-                    setConnectionFailed: (_, message: string) => setConnectionFailed(message),
+                    requireLogin: () => requireLogin(),
                 },
             },
         },
@@ -75,7 +75,7 @@ describe('server/actions', () => {
         invalidateInit.mockClear()
         windowStub.console.error.mockClear()
         setInitializationError.mockClear()
-        setConnectionFailed.mockClear()
+        requireLogin.mockClear()
         Vue.$socket = { request } as unknown as typeof Vue.$socket
         vi.stubGlobal('window', windowStub)
 
@@ -150,14 +150,15 @@ describe('server/actions', () => {
             expect(serverState(store)).toMatchObject({ connection_id: 17, dbNamespaces: ['mainsail'] })
         })
 
-        it('stops at identification and reports unauthorized connections', async () => {
+        it('stops at identification and asks for a login if the connection is unauthorized', async () => {
             responders['server.connection.identify'] = () => {
                 throw { code: 401, message: 'Unauthorized' }
             }
             const store = createStore()
             await store.dispatch('server/init')
             expect(request).toHaveBeenCalledTimes(1)
-            expect(setConnectionFailed).toHaveBeenCalledWith('Unauthorized')
+            expect(requireLogin).toHaveBeenCalledOnce()
+            expect(setInitializationError).not.toHaveBeenCalled()
         })
     })
 

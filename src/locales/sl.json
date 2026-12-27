@@ -161,7 +161,6 @@
         "Connecting": "Povezovanje z {host}",
         "ErrorMessage": "Napaka: {message}",
         "Failed": "Povezava ni uspela",
-        "Help": "Pomoč",
         "Initializing": "Inicializacija...",
         "TryAgain": "poskusi ponovno"
     },
