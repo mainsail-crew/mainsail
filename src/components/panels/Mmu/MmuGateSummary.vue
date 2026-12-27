@@ -19,6 +19,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
+import { mmuGateWeight, mmuGateWeightText } from '@/plugins/mmuGateWeight'
 import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component({})
@@ -57,15 +58,17 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
         const output = [this.gateMaterial]
         if (this.gateTemperature > 0) output.push(`${this.gateTemperature}°C`)
         if (this.gateSpeedOverride !== 100) output.push(`Speed: ${this.gateSpeedOverride.toFixed(0)}%`)
+        if (this.gateTd !== null) output.push(`${this.$t('Panels.MmuPanel.ToolTip.Td')}: ${this.gateTd}`)
 
         return output.join(' | ')
     }
 
     get extra() {
-        if (this.gateSpoolId < 0) return this.$t('Panels.MmuPanel.ToolTip.NoSpoolId')
-
-        // weight and length are only available, when the Spoolman spool is loaded
-        const output = [`${this.$t('Panels.MmuPanel.ToolTip.SpoolId')}: #${this.gateSpoolId}`]
+        const output = [
+            this.gateSpoolId < 0
+                ? this.$t('Panels.MmuPanel.ToolTip.NoSpoolId')
+                : `${this.$t('Panels.MmuPanel.ToolTip.SpoolId')}: #${this.gateSpoolId}`,
+        ]
         if (this.weightText) output.push(this.weightText)
         if (this.lengthText) output.push(this.lengthText)
 
@@ -88,11 +91,15 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
         return speedOverrides[this.gateIndex] || 100
     }
 
+    get gateTd() {
+        if (this.gateIndex === TOOL_GATE_BYPASS) return this.mmuBypassFilament?.td ?? null
+
+        return this.mmu?.gate_td?.[this.gateIndex] ?? null
+    }
+
     get gateSpoolId() {
         return this.gateFilament.spoolId
     }
-
-    // Only available with Spoolman...
 
     get spoolmanSpool(): SpoolmanSpool | null {
         return this.$store.getters['server/spoolman/getSpool'](this.gateSpoolId)
@@ -105,20 +112,13 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get weightText() {
-        const remaining = this.spoolmanSpool?.remaining_weight ?? null
-        const total = this.spoolmanSpool?.initial_weight ?? this.spoolmanSpool?.filament?.weight ?? null
-        if (remaining === null || total === null) return null
-
-        if (total >= 1000) {
-            let totalRound = Math.floor(total / 1000)
-            if (totalRound !== total / 1000) {
-                totalRound = Math.round(total / 100) / 10
-            }
-
-            return `${Math.round(remaining)}g / ${totalRound}kg`
-        }
-
-        return `${Math.round(remaining)} / ${Math.round(total)}g`
+        return mmuGateWeightText(
+            mmuGateWeight(
+                this.mmuSpoolmanSupport === 'off' ? null : this.spoolmanSpool,
+                this.mmu?.gate_remaining_weight?.[this.gateIndex],
+                this.mmu?.gate_initial_weight?.[this.gateIndex]
+            )
+        )
     }
 
     get lengthText() {
