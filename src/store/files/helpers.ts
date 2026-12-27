@@ -1,11 +1,12 @@
 import Vue from 'vue'
 import axios from 'axios'
-import type { Commit } from 'vuex'
+import type { ActionCommit } from 'vuex'
 import i18n from '@/plugins/i18n'
 import { splitExtension } from '@/plugins/helpers'
 import { hiddenDirectories, themeDir, validGcodeExtensions } from '@/store/variables'
 import { isJsonRpcError } from '@/types/moonraker'
 import type { RootState } from '@/store/types'
+import type { mutations } from '@/store/files/mutations'
 import type {
     FileDirectoryParseResult,
     FileGcodefileBuilder,
@@ -313,7 +314,11 @@ export const uploadFile = async (
 }
 
 /** Uploads the files of an upload batch, including files that are appended while it is running. */
-export const runUploadQueue = async (queue: UploadQueue, apiUrl: string, commit: Commit): Promise<void> => {
+export const runUploadQueue = async (
+    queue: UploadQueue,
+    apiUrl: string,
+    commit: ActionCommit<typeof mutations>
+): Promise<void> => {
     commit('setUpload', { currentNumber: 0, maxNumber: queue.items.length })
 
     try {

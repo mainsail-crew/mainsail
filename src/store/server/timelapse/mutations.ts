@@ -8,7 +8,7 @@ import {
 } from '@/store/server/timelapse/types'
 import type { TimelapseSettings } from '@/types/moonraker/TimelapseRPC'
 
-export const mutations: MutationTree<ServerTimelapseState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -28,4 +28,4 @@ export const mutations: MutationTree<ServerTimelapseState> = {
     resetRendering(state): void {
         Vue.set(state, 'rendering', getDefaultRendering())
     },
-}
+} satisfies MutationTree<ServerTimelapseState>

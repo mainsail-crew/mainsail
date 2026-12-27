@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import Vue from 'vue'
 import { GuiConsoleState, GuiConsoleStateFilter } from '@/store/gui/console/types'
 
-export const mutations: MutationTree<GuiConsoleState> = {
+export const mutations = {
     reset(state) {
         Object.assign(state, getDefaultState())
     },
@@ -26,4 +26,4 @@ export const mutations: MutationTree<GuiConsoleState> = {
 
         Vue.delete(state.consolefilters, id)
     },
-}
+} satisfies MutationTree<GuiConsoleState>

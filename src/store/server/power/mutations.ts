@@ -4,7 +4,7 @@ import { MutationTree } from 'vuex'
 import { ServerPowerState } from '@/store/server/power/types'
 import type { PowerDevice, PowerDeviceState } from '@/types/moonraker/DevicesRPC'
 
-export const mutations: MutationTree<ServerPowerState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -30,4 +30,4 @@ export const mutations: MutationTree<ServerPowerState> = {
 
         Vue.set(state, 'devices', devices)
     },
-}
+} satisfies MutationTree<ServerPowerState>

@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import { GuiNotificationState, GuiNotificationStateDismissEntry } from './types'
 import Vue from 'vue'
 
-export const mutations: MutationTree<GuiNotificationState> = {
+export const mutations = {
     reset(state) {
         Object.assign(state, getDefaultState())
     },
@@ -19,4 +19,4 @@ export const mutations: MutationTree<GuiNotificationState> = {
 
         Vue.set(state, 'dismiss', dismiss)
     },
-}
+} satisfies MutationTree<GuiNotificationState>

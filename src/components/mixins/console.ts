@@ -59,7 +59,7 @@ export default class ConsoleMixin extends Vue {
         return this.$store.state.gui.gcodehistory.entries ?? []
     }
 
-    async toggleFilter(id: string | number, filter: GuiConsoleStateFilter): Promise<void> {
+    async toggleFilter(id: string, filter: GuiConsoleStateFilter): Promise<void> {
         await this.$store.dispatch('gui/console/filterUpdate', { id, value: filter })
     }
 

@@ -17,6 +17,7 @@ import {
     logError,
     SUBSCRIPTION_BLOCKLIST,
 } from '@/store/printer/helpers'
+import type { mutations } from '@/store/printer/mutations'
 
 /** Shared by Klippy ready notifications and Klippy state polling */
 let pendingInit: Promise<void> | null = null
@@ -27,7 +28,7 @@ function invalidateInit(): void {
     pendingInit = null
 }
 
-export const actions: ActionTree<PrinterState, RootState> = {
+export const actions = {
     invalidateInit,
 
     reset({ commit, dispatch }): void {
@@ -35,7 +36,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
         commit('reset')
         // dispatch, so the temp history interval is cleared too
         dispatch('tempHistory/reset')
-        commit('socket/clearLoadings', null, { root: true })
+        commit('socket/clearLoadings', undefined, { root: true })
     },
 
     init({ dispatch }): Promise<void> {
@@ -163,4 +164,4 @@ export const actions: ActionTree<PrinterState, RootState> = {
     clearScrewsTiltAdjust({ commit }): void {
         commit('clearScrewsTiltAdjust')
     },
-}
+} satisfies ActionTree<PrinterState, RootState, typeof mutations>

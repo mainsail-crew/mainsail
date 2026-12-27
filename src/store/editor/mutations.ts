@@ -4,7 +4,7 @@ import { EditorLoaderProgress, EditorRequestType, EditorState } from '@/store/ed
 import Vue from 'vue'
 import { hashEditorContent } from '@/plugins/helpers'
 
-export const mutations: MutationTree<EditorState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -68,4 +68,4 @@ export const mutations: MutationTree<EditorState> = {
         const { loaders, ...editorDefaults } = getDefaultState()
         Object.assign(state, editorDefaults)
     },
-}
+} satisfies MutationTree<EditorState>

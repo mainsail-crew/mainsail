@@ -13,7 +13,7 @@ import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import { setDataDeep } from '@/plugins/helpers'
 import Vue from 'vue'
 
-export const mutations: MutationTree<FarmPrinterState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -59,4 +59,4 @@ export const mutations: MutationTree<FarmPrinterState> = {
     setSettings(state, settings: FarmPrinterSettings): void {
         Vue.set(state, 'settings', { ...state.settings, ...settings })
     },
-}
+} satisfies MutationTree<FarmPrinterState>

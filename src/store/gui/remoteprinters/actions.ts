@@ -7,6 +7,7 @@ import {
     StoredRemotePrinter,
 } from '@/store/gui/remoteprinters/types'
 import { FarmRegisterPrinterPayload, FarmUpdatePrinterPayload } from '@/store/farm/types'
+import type { mutations } from '@/store/gui/remoteprinters/mutations'
 
 const LOG_PREFIX = '[GUI][REMOTEPRINTERS]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -22,7 +23,7 @@ const toFarmPrinter = (id: string, printer: GuiRemoteprintersStatePrinter): Farm
     settings: printer.settings ?? {},
 })
 
-export const actions: ActionTree<GuiRemoteprintersState, RootState> = {
+export const actions = {
     reset({ commit, dispatch, state }): void {
         Object.keys(state.printers).forEach((id) => {
             dispatch('farm/unregisterPrinter', id, { root: true })
@@ -183,4 +184,4 @@ export const actions: ActionTree<GuiRemoteprintersState, RootState> = {
                 logError(`Unknown instancesDB: ${instancesDB}`)
         }
     },
-}
+} satisfies ActionTree<GuiRemoteprintersState, RootState, typeof mutations>

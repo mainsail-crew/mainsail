@@ -4,7 +4,7 @@ import { MutationTree } from 'vuex'
 import { ServerSpoolmanState } from './types'
 import type { SpoolmanSpool } from '@/types/spoolman'
 
-export const mutations: MutationTree<ServerSpoolmanState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -34,4 +34,4 @@ export const mutations: MutationTree<ServerSpoolmanState> = {
 
         Vue.set(state, 'spools', spools)
     },
-}
+} satisfies MutationTree<ServerSpoolmanState>

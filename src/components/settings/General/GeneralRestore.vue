@@ -66,7 +66,7 @@ export default class SettingsGeneralTabRestoreDatabase extends Mixins(BaseMixin,
     loading = false
     restoreableNamespaces: { value: string; label: string | TranslateResult }[] = []
     restoreCheckboxes: string[] = []
-    restoreObjects: Record<string, unknown> = {}
+    restoreObjects: Record<string, Record<string, unknown>> = {}
 
     onSelectRestoreCheckboxes(backupCheckboxes: string[]) {
         this.restoreCheckboxes = backupCheckboxes

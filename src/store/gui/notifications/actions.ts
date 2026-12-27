@@ -1,6 +1,7 @@
 import { ActionTree } from 'vuex'
 import { GuiNotificationCategory, GuiNotificationState, GuiNotificationStateDismissEntry } from './types'
 import { RootState } from '@/store/types'
+import type { mutations } from '@/store/gui/notifications/mutations'
 
 function extractIdCategory(input: string): {
     entry_id: string | undefined
@@ -15,7 +16,7 @@ function extractIdCategory(input: string): {
     return { entry_id, category }
 }
 
-export const actions: ActionTree<GuiNotificationState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -86,4 +87,4 @@ export const actions: ActionTree<GuiNotificationState, RootState> = {
         commit('addDismiss', newDismiss)
         await dispatch('upload')
     },
-}
+} satisfies ActionTree<GuiNotificationState, RootState, typeof mutations>

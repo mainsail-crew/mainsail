@@ -62,7 +62,7 @@ describe('server/power/mutations', () => {
         const state = getDefaultState()
         mutations.setDevices(state, [powerDevice('printer')])
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import { ServerAnnouncementsState, ServerAnnouncementsStateEntry } from './types'
 import Vue from 'vue'
 
-export const mutations: MutationTree<ServerAnnouncementsState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -28,4 +28,4 @@ export const mutations: MutationTree<ServerAnnouncementsState> = {
             dismiss_wake: payload.dismissed ? entry.dismiss_wake : null,
         })
     },
-}
+} satisfies MutationTree<ServerAnnouncementsState>

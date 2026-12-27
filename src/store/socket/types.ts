@@ -1,3 +1,6 @@
+/** Values to update in the state. The port is a string, if it was entered in a form or quoted in the config.json. */
+export type SocketStateUpdate = Partial<Omit<SocketState, 'port'>> & { port?: number | string }
+
 export interface SocketState {
     hostname: string
     port: number

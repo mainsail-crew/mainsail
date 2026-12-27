@@ -131,8 +131,8 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
     white: number | null = null
     loading = false
 
-    @Prop({ type: String, default: null }) readonly type!: string | null
-    @Prop({ type: String, default: null }) readonly name!: string | null
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
     @Prop({ type: String, default: null }) readonly presetId!: string | null
 
     get rules() {
@@ -416,6 +416,8 @@ export default class SettingsMiscellaneousTabLightPresetsForm extends Mixins(Bas
     }
 
     async updatePreset(): Promise<void> {
+        if (this.presetId === null) return
+
         this.loading = true
         const preset: GuiMiscellaneousStateEntryPreset = {
             name: this.presetname,

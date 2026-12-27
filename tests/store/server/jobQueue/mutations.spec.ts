@@ -36,7 +36,7 @@ describe('server/jobQueue/mutations', () => {
         const state = getDefaultState()
         mutations.setStatus(state, { queued_jobs: [queuedJob('1', 'a.gcode')], queue_state: 'ready' })
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

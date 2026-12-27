@@ -1,14 +1,14 @@
 import { getDefaultState } from './index'
 import { MutationTree } from 'vuex'
-import { GuiState } from '@/store/gui/types'
+import { GuiState, GuiStateInitPayload } from '@/store/gui/types'
 import { setDataDeep } from '@/plugins/helpers'
 
-export const mutations: MutationTree<GuiState> = {
+export const mutations = {
     reset(state) {
         Object.assign(state, getDefaultState())
     },
 
-    setData(state, payload) {
+    setData(state, payload: GuiStateInitPayload) {
         setDataDeep(state, payload)
     },
 
@@ -16,4 +16,4 @@ export const mutations: MutationTree<GuiState> = {
         const nested = payload.name.split('.').reduceRight<unknown>((value, key) => ({ [key]: value }), payload.value)
         setDataDeep(state, nested)
     },
-}
+} satisfies MutationTree<GuiState>

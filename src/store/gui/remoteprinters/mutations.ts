@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import Vue from 'vue'
 import { GuiRemoteprintersState, GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
 
-export const mutations: MutationTree<GuiRemoteprintersState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -17,4 +17,4 @@ export const mutations: MutationTree<GuiRemoteprintersState> = {
 
         Vue.delete(state.printers, id)
     },
-}
+} satisfies MutationTree<GuiRemoteprintersState>

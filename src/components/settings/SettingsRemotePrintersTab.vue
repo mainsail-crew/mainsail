@@ -194,6 +194,8 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
     }
 
     updatePrinter() {
+        if (this.form.id === null) return
+
         const value = {
             hostname: this.form.hostname,
             port: this.form.port,

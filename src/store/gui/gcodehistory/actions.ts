@@ -2,8 +2,9 @@ import { ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
 import { GuiGcodehistoryState } from '@/store/gui/gcodehistory/types'
 import { maxGcodeHistory } from '@/store/variables'
+import type { mutations } from '@/store/gui/gcodehistory/mutations'
 
-export const actions: ActionTree<GuiGcodehistoryState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -23,4 +24,4 @@ export const actions: ActionTree<GuiGcodehistoryState, RootState> = {
             { root: true }
         )
     },
-}
+} satisfies ActionTree<GuiGcodehistoryState, RootState, typeof mutations>

@@ -7,11 +7,12 @@ import {
     GuiMiscellaneousStateEntryLightgroup,
     GuiMiscellaneousStateEntryPreset,
 } from '@/store/gui/miscellaneous/types'
+import type { mutations } from '@/store/gui/miscellaneous/mutations'
 
 const LOG_PREFIX = '[GUI][Miscellaneous]'
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<GuiMiscellaneousState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -147,4 +148,4 @@ export const actions: ActionTree<GuiMiscellaneousState, RootState> = {
         await dispatch('gui/deleteSetting', key, { root: true })
         commit('destroyPreset', { id: entryId, presetId: payload.presetId })
     },
-}
+} satisfies ActionTree<GuiMiscellaneousState, RootState, typeof mutations>

@@ -16,8 +16,9 @@ import type {
     TimelapseSaveFramesResult,
     TimelapseWritableSettings,
 } from '@/types/moonraker/TimelapseRPC'
+import type { mutations } from '@/store/server/timelapse/mutations'
 
-export const actions: ActionTree<ServerTimelapseState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -99,4 +100,4 @@ export const actions: ActionTree<ServerTimelapseState, RootState> = {
     resetRendering({ commit }): void {
         commit('resetRendering')
     },
-}
+} satisfies ActionTree<ServerTimelapseState, RootState, typeof mutations>

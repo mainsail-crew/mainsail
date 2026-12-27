@@ -27,7 +27,7 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { caseInsensitiveSort } from '@/plugins/helpers'
-import { GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/types'
+import { GuiMiscellaneousPreset } from '@/store/gui/miscellaneous/types'
 
 @Component({
     components: { SettingsRow },
@@ -52,7 +52,7 @@ export default class SettingsMiscellaneousTabLightPresetsList extends Mixins(Bas
 
         const presets = this.entry.presets ?? {}
 
-        const output: GuiMiscellaneousStateEntryPreset[] = []
+        const output: GuiMiscellaneousPreset[] = []
         Object.keys(presets).forEach((key) => {
             const preset = presets[key]
 

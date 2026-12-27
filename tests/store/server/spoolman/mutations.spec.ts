@@ -71,7 +71,7 @@ describe('server/spoolman/mutations', () => {
         mutations.setActiveSpool(state, spool(1))
         mutations.setSpools(state, [spool(1)])
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

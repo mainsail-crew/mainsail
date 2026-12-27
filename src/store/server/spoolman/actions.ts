@@ -14,8 +14,9 @@ import type {
     SpoolmanActiveSpoolSetNotification,
     SpoolmanStatusChangedNotification,
 } from '@/types/moonraker/SpoolmanRPC'
+import type { mutations } from '@/store/server/spoolman/mutations'
 
-export const actions: ActionTree<ServerSpoolmanState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -121,4 +122,4 @@ export const actions: ActionTree<ServerSpoolmanState, RootState> = {
 
         await Vue.$socket.request('server.spoolman.post_spool_id', params)
     },
-}
+} satisfies ActionTree<ServerSpoolmanState, RootState, typeof mutations>

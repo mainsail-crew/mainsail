@@ -16,10 +16,25 @@
 
 ## Vuex Store Modules
 
-`$store.getters` is typed. The types are inferred from the getters in `src/store/getterTypes.ts`:
+Getters, actions and mutations are typed. The types are inferred from the modules in `src/store/getterTypes.ts`, `src/store/actionTypes.ts` and `src/store/mutationTypes.ts`:
 
-- Declare getters with `export const getters = { ... } satisfies GetterTree<ModuleState, RootState>`. A type annotation (`getters: GetterTree<...>`) would discard the return types.
-- Add new store modules to `RootGetters` in `src/store/getterTypes.ts`.
+- Declare them with `satisfies`. A type annotation (`getters: GetterTree<...>`) would discard the inferred types.
+  - `export const getters = { ... } satisfies GetterTree<ModuleState, RootState>`
+  - `export const mutations = { ... } satisfies MutationTree<ModuleState>`
+  - `export const actions = { ... } satisfies ActionTree<ModuleState, RootState, typeof mutations>`
+- Add new store modules to `RootGetters`, `RootActions` and `RootMutations` in these files.
+- Always add a type to the payload. A payload without a type is `any` and is not checked.
+
+| Call                                                            | Checked                       |
+| --------------------------------------------------------------- | ----------------------------- |
+| `$store.dispatch` and `$store.commit` in components             | Name, payload and return type |
+| `commit` in actions                                             | Name and payload              |
+| `dispatch('module/action', payload, { root: true })` in actions | Name, payload and return type |
+| `dispatch('ownAction')` in actions                              | Nothing                       |
+
+Local `dispatch` calls can't be typed, because the type of the actions would depend on itself. TypeScript doesn't report a wrong local name, or the name of another module without `{ root: true }`.
+
+If an action has no payload, use `undefined` instead of `null`: `dispatch('server/init', undefined, { root: true })`.
 
 ### `src/store/socket/`
 

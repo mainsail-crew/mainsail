@@ -1,18 +1,18 @@
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
-import { RootState } from './types'
+import { ConfigJsonInstance, RootState } from './types'
 
-export const mutations: MutationTree<RootState> = {
-    setNaviDrawer(state, payload) {
+export const mutations = {
+    setNaviDrawer(state, payload: boolean | null) {
         Vue.set(state, 'naviDrawer', payload)
-        localStorage.setItem('naviDrawer', payload)
+        localStorage.setItem('naviDrawer', String(payload))
     },
 
-    setInstancesDB(state, payload) {
+    setInstancesDB(state, payload: RootState['instancesDB']) {
         Vue.set(state, 'instancesDB', payload)
     },
 
-    setConfigInstances(state, payload) {
+    setConfigInstances(state, payload: ConfigJsonInstance[]) {
         Vue.set(state, 'configInstances', payload)
     },
-}
+} satisfies MutationTree<RootState>

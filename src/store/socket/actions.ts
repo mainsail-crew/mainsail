@@ -1,17 +1,18 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
-import { SocketState } from '@/store/socket/types'
+import { SocketState, SocketStateUpdate } from '@/store/socket/types'
 import { RootState } from '@/store/types'
 import i18n from '@/plugins/i18n'
 import { convertName } from '@/plugins/helpers'
+import type { mutations } from '@/store/socket/mutations'
 
-export const actions: ActionTree<SocketState, RootState> = {
+export const actions = {
     reset({ commit }) {
         commit('setDisconnected')
         commit('clearLoadings')
     },
 
-    setData({ commit }, payload) {
+    setData({ commit }, payload: SocketStateUpdate | { socket: SocketStateUpdate }) {
         commit('setData', payload)
     },
 
@@ -29,7 +30,7 @@ export const actions: ActionTree<SocketState, RootState> = {
         commit('resetInitialization')
 
         // init server
-        dispatch('server/init', null, { root: true })
+        dispatch('server/init', undefined, { root: true })
     },
 
     onClose({ commit }) {
@@ -47,15 +48,15 @@ export const actions: ActionTree<SocketState, RootState> = {
                 break
 
             case 'notify_klippy_ready':
-                dispatch('server/notifyKlippyReady', null, { root: true })
+                dispatch('server/notifyKlippyReady', undefined, { root: true })
                 break
 
             case 'notify_klippy_disconnected':
-                dispatch('server/notifyKlippyDisconnected', null, { root: true })
+                dispatch('server/notifyKlippyDisconnected', undefined, { root: true })
                 break
 
             case 'notify_klippy_shutdown':
-                dispatch('server/notifyKlippyShutdown', null, { root: true })
+                dispatch('server/notifyKlippyShutdown', undefined, { root: true })
                 break
 
             case 'notify_proc_stat_update':
@@ -143,11 +144,11 @@ export const actions: ActionTree<SocketState, RootState> = {
         commit('clearLoadings')
     },
 
-    reportDebug(_, payload) {
+    reportDebug(_, payload: unknown) {
         window.console.log(payload)
     },
 
-    setConnectionFailed({ commit }, payload) {
+    setConnectionFailed({ commit }, payload?: string) {
         commit('setDisconnected', payload)
     },
 
@@ -178,4 +179,4 @@ export const actions: ActionTree<SocketState, RootState> = {
     resetInitialization({ commit }) {
         commit('resetInitialization')
     },
-}
+} satisfies ActionTree<SocketState, RootState, typeof mutations>

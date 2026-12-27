@@ -65,12 +65,14 @@ export default class SettingsWebcamsTab extends Mixins(BaseMixin, WebcamMixin) {
     }
 
     openCrowsnestConf() {
+        if (!this.crowsnestConf) return
+
         this.$store.dispatch('editor/openFile', {
             root: 'config',
             path: '/',
-            filename: this.crowsnestConf?.filename,
-            size: this.crowsnestConf?.size,
-            permissions: this.crowsnestConf?.permissions,
+            filename: this.crowsnestConf.filename,
+            size: this.crowsnestConf.size,
+            permissions: this.crowsnestConf.permissions,
         })
     }
 

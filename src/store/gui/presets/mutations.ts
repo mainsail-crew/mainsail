@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import Vue from 'vue'
 import { GuiPresetsState, GuiPresetsStatePreset } from '@/store/gui/presets/types'
 
-export const mutations: MutationTree<GuiPresetsState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -17,4 +17,4 @@ export const mutations: MutationTree<GuiPresetsState> = {
 
         Vue.delete(state.presets, presetId)
     },
-}
+} satisfies MutationTree<GuiPresetsState>

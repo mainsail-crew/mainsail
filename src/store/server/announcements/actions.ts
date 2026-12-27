@@ -9,6 +9,7 @@ import type {
     AnnouncementUpdateNotification,
     AnnouncementWakeNotification,
 } from '@/types/moonraker/AnnouncementsRPC'
+import type { mutations } from '@/store/server/announcements/mutations'
 
 const LOG_PREFIX = '[Server][Announcements]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -23,7 +24,7 @@ const convertEntry = (entry: AnnouncementEntry): ServerAnnouncementsStateEntry =
     dismiss_wake: timestampToDate(entry.dismiss_wake),
 })
 
-export const actions: ActionTree<ServerAnnouncementsState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -70,4 +71,4 @@ export const actions: ActionTree<ServerAnnouncementsState, RootState> = {
 
         await Vue.$socket.request('server.announcements.dismiss', params)
     },
-}
+} satisfies ActionTree<ServerAnnouncementsState, RootState, typeof mutations>

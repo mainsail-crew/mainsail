@@ -76,8 +76,8 @@ export default class SettingsMiscellaneousTabLightGroupsForm extends Mixins(Base
     end = 1
     loading = false
 
-    @Prop({ type: String, default: null }) readonly type!: string | null
-    @Prop({ type: String, default: null }) readonly name!: string | null
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
     @Prop({ type: String, default: null }) readonly groupId!: string | null
 
     @Ref() readonly form!: HTMLFormElement
@@ -194,6 +194,8 @@ export default class SettingsMiscellaneousTabLightGroupsForm extends Mixins(Base
     }
 
     async updateGroup() {
+        if (this.groupId === null) return
+
         this.loading = true
         const lightgroup: GuiMiscellaneousStateEntryLightgroup = {
             name: this.groupname,

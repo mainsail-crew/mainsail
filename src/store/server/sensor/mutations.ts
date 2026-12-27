@@ -4,7 +4,7 @@ import { MutationTree } from 'vuex'
 import { ServerSensor, ServerSensorState } from '@/store/server/sensor/types'
 import type { SensorUpdateNotification } from '@/types/moonraker/DevicesRPC'
 
-export const mutations: MutationTree<ServerSensorState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -26,4 +26,4 @@ export const mutations: MutationTree<ServerSensorState> = {
 
         Vue.set(state, 'sensors', sensors)
     },
-}
+} satisfies MutationTree<ServerSensorState>

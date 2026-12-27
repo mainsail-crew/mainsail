@@ -15,11 +15,12 @@ import {
     roundDatasetValue,
 } from '@/store/printer/tempHistory/helpers'
 import type { TemperatureStore } from '@/types/moonraker/ServerRPC'
+import type { mutations } from '@/store/printer/tempHistory/mutations'
 
 /** Ids are never reused (not even after a reset), so an outdated response can't match a newer request */
 let lastRequestId = 0
 
-export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
+export const actions = {
     reset({ commit, state }): void {
         if (state.updateSourceInterval !== null) clearInterval(state.updateSourceInterval)
 
@@ -122,4 +123,4 @@ export const actions: ActionTree<PrinterTempHistoryState, RootState> = {
     setColor({ commit }, payload: { name: string; color: string }): void {
         commit('setColor', payload)
     },
-}
+} satisfies ActionTree<PrinterTempHistoryState, RootState, typeof mutations>

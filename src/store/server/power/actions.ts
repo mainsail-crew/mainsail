@@ -4,12 +4,13 @@ import { ServerPowerState } from '@/store/server/power/types'
 import { RootState } from '@/store/types'
 import { isJsonRpcError } from '@/types/moonraker'
 import type { PowerChangedNotification, PowerDeviceAction } from '@/types/moonraker/DevicesRPC'
+import type { mutations } from '@/store/server/power/mutations'
 
 const LOG_PREFIX = '[Server][Power]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<ServerPowerState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -42,4 +43,4 @@ export const actions: ActionTree<ServerPowerState, RootState> = {
         const status = response[payload.device]
         if (status) commit('setDeviceStatus', { device: payload.device, status })
     },
-}
+} satisfies ActionTree<ServerPowerState, RootState, typeof mutations>

@@ -29,7 +29,7 @@ describe('server/timelapse/mutations', () => {
         mutations.setRendering(state, { status: 'running', progress: 30, filename: '' })
         expect(state.rendering).toEqual({ status: 'running', progress: 30, filename: '' })
 
-        mutations.resetRendering(state, undefined)
+        mutations.resetRendering(state)
         expect(state.rendering).toEqual(getDefaultState().rendering)
     })
 
@@ -38,7 +38,7 @@ describe('server/timelapse/mutations', () => {
         mutations.setSettings(state, timelapseSettings({ enabled: false }))
         mutations.setLastFrame(state, { count: 5, file: 'frame000005.jpg' })
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })
