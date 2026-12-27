@@ -61,11 +61,14 @@ const createStore = () =>
             },
             socket: {
                 namespaced: true,
+                state: { accessToken: null },
                 getters: { getUrl: () => 'http://printer' },
+                mutations: { setAccessToken: (state, token) => (state.accessToken = token) },
                 actions: {
                     addLoading: vi.fn(),
                     removeLoading: vi.fn(),
                     addOneshotToken,
+                    refreshAccessToken: () => ({ token: 'fresh' }),
                 },
             },
         },
@@ -387,6 +390,18 @@ describe('files/actions', () => {
 
         expect(downloadUrl).not.toHaveBeenCalled()
         expect(toast.error).toHaveBeenCalledWith('Unauthorized')
+    })
+
+    it('only adds an access token to media urls after a login', async () => {
+        const store = createStore()
+        const url = 'http://printer/server/files/timelapse/a%20b.mp4'
+
+        await expect(store.dispatch('files/getMediaUrl', 'timelapse/a b.mp4')).resolves.toBe(url)
+
+        store.commit('socket/setAccessToken', 'old')
+        await expect(store.dispatch('files/getMediaUrl', 'timelapse/a b.mp4')).resolves.toBe(
+            `${url}?access_token=fresh`
+        )
     })
 
     describe('downloadZip with directories', () => {

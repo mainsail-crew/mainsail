@@ -3,6 +3,7 @@ import { ActionTree } from 'vuex'
 import i18n from '@/plugins/i18n'
 import { downloadUrl, escapePath } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
+import type { MoonrakerAuthRefreshJwtResponse } from '@/store/socket/types'
 import { FileRolloverApplication, FileState, FileStateDirectory, FileUploadItem } from '@/store/files/types'
 import { themeDir } from '@/store/variables'
 import {
@@ -414,6 +415,22 @@ export const actions = {
         } catch (error) {
             toastError(error)
         }
+    },
+
+    /**
+     * Returns the URL of a file for a media player. A player sends several requests for one file, so a oneshot
+     * token is not enough. The access token is refreshed first, so it is valid for a full hour.
+     * @param path path of the file, starting with the root
+     */
+    async getMediaUrl({ dispatch, rootGetters, rootState }, path: string): Promise<string> {
+        const url = `${rootGetters['socket/getUrl']}/server/files/${escapePath(normalizePath(path))}`
+        if (!rootState.socket?.accessToken) return url
+
+        const { token }: MoonrakerAuthRefreshJwtResponse = await dispatch('socket/refreshAccessToken', undefined, {
+            root: true,
+        })
+
+        return `${url}?access_token=${encodeURIComponent(token)}`
     },
 
     /**

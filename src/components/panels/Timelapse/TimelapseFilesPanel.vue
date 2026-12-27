@@ -65,13 +65,15 @@
                         <v-col class="pb-0">
                             <video :src="videoDialog.url" controls style="width: 100%">
                                 {{ $t('Timelapse.VideoNotSupported') }}
-                                <a :href="videoDialog.url">{{ $t('Timelapse.Download') }}</a>
+                                <a href="#" @click.prevent="downloadFile(videoDialog.path)">
+                                    {{ $t('Timelapse.Download') }}
+                                </a>
                             </video>
                         </v-col>
                     </v-row>
                     <v-row>
                         <v-col class="text-center">
-                            <v-btn text color="primary" :href="videoDialog.url" target="_blank">
+                            <v-btn text color="primary" @click="downloadFile(videoDialog.path)">
                                 {{ $t('Timelapse.Download') }}
                             </v-btn>
                         </v-col>
@@ -119,7 +121,7 @@ export default class TimelapseFilesPanel extends Mixins(BaseMixin) {
     ROOT = ROOT
 
     search = ''
-    videoDialog = { show: false, url: '' }
+    videoDialog = { show: false, url: '', path: '' }
 
     /** The setting contains the root, e.g. 'timelapse/subdir' */
     get currentPath(): string {
@@ -193,15 +195,24 @@ export default class TimelapseFilesPanel extends Mixins(BaseMixin) {
         return `${this.apiUrl}/server/files/${path}?timestamp=${thumbnail.modified.getTime()}`
     }
 
-    openFile(item: FileStateFile) {
-        const url = `${this.apiUrl}/server/files/${escapePath(joinPath(ROOT, this.currentPath, item.filename))}`
-
-        if (item.filename.endsWith(VIDEO_EXTENSION)) {
-            this.videoDialog = { show: true, url }
+    async openFile(item: FileStateFile) {
+        const path = joinPath(ROOT, this.currentPath, item.filename)
+        if (!item.filename.endsWith(VIDEO_EXTENSION)) {
+            this.downloadFile(path)
             return
         }
 
-        window.open(url)
+        try {
+            const url: string = await this.$store.dispatch('files/getMediaUrl', path)
+            this.videoDialog = { show: true, url, path }
+        } catch (e) {
+            window.console.error(`[TimelapseFilesPanel] Failed to open "${path}"`, e)
+            this.$toast.error((e as Error).message)
+        }
+    }
+
+    downloadFile(path: string) {
+        this.$store.dispatch('files/downloadFile', path)
     }
 }
 </script>
