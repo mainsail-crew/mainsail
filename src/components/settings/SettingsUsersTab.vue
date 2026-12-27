@@ -19,7 +19,20 @@
             <v-card-actions class="d-flex justify-end">
                 <v-btn text color="primary" @click="openForm(null)">{{ $t('Settings.UsersTab.AddUser') }}</v-btn>
             </v-card-actions>
+            <v-divider />
+            <v-card-text>
+                <settings-row
+                    :title="$t('Settings.UsersTab.ApiKey')"
+                    :sub-title="apiKeyDescription"
+                    :icon="mdiKeyVariant"
+                    dynamic-slot-width>
+                    <v-btn v-if="isApiKeyEnabled" small outlined @click="showApiKeyDialog = true">
+                        {{ $t('Settings.UsersTab.ShowApiKey') }}
+                    </v-btn>
+                </settings-row>
+            </v-card-text>
         </template>
+        <api-key-dialog v-model="showApiKeyDialog" />
         <confirmation-dialog
             v-model="showDeleteDialog"
             :title="deleteDialogTitle"
@@ -33,15 +46,20 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+import SettingsRow from '@/components/settings/SettingsRow.vue'
+import ApiKeyDialog from '@/components/settings/Users/ApiKeyDialog.vue'
 import UserForm from '@/components/settings/Users/UserForm.vue'
 import UserListEntry from '@/components/settings/Users/UserListEntry.vue'
 import { isJsonRpcError } from '@/types/moonraker'
 import type { AccessUser } from '@/types/moonraker/AccessRPC'
+import { mdiKeyVariant } from '@mdi/js'
 
 @Component({
-    components: { ConfirmationDialog, UserForm, UserListEntry },
+    components: { ApiKeyDialog, ConfirmationDialog, SettingsRow, UserForm, UserListEntry },
 })
 export default class SettingsUsersTab extends Mixins(BaseMixin) {
+    mdiKeyVariant = mdiKeyVariant
+
     loading = false
     errorMessage = ''
 
@@ -50,6 +68,8 @@ export default class SettingsUsersTab extends Mixins(BaseMixin) {
 
     showDeleteDialog = false
     userToDelete: AccessUser | null = null
+
+    showApiKeyDialog = false
 
     get users(): AccessUser[] {
         return this.$store.state.server.authorization.users
@@ -82,6 +102,17 @@ export default class SettingsUsersTab extends Mixins(BaseMixin) {
         return this.$t(`Settings.UsersTab.${key}`, {
             username: this.userToDelete?.username ?? '',
         }).toString()
+    }
+
+    // Moonraker also returns the key if it is disabled, but rejects all requests that use it
+    get isApiKeyEnabled(): boolean {
+        return this.$store.state.server.config?.config?.authorization?.enable_api_key !== false
+    }
+
+    get apiKeyDescription(): string {
+        const key = this.isApiKeyEnabled ? 'ApiKeyDescription' : 'ApiKeyDisabled'
+
+        return this.$t(`Settings.UsersTab.${key}`).toString()
     }
 
     created() {

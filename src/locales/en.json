@@ -1577,7 +1577,13 @@
         "Update": "update",
         "UsersTab": {
             "AddUser": "Add User",
+            "ApiKey": "API Key",
+            "ApiKeyDescription": "Slicers and apps can use this key to connect to Moonraker.",
+            "ApiKeyDisabled": "The API key is disabled in the Moonraker configuration.",
+            "ApiKeyQrCode": "QR code of the API key",
             "ChangePassword": "Change Password",
+            "CreateApiKey": "Create new key",
+            "CreateApiKeyQuestion": "The current API key stops working immediately. You have to enter the new key in all slicers and apps that use it. Do you want to create a new key?",
             "CreatedOn": "Created on {date}",
             "CurrentPassword": "Current password",
             "CurrentUser": "{username} (you)",
@@ -1594,6 +1600,7 @@
             "RepeatPassword": "Repeat password",
             "RequestFailed": "The request failed. Please try again.",
             "Required": "This field is required",
+            "ShowApiKey": "Show key",
             "Username": "Username",
             "UsernameTooLong": "The username can have up to {count} characters",
             "Users": "Users"

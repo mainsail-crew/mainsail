@@ -63,6 +63,15 @@ export interface AccessRPC {
         username: string
         action: 'user_password_reset'
     }>
+
+    /**
+     * Get the API key.
+     * Moonraker also returns the key if `enable_api_key` is off, but doesn't accept it for requests.
+     */
+    'access.get_api_key': () => Promise<string>
+
+    /** Create a new API key and return it. The old key stops working immediately. */
+    'access.post_api_key': () => Promise<string>
 }
 
 /** User Info */
