@@ -36,7 +36,7 @@ export default class TextfieldWithCopy extends Mixins(BaseMixin) {
     }
 
     copy() {
-        copyToClipboard(this.value)
+        copyToClipboard(this.value, this.$el)
 
         this.isShowTooltip = true
         setTimeout(() => (this.isShowTooltip = false), 2000)

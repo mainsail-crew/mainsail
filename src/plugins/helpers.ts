@@ -336,15 +336,17 @@ export function downloadUrl(url: string, filename: string): void {
     link.remove()
 }
 
-export function copyToClipboard(text: string) {
+/**
+ * @param container Parent of the temporary textarea, which is used if the Clipboard API is not available (HTTP).
+ * Has to be inside the open dialog, because Vuetify moves the focus back into the dialog otherwise.
+ */
+export function copyToClipboard(text: string, container: Element = document.body) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text)
         return
     }
 
     const textArea = document.createElement('textarea')
-    let element = document.getElementById('devices-dialog')
-    if (!element) element = document.body
 
     textArea.value = text
     textArea.style.position = 'absolute'
@@ -352,7 +354,7 @@ export function copyToClipboard(text: string) {
     textArea.style.left = '0'
     textArea.style.zIndex = '100000'
     textArea.style.opacity = '0'
-    element.appendChild(textArea)
+    container.appendChild(textArea)
     textArea.focus()
     textArea.select()
     try {
