@@ -242,6 +242,8 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get toolbarButtons() {
+        // The loading states of the print actions are global, because the requests can take longer than this panel
+        // exists, e.g. if the user leaves the dashboard while the RESUME macro heats the nozzle.
         return [
             {
                 text: this.$t('Panels.StatusPanel.PausePrint'),
@@ -280,7 +282,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 color: 'warning',
                 icon: mdiSelectionRemove,
                 key: 'excludeObjectButton',
-                loading: this.loadings.includes('excludeObjectButton'),
                 status: () => {
                     if (this.multiFunctionButton || this.printing_objects.length < 2) return false
 
@@ -293,7 +294,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 color: 'warning',
                 icon: mdiLayersPlus,
                 key: 'pauseAtLayer',
-                loading: this.loadings.includes('pauseAtLayer'),
                 status: () => {
                     if (this.multiFunctionButton || !this.displayPauseAtLayerButton) return false
 
@@ -346,7 +346,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         return [
             {
                 text: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject'),
-                loadingName: 'excludeObjectButton',
                 icon: mdiSelectionRemove,
                 status: () => this.printing_objects.length > 1,
                 disabled: () => ['paused', 'printing'].includes(this.printer_state),
@@ -354,7 +353,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
             },
             {
                 text: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer'),
-                loadingName: 'pauseAtLayer',
                 icon: mdiLayersPlus,
                 status: () => this.displayPauseAtLayerButton,
                 disabled: () => ['paused', 'printing'].includes(this.printer_state),
@@ -467,8 +465,12 @@ export default class StatusPanel extends Mixins(BaseMixin) {
 
     async btnClearJob() {
         this.loadingClearJob = true
-        await this.$store.dispatch('printer/sendGcode', 'SDCARD_RESET_FILE')
-        this.loadingClearJob = false
+
+        try {
+            await this.$store.dispatch('printer/sendGcode', 'SDCARD_RESET_FILE')
+        } finally {
+            this.loadingClearJob = false
+        }
     }
 
     async btnReprintJob() {

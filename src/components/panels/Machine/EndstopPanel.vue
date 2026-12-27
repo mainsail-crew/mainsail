@@ -14,7 +14,7 @@
         </v-card-text>
         <v-card-actions class="pt-3">
             <v-spacer />
-            <v-btn icon :loading="loadings.includes('queryEndstops')" @click="syncEndstops">
+            <v-btn icon :loading="loading" @click="syncEndstops">
                 <v-icon>{{ mdiSync }}</v-icon>
             </v-btn>
         </v-card-actions>
@@ -34,6 +34,8 @@ import type { EndstopItem } from '@/store/printer/types'
 export default class EndstopPanel extends Mixins(BaseMixin) {
     mdiArrowExpandVertical = mdiArrowExpandVertical
     mdiSync = mdiSync
+
+    loading = false
 
     get items() {
         let output: EndstopItem[] = []
@@ -71,6 +73,7 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
     }
 
     async syncEndstops() {
+        this.loading = true
         const queryEndstops = this.$store.dispatch('printer/queryEndstops')
 
         if (this.existsQueryProbe) {
@@ -81,6 +84,8 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
             await queryEndstops
         } catch (e) {
             window.console.error('[EndstopPanel] Failed to query the endstops', e)
+        } finally {
+            this.loading = false
         }
     }
 }

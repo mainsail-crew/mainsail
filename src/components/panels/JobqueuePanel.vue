@@ -19,7 +19,7 @@
             <v-btn
                 v-if="queueState === 'ready' || queueState === 'loading'"
                 color="warning"
-                :loading="loadings.includes('pauseJobqueue')"
+                :loading="loadingPause"
                 icon
                 tile
                 @click="pauseJobqueue">
@@ -72,6 +72,7 @@ export default class JobqueuePanel extends Mixins(BaseMixin) {
     mdiTrayFull = mdiTrayFull
 
     joblist = []
+    loadingPause = false
 
     get jobs(): ServerJobQueueStateJob[] {
         return this.$store.getters['server/jobQueue/jobs']
@@ -90,10 +91,14 @@ export default class JobqueuePanel extends Mixins(BaseMixin) {
     }
 
     async pauseJobqueue() {
+        this.loadingPause = true
+
         try {
             await this.$store.dispatch('server/jobQueue/pause')
         } catch (e) {
             window.console.error('[JobqueuePanel] Failed to pause the job queue', e)
+        } finally {
+            this.loadingPause = false
         }
     }
 

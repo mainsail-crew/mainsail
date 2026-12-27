@@ -140,9 +140,7 @@ export const actions: ActionTree<PrinterState, RootState> = {
     },
 
     async queryEndstops({ commit }): Promise<void> {
-        const endstops = await Vue.$socket.request('printer.query_endstops.status', undefined, {
-            loading: 'queryEndstops',
-        })
+        const endstops = await Vue.$socket.request('printer.query_endstops.status')
 
         commit('setEndstops', endstops)
     },

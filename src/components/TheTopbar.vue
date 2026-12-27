@@ -36,7 +36,7 @@
                 :text="$vuetify.breakpoint.mdAndUp"
                 color="primary"
                 class="button-min-width-auto px-3 d-none d-sm-flex upload-and-start-button"
-                :loading="loadings.includes('btnUploadAndStart')"
+                :loading="loadingUploadAndStart"
                 @click="btnUploadAndStart">
                 <v-icon class="mr-md-2">{{ mdiFileUpload }}</v-icon>
                 <span class="d-none d-md-inline">{{ $t('App.TopBar.UploadPrint') }}</span>
@@ -80,6 +80,8 @@ import { validGcodeExtensions } from '@/store/variables'
 import Component from 'vue-class-component'
 import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import { formatFilesize } from '@/plugins/helpers'
+import { splitPath } from '@/store/files/helpers'
+import type { FileUploadResponse } from '@/types/moonraker/FileManagerRPC'
 import TheTopCornerMenu from '@/components/TheTopCornerMenu.vue'
 import TheSettingsMenu from '@/components/TheSettingsMenu.vue'
 import Panel from '@/components/ui/Panel.vue'
@@ -123,6 +125,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     topbarHeight = topbarHeight
 
     showEmergencyStopDialog = false
+    loadingUploadAndStart = false
 
     uploadSnackbar: uploadSnackbar = {
         status: false,
@@ -260,26 +263,29 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     async uploadAndStart() {
-        if (!this.fileUploadAndStart?.files?.length) return
+        const file = this.fileUploadAndStart?.files?.[0]
+        if (!file) return
 
-        await this.$store.dispatch('socket/addLoading', { name: 'btnUploadAndStart' })
-        const successFiles = []
-        for (const file of this.fileUploadAndStart.files) {
-            const result = await this.doUploadAndStart(file)
-            successFiles.push(result)
-        }
-
-        await this.$store.dispatch('socket/removeLoading', { name: 'btnUploadAndStart' })
-        for (const file of successFiles) {
-            const text = this.$t('App.TopBar.UploadOfFileSuccessful', { file: file }).toString()
-            this.$toast.success(text)
-        }
-
+        // Without this, selecting the same file again would not trigger a change event. The input has to be reset before
+        // the upload, because the top bar is removed if the connection is lost in the meantime.
         this.fileUploadAndStart.value = ''
+
+        this.loadingUploadAndStart = true
+        let uploadedFile: string | null
+        try {
+            uploadedFile = await this.doUploadAndStart(file)
+        } finally {
+            this.loadingUploadAndStart = false
+        }
+
+        if (uploadedFile === null) return
+
+        this.$toast.success(this.$t('App.TopBar.UploadOfFileSuccessful', { file: uploadedFile }).toString())
         if (this.currentPage !== '/') await this.$router.push('/')
     }
 
-    doUploadAndStart(file: File) {
+    /** Uploads and prints a file. Returns the filename on success, or null on failure or cancellation. */
+    async doUploadAndStart(file: File): Promise<string | null> {
         const formData = new FormData()
         const filename = file.name
 
@@ -291,29 +297,29 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         formData.append('file', file, filename)
         formData.append('print', 'true')
 
-        return new Promise((resolve) => {
-            this.uploadSnackbar.cancelTokenSource = axios.CancelToken.source()
-            axios
-                .post(this.apiUrl + '/server/files/upload', formData, {
-                    cancelToken: this.uploadSnackbar.cancelTokenSource.token,
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                    onUploadProgress: (progressEvent: AxiosProgressEvent) => {
-                        this.uploadSnackbar.percent = (progressEvent.progress ?? 0) * 100
-                        this.uploadSnackbar.speed = progressEvent.rate ?? 0
-                        this.uploadSnackbar.total = progressEvent.total ?? 0
-                    },
-                })
-                .then((result) => {
-                    this.uploadSnackbar.status = false
-                    resolve(result.data.result)
-                })
-                .catch(() => {
-                    this.uploadSnackbar.status = false
-                    this.$store.dispatch('socket/removeLoading', { name: 'btnUploadAndStart' })
-                    const text = this.$t('App.TopBar.CannotUploadTheFile').toString()
-                    this.$toast.error(text)
-                })
-        })
+        this.uploadSnackbar.cancelTokenSource = axios.CancelToken.source()
+
+        try {
+            const response = await axios.post<FileUploadResponse>(this.apiUrl + '/server/files/upload', formData, {
+                cancelToken: this.uploadSnackbar.cancelTokenSource.token,
+                headers: { 'Content-Type': 'multipart/form-data' },
+                onUploadProgress: (progressEvent: AxiosProgressEvent) => {
+                    this.uploadSnackbar.percent = (progressEvent.progress ?? 0) * 100
+                    this.uploadSnackbar.speed = progressEvent.rate ?? 0
+                    this.uploadSnackbar.total = progressEvent.total ?? 0
+                },
+            })
+
+            return splitPath(response.data.item.path).name
+        } catch (e) {
+            if (axios.isCancel(e)) return null
+
+            window.console.error(`[TheTopbar] Failed to upload ${filename}`, e)
+            this.$toast.error(this.$t('App.TopBar.CannotUploadTheFile').toString())
+            return null
+        } finally {
+            this.uploadSnackbar.status = false
+        }
     }
 
     cancelUpload(): void {

@@ -24,7 +24,6 @@
                     v-if="afcLane"
                     :title="$t('Panels.SpoolmanPanel.EjectSpool')"
                     class="px-2 minwidth-0 ml-3"
-                    :loading="loadings.includes('ejectSpool')"
                     @click="ejectSpool">
                     <v-icon>{{ mdiEject }}</v-icon>
                 </v-btn>

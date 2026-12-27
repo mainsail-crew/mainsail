@@ -231,7 +231,7 @@ describe('server/jobQueue/actions', () => {
             expect(jobQueueState(store).queue_state).toBe('loading')
         })
 
-        it('starts and pauses the queue with a loading indicator', async () => {
+        it('starts and pauses the queue', async () => {
             const store = createStore()
             await store.dispatch('jobQueue/init')
 
@@ -241,7 +241,6 @@ describe('server/jobQueue/actions', () => {
 
             await store.dispatch('jobQueue/pause')
             expect(jobQueueState(store).queue_state).toBe('paused')
-            expect(callsOf('server.job_queue.pause')[0][2]).toEqual({ loading: 'pauseJobqueue' })
         })
 
         it('propagates errors to the caller and keeps the state', async () => {
