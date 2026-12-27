@@ -160,6 +160,8 @@
 
             <mmu-filament-status-sync-feedback :y-position="syncFeedbackYPosition" />
 
+            <mmu-filament-status-td1 :y-position="td1YPosition" />
+
             <text x="160" y="60" :class="toolClass">{{ toolText }}</text>
         </g>
 
@@ -582,6 +584,10 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
 
     get syncFeedbackYPosition() {
         return 250
+    }
+
+    get td1YPosition() {
+        return 190
     }
 
     get filamentPosition() {

@@ -959,6 +959,25 @@
                 "Tension": "Tension"
             },
             "Tangle": "Tangle",
+            "Td1": {
+                "ApplyColor": "Apply Measured Color",
+                "AutoOff": "Scan on Every Load: Off",
+                "AutoOn": "Scan on Every Load: On",
+                "Color": "Color: #{color}",
+                "Disable": "Disable",
+                "Enable": "Enable",
+                "Measure": "Measure",
+                "MeasureMoves": "Measure (moves filament)",
+                "ModeAuto": "Scans on every load",
+                "ModeDisabled": "Disabled",
+                "ModeEnabled": "Scans when asked",
+                "NoReading": "No reading",
+                "ReadNow": "Read Now",
+                "Scanner": "TD-1 scanner {serial}",
+                "SharedBowden": "Shared bowden",
+                "Td": "TD: {td}",
+                "Title": "TD-1"
+            },
             "Toolhead": "Toolhead",
             "ToolMapping": "Tool Mapping",
             "ToolTip": {
