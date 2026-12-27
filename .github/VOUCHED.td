@@ -12,6 +12,7 @@
 #
 # Maintainers can vouch via issue/PR comments: "vouch", "vouch @user",
 # or denounce via "denounce" / "denounce @user".
+ahugais
 bigtreetech
 diehardave
 ghzserg
