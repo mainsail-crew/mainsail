@@ -155,24 +155,6 @@ export const actions = {
         })
     },
 
-    async updateSettings(_, payload) {
-        const keyName = payload.keyName
-        let newState = payload.newVal
-        if (
-            'value' in payload &&
-            keyName in payload.value &&
-            typeof payload.value[keyName] !== 'string' &&
-            !Array.isArray(payload.value[keyName])
-        )
-            newState = Object.assign(payload.value[keyName], { ...newState })
-
-        await Vue.$socket.request('server.database.post_item', {
-            namespace: 'mainsail',
-            key: keyName,
-            value: newState,
-        })
-    },
-
     async deleteSetting(_, key: string) {
         await Vue.$socket.request('server.database.delete_item', { namespace: 'mainsail', key })
     },
