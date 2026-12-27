@@ -199,6 +199,7 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
                 return this.$t('Panels.MmuPanel.DryingQueued').toString()
             case 'complete':
                 return this.$t('Panels.MmuPanel.DryingComplete').toString()
+            case 'canceled':
             case 'cancelled':
                 return this.$t('Panels.MmuPanel.DryingCancelled').toString()
             default:

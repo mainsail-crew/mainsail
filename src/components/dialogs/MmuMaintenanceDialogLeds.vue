@@ -1,14 +1,18 @@
 <template>
     <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ title }}</h3>
+        <h3 class="text-subtitle-1 font-weight-medium mb-1">{{ title }}</h3>
 
         <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')" dense>
-            <v-switch v-model="ledsEnable" :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')" hide-details />
+            <v-switch
+                v-model="ledsEnable"
+                :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')"
+                hide-details
+                class="mt-0 pt-0" />
             <v-switch
                 v-model="ledsAnimation"
                 :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Animation')"
                 hide-details
-                class="ml-5" />
+                class="mt-0 pt-0 ml-5" />
         </settings-row>
         <settings-row
             v-if="existsEntryLed"
@@ -32,7 +36,7 @@
             <v-select v-model="statusEffect" :items="statusOptions" hide-details outlined dense />
         </settings-row>
 
-        <v-divider class="my-6" />
+        <v-divider class="my-3" />
     </div>
 </template>
 
@@ -47,6 +51,7 @@ import type { MmuLedsStatus } from '@/types/klipper/happyHare'
 @Component
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ type: String, required: true }) readonly unitName!: string
+    @Prop({ type: Number, default: null }) readonly unitIndex!: number | null
 
     get title() {
         return `MMU Leds - ${convertName(this.unitName)}`
@@ -104,7 +109,7 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     get exitEffect(): string {
-        return this.ledsSetting('exit_effect', 'off')
+        return this.mmuLeds.exit_effect ?? this.ledsSetting('exit_effect', 'off')
     }
 
     set exitEffect(newVal: string) {
@@ -112,13 +117,11 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     get existsStatusLed() {
-        const pins = this.mmuSettings?.status_leds ?? ''
-
-        return pins !== ''
+        return this.ledsSetting('status_leds', '') !== ''
     }
 
     get statusEffect(): string {
-        return this.ledsSetting('status_effect', 'off')
+        return this.mmuLeds.status_effect ?? this.ledsSetting('status_effect', 'off')
     }
 
     set statusEffect(newVal: string) {
@@ -142,7 +145,9 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 
     updateLedSettings(attribute: string, value: string) {
-        this.doSend(`MMU_LED QUIET=1 ${attribute}=${value}`)
+        const unit = this.unitIndex === null ? '' : ` UNIT=${this.unitIndex}`
+
+        this.doSend(`MMU_LED${unit} QUIET=1 ${attribute}=${value}`)
     }
 }
 </script>

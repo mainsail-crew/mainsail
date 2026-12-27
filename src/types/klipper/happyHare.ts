@@ -20,7 +20,8 @@ export type MmuAction =
     | 'Loading'
     | 'Loading Ext'
     | 'Unloading'
-    | 'Unloading Ext'
+    | 'Exiting Ext'
+    | 'Preload'
     | 'Forming Tip'
     | 'Cutting Tip'
     | 'Heating'
@@ -30,7 +31,11 @@ export type MmuAction =
     | 'Cutting Filament'
     | 'Purging'
 
-export type MmuEspoolerState = 'rewind' | 'assist' | 'off'
+export type MmuEspoolerState = 'rewind' | 'assist' | 'print' | 'off' | ''
+
+export type MmuSyncFeedbackState = 'compressed' | 'tension' | 'neutral' | 'inactive' | 'disabled' | 'unavailable'
+
+export type MmuTd1State = '' | 'enabled' | 'auto' | 'disabled'
 
 export interface MmuActiveFilament {
     filament_name?: string
@@ -42,14 +47,86 @@ export interface MmuActiveFilament {
     td?: number | null
 }
 
-/** Status of the `mmu` object */
+export interface MmuSelectorStatus {
+    servo?: 'Up' | 'Down' | 'Move' | 'Unknown'
+    grip?: 'Gripped' | 'Released' | 'Unknown'
+}
+
+export interface MmuEncoderStatus {
+    enabled: boolean
+    encoder_pos: number
+    flow_rate: number
+    detection_mode: MmuEncoderDetectionMode
+    desired_headroom: number
+    detection_length: number
+    headroom: number
+    min_headroom: number
+    analog?: {
+        value: number
+        count: number
+    }
+}
+
+export interface MmuFlowguardStatus {
+    active: boolean
+    enabled: boolean | number
+    encoder_mode?: number
+    trigger?: string
+    reason?: string
+    level?: number
+    max_clog?: number
+    max_tangle?: number
+}
+
+export interface MmuTanglePreventionStatus {
+    enabled: boolean
+    active: boolean
+    boosted: boolean
+    threshold: number
+    release: number
+}
+
+export interface MmuHomingStatus {
+    endstops: string[]
+    [key: string]: unknown
+}
+
+export interface MmuDryingStatus {
+    temp: number | null
+    time: number | null
+    humidity_target: number | null
+    start_time: number | null
+    end_time: number | null
+}
+
+export interface MmuNfcReaderStatus {
+    enabled: boolean
+    active: boolean
+    alive: boolean
+    present: boolean
+    uid: string | null
+}
+
+export interface MmuNfcStatus {
+    unit: string
+    polling: boolean
+    shared: MmuNfcReaderStatus | null
+    gates: Record<string, MmuNfcReaderStatus>
+}
+
+export interface MmuFansStatus {
+    unit: string
+    first_gate: number
+    per_gate: boolean
+    enabled: boolean
+    modes: (number | null)[]
+}
+
+/** Status of the `mmu` object. Optional fields are not reported by every Happy Hare version. */
 export interface MmuStatus {
     enabled: boolean
     num_gates: number
     is_homed: boolean
-    is_locked: boolean
-    is_paused: boolean
-    is_in_print: boolean
     print_state: string
     unit: number
     tool: number
@@ -60,78 +137,82 @@ export interface MmuStatus {
     next_tool: number
     toolchange_purge_volume: number
     last_toolchange: string
-    runout: boolean
     operation: string
     filament: string
     filament_position: number
+    filament_position_live?: number
     filament_pos: number
     filament_direction: MmuDirection
+    filament_cut_fragment?: number
+    filament_cut_fragment_position?: number | null
+    filament_remaining_color?: string
+    homing?: MmuHomingStatus | null
+    config_changes?: Record<string, Record<string, unknown>>
     pending_spool_id: number
     ttg_map: number[]
     endless_spool_groups: number[]
     gate_status: number[]
     gate_filament_name: string[]
     gate_material: string[]
+    gate_vendor?: string[]
     gate_color: string[]
     gate_temperature: number[]
     gate_spool_id: number[]
     gate_speed_override: number[]
     gate_color_rgb: number[][]
+    gate_remaining_weight?: number[]
+    gate_initial_weight?: number[]
+    gate_td?: (number | null)[]
+    gate_td1_color?: string[]
+    gate_spool_rfid?: string[]
+    nfc?: MmuNfcStatus[]
+    td1?: MmuTd1State[]
     slicer_color_rgb: number[][]
     tool_extrusion_multipliers: number[]
     tool_speed_multipliers: number[]
     slicer_tool_map: MmuSlicerToolMap
     action: MmuAction
-    has_bypass: boolean
+    has_bypass?: boolean
     sync_drive: boolean
-    sync_feedback_bias_modelled: number
-    sync_feedback_bias_raw: number
-    sync_feedback_enabled: boolean
-    sync_feedback_state: string
-    sync_feedback_flow_rate: number
-    flowguard?: {
-        trigger: string
-        reason: string
-        level: number
-        max_clog: number
-        max_tangle: number
-        active: boolean
-        enabled: boolean
-    }
-    clog_detection: number
-    clog_detection_enabled: number
-    endless_spool: number
+    sync_mode?: number
+    sync_feedback_bias_modelled: number | null
+    sync_feedback_bias_raw: number | null
+    sync_feedback_enabled: boolean | null
+    sync_feedback_state: MmuSyncFeedbackState | null
+    sync_feedback_flow_rate: number | null
+    sync_feedback_flow_rate_calibrated?: number | null
+    sync_feedback_rd_correction?: number | null
+    flowguard?: MmuFlowguardStatus | null
+    tangle_prevention?: MmuTanglePreventionStatus | null
     endless_spool_enabled: number
     print_start_detection: number
     reason_for_pause: string
-    extruder_filament_remaining: number
+    pause_hint?: string
     spoolman_support: 'off' | 'readonly' | 'push' | 'pull'
     bowden_progress: number
-    espooler_active: MmuEspoolerState
+    espooler_active?: MmuEspoolerState
+    espooler?: MmuEspoolerState[]
     drying_state: MmuDryingState[]
+    drying?: (MmuDryingStatus | null)[]
+    fans?: MmuFansStatus[]
     sensors: {
-        mmu_pre_gate?: boolean
-        mmu_gear?: boolean
-        mmu_gate?: boolean
-        filament_compression?: boolean
-        filament_proportional?: boolean
-        filament_tension?: boolean
-        extruder?: boolean
-        toolhead?: boolean
+        mmu_entry?: boolean | null
+        mmu_exit?: boolean | null
+        mmu_shared_exit?: boolean | null
+        mmu_pre_gate?: boolean | null
+        mmu_gear?: boolean | null
+        mmu_gate?: boolean | null
+        encoder?: boolean | null
+        filament_compression?: boolean | null
+        filament_proportional?: boolean | null
+        filament_tension?: boolean | null
+        extruder?: boolean | null
+        toolhead?: boolean | null
     }
+    selector?: MmuSelectorStatus
     servo?: 'Up' | 'Down' | 'Move' | 'Unknown'
     grip?: 'Gripped' | 'Released' | 'Unknown'
-    encoder?: {
-        enabled: boolean
-        encoder_pos: number
-        flow_rate: number
-        detection_mode: MmuEncoderDetectionMode
-        desired_headroom: number
-        detection_length: number
-        headroom: number
-        min_headroom: number
-    }
-    espooler?: MmuEspoolerState[]
+    encoder?: MmuEncoderStatus | null
 }
 
 /** Status of the `mmu_machine` object, the units are available as `unit_<index>` */
@@ -154,15 +235,23 @@ export type MmuSelectorType =
 export interface MmuMachineUnit {
     name: string
     vendor:
+        | '3DChameleon'
         | '3MS'
         | 'AngryBeaver'
         | 'BoxTurtle'
         | 'EMU'
         | 'ERCF'
         | 'HappyHare'
+        | 'HTLF'
         | 'KMS'
+        | 'LowRider'
         | 'MMX'
+        | 'MMX6'
         | 'NightOwl'
+        | 'Other'
+        | 'PicoMMU'
+        | 'Prusa'
+        | 'QIDI'
         | 'QuattroBox'
         | 'Tradrack'
         | 'VVD'
@@ -181,9 +270,14 @@ export interface MmuMachineUnit {
     environment_sensors?: string[]
     filament_heater?: string
     filament_heaters?: string[]
+    encoders?: string[]
+    fan?: string
+    fans?: string[]
+    nfc_readers?: (string | null)[]
+    td1_devices?: (string | null)[]
 }
 
-export type MmuDryingState = '' | 'active' | 'queued' | 'complete' | 'cancelled'
+export type MmuDryingState = '' | 'active' | 'queued' | 'complete' | 'canceled' | 'cancelled'
 
 /** Status of a filament heater (a Klipper heater_generic) of a unit */
 export interface MmuFilamentHeater {

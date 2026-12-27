@@ -6,7 +6,6 @@
                 block
                 :small="btnSizeSmall"
                 :large="btnSizeLarge"
-                color="secondary"
                 :disabled="disabled"
                 :loading="btnLoading"
                 v-bind="attrs"

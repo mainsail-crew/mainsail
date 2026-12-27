@@ -149,7 +149,7 @@
                         </div>
                     </div>
                     <div class="mt-3">
-                        <v-btn color="secondary" @click="showSpoolmanSpoolChooserDialog = true">
+                        <v-btn @click="showSpoolmanSpoolChooserDialog = true">
                             <v-icon left>{{ mdiAdjust }}</v-icon>
                             {{ $t('Panels.MmuPanel.GateMapDialog.ChooseSpool') }}
                         </v-btn>

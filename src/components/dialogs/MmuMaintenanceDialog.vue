@@ -15,10 +15,14 @@
                 {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Intro') }}
             </v-card-subtitle>
 
-            <v-card-text>
+            <v-card-text class="mmu-maintenance-dialog-body">
                 <mmu-maintenance-dialog-actions />
                 <mmu-maintenance-dialog-unit v-for="i in mmuNumUnits" :key="'unit_' + i" :unit-index="i - 1" />
-                <mmu-maintenance-dialog-leds v-for="unit in mmuLedUnits" :key="'mmuLeds_' + unit" :unit-name="unit" />
+                <mmu-maintenance-dialog-leds
+                    v-for="unit in mmuLedUnits"
+                    :key="'mmuLeds_' + unit"
+                    :unit-name="unit"
+                    :unit-index="ledUnitIndex(unit)" />
                 <mmu-maintenance-dialog-config />
             </v-card-text>
         </panel>
@@ -46,5 +50,26 @@ export default class MmuMaintenanceStateDialog extends Mixins(BaseMixin, MmuMixi
                 return key.slice(9)
             })
     }
+
+    ledUnitIndex(unitName: string): number | null {
+        for (let i = 0; i < this.mmuNumUnits; i++) {
+            if (this.getMmuMachineUnit(i)?.name === unitName) return i
+        }
+
+        return null
+    }
 }
 </script>
+
+<style scoped>
+/* tighter settings rows than the settings pages use */
+.mmu-maintenance-dialog-body ::v-deep .row > .col > .row.flex-row {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.mmu-maintenance-dialog-body ::v-deep .row > .col > .row.flex-row > .col {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+</style>

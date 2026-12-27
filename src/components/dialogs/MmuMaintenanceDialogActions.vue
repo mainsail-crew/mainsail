@@ -7,7 +7,6 @@
                         block
                         small
                         :disabled="!canSend || mmuSyncDrive"
-                        color="secondary"
                         @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=1')">
                         <v-icon left>{{ mdiSync }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Sync') }}
@@ -18,7 +17,6 @@
                         block
                         small
                         :disabled="!canSend || !mmuSyncDrive"
-                        color="secondary"
                         @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=0')">
                         <v-icon left>{{ mdiSyncOff }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unsync') }}
@@ -29,23 +27,13 @@
         <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.ExtruderOnly')" dense>
             <v-row dense>
                 <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend"
-                        color="secondary"
-                        @click="doSend('MMU_LOAD EXTRUDER_ONLY=1')">
+                    <v-btn block small :disabled="!canSend" @click="doSend('MMU_LOAD EXTRUDER_ONLY=1')">
                         <v-icon left>{{ mdiDownloadOutline }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Load') }}
                     </v-btn>
                 </v-col>
                 <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend"
-                        color="secondary"
-                        @click="doSend('MMU_UNLOAD EXTRUDER_ONLY=1')">
+                    <v-btn block small :disabled="!canSend" @click="doSend('MMU_UNLOAD EXTRUDER_ONLY=1')">
                         <v-icon left>{{ mdiUploadOutline }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unload') }}
                     </v-btn>
@@ -55,13 +43,13 @@
         <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.MmuMotors')" dense>
             <v-row dense>
                 <v-col class="col-6">
-                    <v-btn block small :disabled="!canSend" color="secondary" @click="doSend('MMU_MOTORS_ON')">
+                    <v-btn block small :disabled="!canSend" @click="doSend('MMU_MOTORS_ON UNIT=ALL')">
                         <v-icon left>{{ mdiEngineOutline }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.On') }}
                     </v-btn>
                 </v-col>
                 <v-col class="col-6">
-                    <v-btn block small :disabled="!canSend" color="secondary" @click="doSend('MMU_MOTORS_OFF')">
+                    <v-btn block small :disabled="!canSend" @click="doSend('MMU_MOTORS_OFF UNIT=ALL')">
                         <v-icon left>{{ mdiEngineOffOutline }}</v-icon>
                         {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Off') }}
                     </v-btn>
@@ -69,7 +57,7 @@
             </v-row>
         </settings-row>
 
-        <v-divider class="my-6" />
+        <v-divider class="my-3" />
     </div>
 </template>
 
