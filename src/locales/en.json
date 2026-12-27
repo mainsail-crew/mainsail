@@ -131,6 +131,13 @@
             "RecoveringDone": "Recovering {software} done!",
             "Updating": "Updating {software}...",
             "UpdatingDone": "Updating {software} done!"
+        },
+        "UserMenu": {
+            "LdapPasswordDescription": "Your account is managed by an LDAP server, so you can't change your password in Mainsail. Change it where your LDAP account is managed, or ask your administrator.",
+            "LdapUser": "LDAP user",
+            "Logout": "Logout",
+            "ManageUsers": "Manage Users",
+            "MoonrakerUser": "Moonraker user"
         }
     },
     "BedScrews": {

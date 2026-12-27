@@ -131,6 +131,7 @@ import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
 })
 export default class TheSettingsMenu extends Mixins(BaseMixin) {
     @Ref() readonly settingsScroll!: OverlayScrollbarsComponent
+    @Ref() readonly settingsTabsScroll!: OverlayScrollbarsComponent | undefined
 
     mdiCloseThick = mdiCloseThick
     mdiCogs = mdiCogs
@@ -245,6 +246,22 @@ export default class TheSettingsMenu extends Mixins(BaseMixin) {
     @Watch('activeTab')
     activeTabWatch() {
         this.scrollToTop()
+    }
+
+    /** Opens the settings on a specific tab, called by the parent component */
+    async open(tab: string) {
+        this.activeTab = tab
+        this.showSettings = true
+
+        await this.$nextTick()
+        this.scrollToTab(tab)
+    }
+
+    /** The tab list is longer than the dialog, so the tab could be hidden */
+    scrollToTab(tab: string) {
+        // a new dialog doesn't know the height of its content yet, so it couldn't scroll
+        this.settingsTabsScroll?.osInstance()?.update(true)
+        this.settingsTabsScroll?.$el.querySelector(`[href="#${tab}"]`)?.scrollIntoView({ block: 'nearest' })
     }
 
     scrollToTop() {

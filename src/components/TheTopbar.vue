@@ -53,11 +53,9 @@
                 <v-icon class="mr-md-2">{{ mdiAlertOctagonOutline }}</v-icon>
                 <span class="d-none d-md-inline">{{ $t('App.TopBar.EmergencyStop') }}</span>
             </v-btn>
-            <v-btn v-if="isAuthenticated" tile icon class="button-min-width-auto" @click="logout">
-                <v-icon>{{ mdiLogout }}</v-icon>
-            </v-btn>
             <the-notification-menu />
-            <the-settings-menu />
+            <the-user-menu v-if="isLoggedIn" @manage-users="openUserSettings" />
+            <the-settings-menu ref="settingsMenu" />
             <the-top-corner-menu />
         </v-app-bar>
         <v-snackbar v-model="uploadSnackbar.status" :timeout="-1" fixed right bottom>
@@ -87,12 +85,13 @@ import { splitPath } from '@/store/files/helpers'
 import type { FileUploadResponse } from '@/types/moonraker/FileManagerRPC'
 import TheTopCornerMenu from '@/components/TheTopCornerMenu.vue'
 import TheSettingsMenu from '@/components/TheSettingsMenu.vue'
+import TheUserMenu from '@/components/TheUserMenu.vue'
 import Panel from '@/components/ui/Panel.vue'
 import PrinterSelector from '@/components/ui/PrinterSelector.vue'
 import MainsailLogo from '@/components/ui/MainsailLogo.vue'
 import TheNotificationMenu from '@/components/notifications/TheNotificationMenu.vue'
 import { topbarHeight } from '@/store/variables'
-import { mdiAlertOctagonOutline, mdiContentSave, mdiFileUpload, mdiClose, mdiCloseThick, mdiLogout } from '@mdi/js'
+import { mdiAlertOctagonOutline, mdiContentSave, mdiFileUpload, mdiClose, mdiCloseThick } from '@mdi/js'
 import EmergencyStopDialog from '@/components/dialogs/EmergencyStopDialog.vue'
 import InlineSvg from 'vue-inline-svg'
 import ThemeMixin from '@/components/mixins/theme'
@@ -113,6 +112,7 @@ type uploadSnackbar = {
         Panel,
         TheSettingsMenu,
         TheTopCornerMenu,
+        TheUserMenu,
         PrinterSelector,
         MainsailLogo,
         TheNotificationMenu,
@@ -120,7 +120,6 @@ type uploadSnackbar = {
 })
 export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     mdiAlertOctagonOutline = mdiAlertOctagonOutline
-    mdiLogout = mdiLogout
     mdiContentSave = mdiContentSave
     mdiFileUpload = mdiFileUpload
     mdiClose = mdiClose
@@ -143,6 +142,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     formatFilesize = formatFilesize
 
     @Ref() readonly fileUploadAndStart!: HTMLInputElement
+    @Ref() readonly settingsMenu!: TheSettingsMenu
 
     get gcodeInputFileAccept() {
         if (this.isIOS) return []
@@ -215,7 +215,8 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         )
     }
 
-    get isAuthenticated(): boolean {
+    // trusted clients without a login have no user
+    get isLoggedIn(): boolean {
         return this.$store.state.socket.accessToken !== null
     }
 
@@ -237,6 +238,10 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
             default:
                 this.naviDrawer = this.$vuetify.breakpoint.lgAndUp
         }
+    }
+
+    openUserSettings() {
+        this.settingsMenu.open('users')
     }
 
     btnEmergencyStop() {
@@ -333,12 +338,6 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     cancelUpload(): void {
         this.uploadSnackbar.cancelTokenSource?.cancel()
         this.uploadSnackbar.status = false
-    }
-
-    async logout(): Promise<void> {
-        await this.$store.dispatch('socket/logout')
-        this.$socket.close()
-        window.location.reload()
     }
 }
 </script>

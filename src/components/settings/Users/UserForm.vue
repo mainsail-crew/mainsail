@@ -76,7 +76,7 @@ const MIN_PASSWORD_LENGTH = 4
 })
 export default class UserForm extends Mixins(BaseMixin) {
     /** The user whose password is changed, or null to create a new user */
-    @Prop({ type: Object, default: null }) readonly user!: AccessUser | null
+    @Prop({ type: Object, default: null }) readonly user!: Pick<AccessUser, 'username'> | null
 
     valid = false
     loading = false
