@@ -1,8 +1,9 @@
 import router from '@/plugins/router'
 import { ActionTree } from 'vuex'
 import { ConfigJson, RootState } from './types'
+import type { RootMutations } from './mutationTypes'
 
-export const actions: ActionTree<RootState, RootState> = {
+export const actions = {
     switchToDashboard() {
         if (router.currentRoute.fullPath !== '/') router.push('/')
     },
@@ -22,7 +23,7 @@ export const actions: ActionTree<RootState, RootState> = {
         dispatch('socket/setSocket', { hostname, port, path })
     },
 
-    setNaviDrawer({ commit }, payload) {
+    setNaviDrawer({ commit }, payload: boolean | null) {
         commit('setNaviDrawer', payload)
     },
 
@@ -52,6 +53,6 @@ export const actions: ActionTree<RootState, RootState> = {
 
         if (payload.hostname) commit('socket/setData', { hostname: payload.hostname })
         if (payload.port) commit('socket/setData', { port: parseInt(payload.port.toString()) })
-        if (payload.path) commit('socket/setData', { route_prefix: payload.path })
+        if (payload.path) commit('socket/setData', { path: payload.path })
     },
-}
+} satisfies ActionTree<RootState, RootState, RootMutations>

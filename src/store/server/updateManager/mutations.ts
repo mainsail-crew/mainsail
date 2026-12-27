@@ -5,7 +5,7 @@ import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { appendMessage } from '@/store/server/updateManager/helpers'
 import type { UpdateManagerResponseNotification } from '@/types/moonraker/UpdateManagerRPC'
 
-export const mutations: MutationTree<ServerUpdateManagerState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -35,4 +35,4 @@ export const mutations: MutationTree<ServerUpdateManagerState> = {
     resetUpdateResponse(state): void {
         Vue.set(state, 'updateResponse', getDefaultUpdateResponse())
     },
-}
+} satisfies MutationTree<ServerUpdateManagerState>

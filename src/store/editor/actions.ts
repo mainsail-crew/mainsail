@@ -7,11 +7,12 @@ import { sha256 } from 'js-sha256'
 import Vue from 'vue'
 import i18n from '@/plugins/i18n'
 import { escapePath, formatFilesize, hashEditorContent } from '@/plugins/helpers'
+import type { mutations } from '@/store/editor/mutations'
 
 const LOG_PREFIX = '[EDITOR]'
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<EditorState, RootState> = {
+export const actions = {
     reset({ commit, dispatch }): void {
         dispatch('cancelLoad')
         commit('reset')
@@ -142,4 +143,4 @@ export const actions: ActionTree<EditorState, RootState> = {
     updateSourcecode({ commit }, content: string): void {
         commit('updateSourcecode', content)
     },
-}
+} satisfies ActionTree<EditorState, RootState, typeof mutations>

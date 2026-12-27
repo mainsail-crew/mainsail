@@ -13,8 +13,9 @@ import {
     logError,
     NOTES_NAMESPACE,
 } from '@/store/server/history/helpers'
+import type { mutations } from '@/store/server/history/mutations'
 
-export const actions: ActionTree<ServerHistoryState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -85,4 +86,4 @@ export const actions: ActionTree<ServerHistoryState, RootState> = {
 
         commit('setJobNote', payload)
     },
-}
+} satisfies ActionTree<ServerHistoryState, RootState, typeof mutations>

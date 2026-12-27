@@ -314,7 +314,7 @@ import draggable from 'vuedraggable'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { Debounce } from 'vue-debounce-decorator'
 import { PrinterStateMacro } from '@/store/printer/types'
-import { GuiMacrosStateMacrogroup, GuiMacrosStateMacrogroupMacro } from '@/store/gui/macros/types'
+import { GuiMacrosMacrogroup, GuiMacrosStateMacrogroup, GuiMacrosStateMacrogroupMacro } from '@/store/gui/macros/types'
 import {
     mdiDelete,
     mdiSleep,
@@ -347,7 +347,7 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
     mdiMagnify = mdiMagnify
 
     private boolFormEdit = false
-    private editGroupId: string | null = ''
+    private editGroupId = ''
     private searchMacros: string | null = null
 
     get rules() {
@@ -424,8 +424,6 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
     }
 
     get editGroup(): GuiMacrosStateMacrogroup | null {
-        if (this.editGroupId === null) return null
-
         return this.$store.state.gui.macros.macrogroups[this.editGroupId] ?? null
     }
 
@@ -468,7 +466,7 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
         this.boolFormEdit = true
     }
 
-    editMacrogroup(group: GuiMacrosStateMacrogroup) {
+    editMacrogroup(group: GuiMacrosMacrogroup) {
         this.boolFormEdit = true
         this.editGroupId = group.id
     }
@@ -484,7 +482,11 @@ export default class SettingsMacrosTabExpert extends Mixins(BaseMixin, ThemeMixi
         })
     }
 
-    updateMacroFromGroup(macro: GuiMacrosStateMacrogroupMacro, option: string, value: boolean | string | number) {
+    updateMacroFromGroup(
+        macro: GuiMacrosStateMacrogroupMacro,
+        option: keyof GuiMacrosStateMacrogroupMacro,
+        value: boolean | string | number
+    ) {
         this.$store.dispatch('gui/macros/updateMacroFromMacrogroup', {
             id: this.editGroupId,
             macro: macro.name,

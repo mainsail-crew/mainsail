@@ -4,6 +4,7 @@ import { RootState } from '@/store/types'
 import { ServerJobQueueEntry, ServerJobQueueState, ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
 import { isJsonRpcError } from '@/types/moonraker'
 import type { JobQueueChangedNotification } from '@/types/moonraker/JobQueueRPC'
+import type { mutations } from '@/store/server/jobQueue/mutations'
 
 const LOG_PREFIX = '[Server][JobQueue]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -17,7 +18,7 @@ const toQueueEntry = (job: ServerJobQueueStateJob): ServerJobQueueEntry => ({
 const toFilenames = (entries: ServerJobQueueEntry[]): string[] =>
     entries.flatMap((entry) => Array<string>(entry.count).fill(entry.filename))
 
-export const actions: ActionTree<ServerJobQueueState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -124,4 +125,4 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
 
         commit('setStatus', response)
     },
-}
+} satisfies ActionTree<ServerJobQueueState, RootState, typeof mutations>

@@ -4,7 +4,7 @@ import type { ServerState, ServerStateEvent } from './types'
 import type { CpuThrottledNotification, ServiceStateChangedNotification } from '@/types/moonraker/MachineRPC'
 import { maxEventHistory } from '@/store/variables'
 
-export const mutations: MutationTree<ServerState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -73,4 +73,4 @@ export const mutations: MutationTree<ServerState> = {
         if (!state.failed_init_components.includes(component))
             state.failed_init_components = [...state.failed_init_components, component]
     },
-}
+} satisfies MutationTree<ServerState>

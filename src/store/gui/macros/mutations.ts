@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import Vue from 'vue'
 import { GuiMacrosState } from '@/store/gui/macros/types'
 
-export const mutations: MutationTree<GuiMacrosState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -13,4 +13,4 @@ export const mutations: MutationTree<GuiMacrosState> = {
 
         Vue.delete(state.macrogroups, id)
     },
-}
+} satisfies MutationTree<GuiMacrosState>

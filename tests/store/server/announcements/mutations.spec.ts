@@ -65,7 +65,7 @@ describe('server/announcements/mutations', () => {
         const state = createState()
         mutations.setFeeds(state, ['moonraker'])
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

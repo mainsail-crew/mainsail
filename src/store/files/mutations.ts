@@ -11,7 +11,7 @@ import {
 import { isHiddenDirectory, moveKeys, removeKeys, splitPath, toEntry } from '@/store/files/helpers'
 import type { FilePermission, GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
 
-export const mutations: MutationTree<FileState> = {
+export const mutations = {
     reset(state) {
         Object.assign(state, getDefaultState())
     },
@@ -102,4 +102,4 @@ export const mutations: MutationTree<FileState> = {
     resetUpload(state) {
         Object.assign(state.upload, getDefaultUpload())
     },
-}
+} satisfies MutationTree<FileState>

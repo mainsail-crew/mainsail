@@ -4,7 +4,7 @@ import { MutationTree } from 'vuex'
 import { ServerHistoryState, ServerHistoryStateJob } from '@/store/server/history/types'
 import type { HistoryAuxiliaryTotal, HistoryJobTotals } from '@/types/moonraker/HistoryRPC'
 
-export const mutations: MutationTree<ServerHistoryState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -48,4 +48,4 @@ export const mutations: MutationTree<ServerHistoryState> = {
     setAllLoaded(state, allLoaded: boolean): void {
         Vue.set(state, 'all_loaded', allLoaded)
     },
-}
+} satisfies MutationTree<ServerHistoryState>

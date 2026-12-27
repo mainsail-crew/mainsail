@@ -11,12 +11,13 @@ import { v4 as uuidv4 } from 'uuid'
 import { themeDir } from '@/store/variables'
 import { isJsonRpcError, JsonRpcError, NAMESPACE_NOT_FOUND } from '@/types/moonraker'
 import i18n from '@/plugins/i18n'
+import type { mutations } from '@/store/gui/maintenance/mutations'
 
 const LOG_PREFIX = '[GUI][Maintenance]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<GuiMaintenanceState, RootState> = {
+export const actions = {
     reset({ commit }) {
         commit('reset')
     },
@@ -195,4 +196,4 @@ export const actions: ActionTree<GuiMaintenanceState, RootState> = {
 
         await dispatch('store', newEntry)
     },
-}
+} satisfies ActionTree<GuiMaintenanceState, RootState, typeof mutations>

@@ -1,8 +1,9 @@
 import { ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
 import { GuiNavigationState, GuiNavigationStateEntry } from '@/store/gui/navigation/types'
+import type { mutations } from '@/store/gui/navigation/mutations'
 
-export const actions: ActionTree<GuiNavigationState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -23,4 +24,4 @@ export const actions: ActionTree<GuiNavigationState, RootState> = {
         commit('update', { parameter: 'toggleVisibility', entry: payload })
         await dispatch('upload')
     },
-}
+} satisfies ActionTree<GuiNavigationState, RootState, typeof mutations>

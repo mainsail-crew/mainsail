@@ -1,16 +1,17 @@
 import { ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
-import { GuiWebcamState } from '@/store/gui/webcams/types'
+import { GuiWebcamState, GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import Vue from 'vue'
 import i18n from '@/plugins/i18n'
 import { Webcam, WebcamIdentifier, WebcamPostParams } from '@/types/moonraker/WebcamRPC'
 import { isJsonRpcError } from '@/types/moonraker'
+import type { mutations } from '@/store/gui/webcams/mutations'
 
 const LOG_PREFIX = '[GUI][Webcams]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<GuiWebcamState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -33,7 +34,8 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
     },
 
     notifyWebcamsChanged({ commit }, payload: { webcams: Webcam[] }): void {
-        commit('setWebcams', payload.webcams)
+        // Moonraker doesn't validate the service and the extra_data, these are defined by the frontends
+        commit('setWebcams', payload.webcams as GuiWebcamStateWebcam[])
     },
 
     async store({ dispatch, rootState }, payload: { webcam: WebcamPostParams; oldWebcamName?: string }): Promise<void> {
@@ -60,4 +62,4 @@ export const actions: ActionTree<GuiWebcamState, RootState> = {
     async delete(_, identifier: WebcamIdentifier): Promise<void> {
         await Vue.$socket.request('server.webcams.delete_item', identifier)
     },
-}
+} satisfies ActionTree<GuiWebcamState, RootState, typeof mutations>

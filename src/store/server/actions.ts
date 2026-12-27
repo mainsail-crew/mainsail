@@ -10,6 +10,7 @@ import i18n from '@/plugins/i18n'
 import { isJsonRpcError, JSON_RPC_METHOD_NOT_FOUND, KLIPPY_UNAVAILABLE } from '@/types/moonraker'
 import type { ProcStatUpdateNotification } from '@/types/moonraker/MachineRPC'
 import { WebSocketTimeoutError } from '@/plugins/jsonRpcSocket'
+import type { mutations } from '@/store/server/mutations'
 
 const LOG_PREFIX = '[Server]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
@@ -51,7 +52,7 @@ function formatGcodeEvent(event: RawGcodeEvent): ServerStateEvent {
     }
 }
 
-export const actions: ActionTree<ServerState, RootState> = {
+export const actions = {
     reset({ commit, dispatch }): void {
         dispatch('stopKlippyPolling')
 
@@ -71,14 +72,14 @@ export const actions: ActionTree<ServerState, RootState> = {
 
         // The new Moonraker connection has no printer subscription from the previous one.
         dispatch('stopKlippyPolling')
-        dispatch('printer/invalidateInit', null, { root: true })
+        dispatch('printer/invalidateInit', undefined, { root: true })
 
         try {
             await dispatch('initIdentifyClient')
             await dispatch('initServerData')
             // GUI defaults may come from the theme directory loaded by files/init.
             await dispatch('files/init', state.registered_directories, { root: true })
-            await dispatch('gui/init', null, { root: true })
+            await dispatch('gui/init', undefined, { root: true })
 
             await dispatch('initGcodeStore')
             await dispatch('initServerComponents', state.components)
@@ -262,7 +263,7 @@ export const actions: ActionTree<ServerState, RootState> = {
                 // console right after the first load, but klippy is not ready yet
                 const commands = rootState.printer?.gcode?.commands ?? {}
                 if (Object.keys(commands).length === 0) {
-                    dispatch('printer/initGcodes', null, { root: true })
+                    dispatch('printer/initGcodes', undefined, { root: true })
                 }
 
                 return false
@@ -270,7 +271,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
             // printer/init sets the Klippy state after the printer objects are loaded. Klippy can be shut down
             // in the meantime, so the result is the state at the end of the init
-            await dispatch('printer/init', null, { root: true })
+            await dispatch('printer/init', undefined, { root: true })
             return state.klippy_state === 'ready'
         } catch (e) {
             if (isObsolete()) return false
@@ -309,7 +310,7 @@ export const actions: ActionTree<ServerState, RootState> = {
         commit('setKlippyConnected')
 
         try {
-            await dispatch('printer/init', null, { root: true })
+            await dispatch('printer/init', undefined, { root: true })
         } catch (e) {
             // Klippy was disconnected again during the init, so it is polled until it is back
             if (isJsonRpcError(e) && e.code === KLIPPY_UNAVAILABLE) {
@@ -324,7 +325,7 @@ export const actions: ActionTree<ServerState, RootState> = {
 
     notifyKlippyDisconnected({ commit, dispatch }): void {
         commit('setKlippyDisconnected')
-        dispatch('printer/invalidateInit', null, { root: true })
+        dispatch('printer/invalidateInit', undefined, { root: true })
         dispatch('stopKlippyPolling')
         dispatch('startKlippyPolling')
     },
@@ -409,4 +410,4 @@ export const actions: ActionTree<ServerState, RootState> = {
     addFailedInitComponent({ commit }, payload: string): void {
         commit('addFailedInitComponent', payload)
     },
-}
+} satisfies ActionTree<ServerState, RootState, typeof mutations>

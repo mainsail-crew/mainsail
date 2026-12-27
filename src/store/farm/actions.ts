@@ -1,10 +1,11 @@
 import { ActionTree } from 'vuex'
 import { FarmRegisterPrinterPayload, FarmState, FarmUpdatePrinterPayload } from '@/store/farm/types'
 import { RootState } from '@/store/types'
+import type { FarmPrinterMutations } from '@/store/mutationTypes'
 import { printer } from '@/store/farm/printer'
 import { destroyFarmClient } from '@/store/farm/printer/clients'
 
-export const actions: ActionTree<FarmState, RootState> = {
+export const actions = {
     registerPrinter({ commit, dispatch }, payload: FarmRegisterPrinterPayload): void {
         const { id, hostname, port, path, settings } = payload
         if (this.hasModule(['farm', id])) return
@@ -31,4 +32,4 @@ export const actions: ActionTree<FarmState, RootState> = {
         destroyFarmClient(id)
         this.unregisterModule(['farm', id])
     },
-}
+} satisfies ActionTree<FarmState, RootState, FarmPrinterMutations>

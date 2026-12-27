@@ -71,7 +71,7 @@ describe('server/history/mutations', () => {
         const state = createState()
         mutations.setAllLoaded(state, true)
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

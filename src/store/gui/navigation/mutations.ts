@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import { GuiNavigationState, GuiNavigationStateEntry } from './types'
 import Vue from 'vue'
 
-export const mutations: MutationTree<GuiNavigationState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -42,4 +42,4 @@ export const mutations: MutationTree<GuiNavigationState> = {
 
         Vue.set(state, 'entries', entries)
     },
-}
+} satisfies MutationTree<GuiNavigationState>

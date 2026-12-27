@@ -14,6 +14,7 @@ import { themeDir } from '@/store/variables'
 import { JsonRpcSocket } from '@/plugins/jsonRpcSocket'
 import { isRecord } from '@/plugins/helpers'
 import { isJsonRpcError, NAMESPACE_NOT_FOUND } from '@/types/moonraker'
+import type { mutations } from '@/store/farm/printer/mutations'
 
 const LOG_PREFIX = '[FARM]'
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
@@ -61,7 +62,7 @@ const parseMainsail = (value: unknown): FarmPrinterStateMainsail => {
     }
 }
 
-export const actions: ActionTree<FarmPrinterState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -222,4 +223,4 @@ export const actions: ActionTree<FarmPrinterState, RootState> = {
         commit('setSettings', settings)
         await dispatch('gui/remoteprinters/updateSettings', { id: state.id, settings: state.settings }, { root: true })
     },
-}
+} satisfies ActionTree<FarmPrinterState, RootState, typeof mutations>

@@ -45,7 +45,7 @@ describe('server/sensor/mutations', () => {
         const state = getDefaultState()
         mutations.setSensors(state, { power: sensor('power') })
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual(getDefaultState())
     })

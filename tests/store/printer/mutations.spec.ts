@@ -26,7 +26,7 @@ describe('printer/mutations', () => {
         const tempHistory = { source: [] }
         const state = { toolhead: {}, hostname: 'voron', tempHistory } as unknown as PrinterState
 
-        mutations.reset(state, undefined)
+        mutations.reset(state)
 
         expect(state).toEqual({ tempHistory })
     })
@@ -104,7 +104,7 @@ describe('printer/mutations', () => {
             }
             const state: PrinterState = { screws_tilt_adjust: screwsTiltAdjust }
 
-            mutations.clearScrewsTiltAdjust(state, undefined)
+            mutations.clearScrewsTiltAdjust(state)
 
             expect(state.screws_tilt_adjust).toEqual({ error: false, results: {}, max_deviation: 0.1 })
             expect(screwsTiltAdjust.error).toBe(true)
@@ -113,7 +113,7 @@ describe('printer/mutations', () => {
         it('does nothing without a screws_tilt_adjust object', () => {
             const state: PrinterState = {}
 
-            mutations.clearScrewsTiltAdjust(state, undefined)
+            mutations.clearScrewsTiltAdjust(state)
 
             expect(state).toEqual({})
         })

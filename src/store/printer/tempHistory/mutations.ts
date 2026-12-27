@@ -8,7 +8,7 @@ import {
 } from '@/store/printer/tempHistory/types'
 import { recolorSerie } from '@/store/printer/tempHistory/helpers'
 
-export const mutations: MutationTree<PrinterTempHistoryState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -46,4 +46,4 @@ export const mutations: MutationTree<PrinterTempHistoryState> = {
 
         Vue.set(state, 'series', series)
     },
-}
+} satisfies MutationTree<PrinterTempHistoryState>

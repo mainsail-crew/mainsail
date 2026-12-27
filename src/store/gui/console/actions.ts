@@ -2,15 +2,16 @@ import { ActionContext, ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
 import { GuiConsoleState, GuiConsoleStateFilter } from '@/store/gui/console/types'
+import type { mutations } from '@/store/gui/console/mutations'
 
-export const actions: ActionTree<GuiConsoleState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
 
     async clear({ dispatch }): Promise<void> {
         const cleared_since = new Date().valueOf()
-        await dispatch('server/clearGcodeStore', {}, { root: true })
+        await dispatch('server/clearGcodeStore', undefined, { root: true })
         await dispatch('saveSetting', { name: 'cleared_since', value: cleared_since })
     },
 
@@ -51,4 +52,4 @@ export const actions: ActionTree<GuiConsoleState, RootState> = {
         const key = `console.consolefilters.${id}`
         await dispatch('gui/deleteSetting', key, { root: true })
     },
-}
+} satisfies ActionTree<GuiConsoleState, RootState, typeof mutations>

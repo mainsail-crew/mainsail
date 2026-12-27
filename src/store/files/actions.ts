@@ -38,8 +38,9 @@ import type {
     FileUploadResponse,
     GcodeMetadata,
 } from '@/types/moonraker/FileManagerRPC'
+import type { mutations } from '@/store/files/mutations'
 
-export const actions: ActionTree<FileState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         abortUploadQueue()
         commit('reset')
@@ -496,4 +497,4 @@ export const actions: ActionTree<FileState, RootState> = {
         if (!getters['isDirectoryLoaded'](LOGS_ROOT)) return
         setTimeout(() => dispatch('loadDirectory', LOGS_ROOT), ROLLOVER_RELOAD_DELAY)
     },
-}
+} satisfies ActionTree<FileState, RootState, typeof mutations>

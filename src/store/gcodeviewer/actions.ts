@@ -2,8 +2,9 @@ import { ActionTree } from 'vuex'
 import { GCodeViewerInstance, GcodeviewerState } from '@/store/gcodeviewer/types'
 import { RootState } from '@/store/types'
 import { markRaw } from 'vue'
+import type { mutations } from '@/store/gcodeviewer/mutations'
 
-export const actions: ActionTree<GcodeviewerState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -19,4 +20,4 @@ export const actions: ActionTree<GcodeviewerState, RootState> = {
     setLoadedFileBackup({ commit }, payload: string | null): void {
         commit('setValue', { key: 'loadedFileBackup', value: payload })
     },
-}
+} satisfies ActionTree<GcodeviewerState, RootState, typeof mutations>

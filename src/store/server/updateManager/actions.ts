@@ -9,8 +9,9 @@ import type {
     UpdateManagerResponseNotification,
     UpdateManagerStatus,
 } from '@/types/moonraker/UpdateManagerRPC'
+import type { mutations } from '@/store/server/updateManager/mutations'
 
-export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -113,4 +114,4 @@ export const actions: ActionTree<ServerUpdateManagerState, RootState> = {
     resetUpdateResponse({ commit }): void {
         commit('resetUpdateResponse')
     },
-}
+} satisfies ActionTree<ServerUpdateManagerState, RootState, typeof mutations>

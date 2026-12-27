@@ -3,8 +3,9 @@ import { ActionTree } from 'vuex'
 import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
 import { GuiPresetsState, GuiPresetsStatePreset } from '@/store/gui/presets/types'
+import type { mutations } from '@/store/gui/presets/mutations'
 
-export const actions: ActionTree<GuiPresetsState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -30,4 +31,4 @@ export const actions: ActionTree<GuiPresetsState, RootState> = {
         await dispatch('gui/deleteSetting', `presets.presets.${presetId}`, { root: true })
         commit('delete', presetId)
     },
-}
+} satisfies ActionTree<GuiPresetsState, RootState, typeof mutations>

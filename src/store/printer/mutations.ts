@@ -6,7 +6,7 @@ import type { PrinterEndstopsStatus, PrinterInfo, PrinterObjectsStatus } from '@
 import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
 import { isPlainObject } from '@/store/printer/helpers'
 
-export const mutations: MutationTree<PrinterState> = {
+export const mutations = {
     reset(state): void {
         const defaultState = getDefaultState()
 
@@ -63,4 +63,4 @@ export const mutations: MutationTree<PrinterState> = {
 
         Vue.set(state, 'screws_tilt_adjust', { ...state.screws_tilt_adjust, error: false, results: {} })
     },
-}
+} satisfies MutationTree<PrinterState>

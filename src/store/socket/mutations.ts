@@ -1,8 +1,8 @@
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
-import { SocketState } from '@/store/socket/types'
+import { SocketState, SocketStateUpdate } from '@/store/socket/types'
 
-export const mutations: MutationTree<SocketState> = {
+export const mutations = {
     setConnected(state) {
         Vue.set(state, 'isConnected', true)
         Vue.set(state, 'isConnecting', false)
@@ -18,7 +18,7 @@ export const mutations: MutationTree<SocketState> = {
         if (message) Vue.set(state, 'connectionFailedMessage', message)
     },
 
-    setData(state, payload) {
+    setData(state, payload: SocketStateUpdate | { socket: SocketStateUpdate }) {
         if ('socket' in payload) payload = payload.socket
 
         Object.entries(payload).forEach(([key, value]) => {
@@ -57,4 +57,4 @@ export const mutations: MutationTree<SocketState> = {
         Vue.set(state, 'initializationProgress', null)
         Vue.set(state, 'initializationError', null)
     },
-}
+} satisfies MutationTree<SocketState>

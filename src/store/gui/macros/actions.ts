@@ -3,11 +3,12 @@ import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
 import { GuiMacrosState, GuiMacrosStateMacrogroup, GuiMacrosStateMacrogroupMacro } from '@/store/gui/macros/types'
 import { GuiStateDashboard } from '@/store/gui/types'
+import type { mutations } from '@/store/gui/macros/mutations'
 
 const LOG_PREFIX = '[GUI][MACROS]'
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<GuiMacrosState, RootState> = {
+export const actions = {
     reset({ commit }): void {
         commit('reset')
     },
@@ -25,7 +26,7 @@ export const actions: ActionTree<GuiMacrosState, RootState> = {
         await dispatch('gui/saveSetting', { name: key, value: payload.value }, { root: true })
     },
 
-    async groupStore({ dispatch }, value: GuiMacrosStateMacrogroup): Promise<string> {
+    async groupStore({ dispatch }, value: Omit<GuiMacrosStateMacrogroup, 'id'>): Promise<string> {
         const id = uuidv4()
         await dispatch('saveMacrogroup', { id, value })
 
@@ -131,4 +132,4 @@ export const actions: ActionTree<GuiMacrosState, RootState> = {
             await dispatch('gui/saveSetting', { name: `dashboard.${layoutname}`, value: layoutArray }, { root: true })
         }
     },
-}
+} satisfies ActionTree<GuiMacrosState, RootState, typeof mutations>

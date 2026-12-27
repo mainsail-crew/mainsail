@@ -6,12 +6,13 @@ import { getDefaultState } from './index'
 import { excludeKeys, themeDir } from '@/store/variables'
 import { deletePath, isRecord } from '@/plugins/helpers'
 import { isJsonRpcError, JsonRpcError, NAMESPACE_NOT_FOUND } from '@/types/moonraker'
+import type { mutations } from '@/store/gui/mutations'
 
 const LOG_PREFIX = '[GUI]'
 const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
 
-export const actions: ActionTree<GuiState, RootState> = {
+export const actions = {
     reset({ commit, dispatch }) {
         commit('reset')
 
@@ -88,12 +89,12 @@ export const actions: ActionTree<GuiState, RootState> = {
 
         commit('setData', values)
 
-        await dispatch('gui/maintenance/init', null, { root: true }).catch((error) => {
+        await dispatch('gui/maintenance/init', undefined, { root: true }).catch((error) => {
             if (!isJsonRpcError(error)) throw error
             logError('maintenance init failed', error.message)
         })
 
-        await dispatch('gui/webcams/init', null, { root: true })
+        await dispatch('gui/webcams/init', undefined, { root: true })
     },
 
     async getDefaults({ rootGetters }) {
@@ -116,7 +117,7 @@ export const actions: ActionTree<GuiState, RootState> = {
         return defaults
     },
 
-    async restoreValues(_, values) {
+    async restoreValues(_, values: Record<string, unknown>) {
         const keys = Object.keys(values)
 
         // these keys are handled separately, because they are in their own namespaces and not a child of mainsail
@@ -154,29 +155,11 @@ export const actions: ActionTree<GuiState, RootState> = {
         })
     },
 
-    async updateSettings(_, payload) {
-        const keyName = payload.keyName
-        let newState = payload.newVal
-        if (
-            'value' in payload &&
-            keyName in payload.value &&
-            typeof payload.value[keyName] !== 'string' &&
-            !Array.isArray(payload.value[keyName])
-        )
-            newState = Object.assign(payload.value[keyName], { ...newState })
-
-        await Vue.$socket.request('server.database.post_item', {
-            namespace: 'mainsail',
-            key: keyName,
-            value: newState,
-        })
-    },
-
     async deleteSetting(_, key: string) {
         await Vue.$socket.request('server.database.delete_item', { namespace: 'mainsail', key })
     },
 
-    async resetMoonrakerDB(_, payload) {
+    async resetMoonrakerDB(_, payload: string[]) {
         const defaults = await this.dispatch('gui/getDefaults')
 
         for (const key of payload) {
@@ -229,7 +212,7 @@ export const actions: ActionTree<GuiState, RootState> = {
         window.location.reload()
     },
 
-    async backupMoonrakerDB(_, payload) {
+    async backupMoonrakerDB(_, payload: string[]) {
         const backup: Record<string, Record<string, unknown>> = {}
 
         const mainsailDb = (await Vue.$socket
@@ -266,7 +249,10 @@ export const actions: ActionTree<GuiState, RootState> = {
         document.body.removeChild(element)
     },
 
-    async restoreMoonrakerDB(_, payload) {
+    async restoreMoonrakerDB(
+        _,
+        payload: { dbCheckboxes: string[]; restoreObjects: Record<string, Record<string, unknown>> }
+    ) {
         const namespacesArray = await Vue.$socket.request('server.database.list').then((res) => res.namespaces ?? [])
 
         let mainsailArray: string[] = []
@@ -332,7 +318,7 @@ export const actions: ActionTree<GuiState, RootState> = {
         })
     },
 
-    updateGcodeviewerCache({ dispatch, state }, payload) {
+    updateGcodeviewerCache({ dispatch, state }, payload: Record<string, unknown>) {
         const klipperCache = (state.gcodeViewer.klipperCache as Record<string, unknown>) ?? {}
 
         Object.keys(payload).forEach((key) => {
@@ -365,4 +351,4 @@ export const actions: ActionTree<GuiState, RootState> = {
             value,
         })
     },
-}
+} satisfies ActionTree<GuiState, RootState, typeof mutations>

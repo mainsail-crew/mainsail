@@ -3,7 +3,7 @@ import { MutationTree } from 'vuex'
 import { GuiMaintenanceState, GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
 import { getDefaultState } from './index'
 
-export const mutations: MutationTree<GuiMaintenanceState> = {
+export const mutations = {
     reset(state): void {
         Object.assign(state, getDefaultState())
     },
@@ -28,4 +28,4 @@ export const mutations: MutationTree<GuiMaintenanceState> = {
 
         Vue.delete(state.entries, id)
     },
-}
+} satisfies MutationTree<GuiMaintenanceState>
