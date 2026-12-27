@@ -42,6 +42,7 @@ const request = vi.fn(async (method: string, params: Record<string, unknown> = {
 })
 const toast = { success: vi.fn(), error: vi.fn() }
 const windowStub = { console: { error: vi.fn(), debug: vi.fn() } }
+const httpGet = vi.fn()
 const addOneshotToken = vi.fn(async (_: unknown, url: string) => `${url}?token=once`)
 
 const createStore = () =>
@@ -89,6 +90,7 @@ describe('files/actions', () => {
         Vue.$socket = { request } as unknown as typeof Vue.$socket
         // the real HttpClient prefixes relative URLs with the Moonraker URL
         Vue.$http = {
+            get: httpGet,
             post: (url: string, data?: unknown, config?: object) => axios.post(`http://printer${url}`, data, config),
             isCancel: (error: unknown) => axios.isCancel(error),
         } as unknown as typeof Vue.$http
@@ -402,6 +404,34 @@ describe('files/actions', () => {
         await expect(store.dispatch('files/getMediaUrl', 'timelapse/a b.mp4')).resolves.toBe(
             `${url}?access_token=fresh`
         )
+    })
+
+    it('loads the theme images that need a login and removes them after a logout', async () => {
+        const revoke = vi.spyOn(URL, 'revokeObjectURL')
+        const store = createStore()
+        const logoUrl = 'http://printer/server/files/config/.theme/sidebar-logo.svg?timestamp=1000'
+        httpGet.mockResolvedValue({ data: new Blob(['<svg/>'], { type: 'image/svg+xml' }) })
+        responders['server.files.get_directory'] = () =>
+            directoryResponse([], [{ filename: 'sidebar-logo.svg' }, { filename: 'main-background.png' }], 'config')
+        await store.dispatch('files/loadDirectory', 'config/.theme')
+
+        expect(store.getters['files/sidebarLogoUrl']).toBe(logoUrl)
+
+        store.commit('socket/setAccessToken', 'access')
+        expect(store.getters['files/sidebarLogoUrl']).toBeNull()
+
+        await Promise.all([store.dispatch('files/loadThemeImages'), store.dispatch('files/loadThemeImages')])
+        const objectUrl = store.getters['files/sidebarLogoUrl']
+        expect(objectUrl).toMatch(/^blob:/)
+        expect(store.getters['files/isSidebarLogoSvg']).toBe(true)
+        expect(store.getters['files/mainBackgroundUrl']).toContain('main-background.png')
+        expect(httpGet).toHaveBeenCalledWith(logoUrl, { responseType: 'blob' })
+        expect(httpGet).not.toHaveBeenCalledWith(expect.stringContaining('.png'), expect.anything())
+
+        store.commit('socket/setAccessToken', null)
+        await store.dispatch('files/loadThemeImages')
+        expect(filesState(store).themeImages).toEqual({})
+        expect(revoke).toHaveBeenCalledWith(objectUrl)
     })
 
     describe('downloadZip with directories', () => {

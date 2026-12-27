@@ -19,6 +19,7 @@ export const getDefaultState = (): FileState => {
         roots: {},
         directories: {},
         metadata: {},
+        themeImages: {},
         upload: getDefaultUpload(),
     }
 }

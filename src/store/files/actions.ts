@@ -41,8 +41,9 @@ import type {
 import type { mutations } from '@/store/files/mutations'
 
 export const actions = {
-    reset({ commit }): void {
+    reset({ commit, state }): void {
         abortUploadQueue()
+        Object.values(state.themeImages).forEach((objectUrl) => URL.revokeObjectURL(objectUrl))
         commit('reset')
     },
 
@@ -67,6 +68,34 @@ export const actions = {
     async loadConfigRoot({ dispatch }): Promise<void> {
         const config: FileStateDirectory | null = await dispatch('loadDirectory', CONFIG_ROOT)
         if (config && themeDir in config.dirs) await dispatch('loadDirectory', THEME_DIR)
+    },
+
+    /** Loads the theme images that need a login and removes the ones that are no longer used. */
+    async loadThemeImages({ state, getters, commit }): Promise<void> {
+        const urls: string[] = getters.protectedThemeImageUrls
+
+        Object.entries(state.themeImages)
+            .filter(([url]) => !urls.includes(url))
+            .forEach(([url, objectUrl]) => {
+                commit('removeThemeImage', url)
+                URL.revokeObjectURL(objectUrl)
+            })
+
+        await Promise.all(
+            urls
+                .filter((url) => !(url in state.themeImages))
+                .map(async (url) => {
+                    try {
+                        const response = await Vue.$http.get<Blob>(url, { responseType: 'blob' })
+
+                        // the theme could have changed, or another call has loaded the image meanwhile
+                        if (url in state.themeImages || !getters.protectedThemeImageUrls.includes(url)) return
+                        commit('setThemeImage', { url, objectUrl: URL.createObjectURL(response.data) })
+                    } catch (error) {
+                        logError(`cannot load theme image ${url}:`, getErrorMessage(error))
+                    }
+                })
+        )
     },
 
     /**

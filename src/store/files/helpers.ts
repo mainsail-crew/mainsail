@@ -34,6 +34,21 @@ export const THEME_DIR = `${CONFIG_ROOT}/${themeDir}`
 /** Accepted file extensions for theme images (logo and backgrounds) */
 export const THEME_IMAGE_EXTENSIONS = ['.svg', '.jpg', '.jpeg', '.png', '.gif']
 
+/** Accepted file extensions for custom favicons */
+export const THEME_FAVICON_EXTENSIONS = ['.png', '.svg']
+
+/** All images of a theme with their accepted file extensions */
+export const THEME_IMAGES = [
+    { name: 'sidebar-logo', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'sidebar-background', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'main-background', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'favicon-16x16', extensions: THEME_FAVICON_EXTENSIONS },
+    { name: 'favicon-32x32', extensions: THEME_FAVICON_EXTENSIONS },
+]
+
+/** Moonraker sends files with these extensions without a login */
+export const PUBLIC_FILE_EXTENSIONS = ['.png', '.jpg']
+
 /** Delay before the logs root is reloaded after a rollover, so the new files exist */
 export const ROLLOVER_RELOAD_DELAY = 500
 

@@ -5,9 +5,13 @@ import { splitExtension } from '@/plugins/helpers'
 import {
     CONFIG_ROOT,
     GCODES_ROOT,
+    PUBLIC_FILE_EXTENSIONS,
     THEME_DIR,
+    THEME_FAVICON_EXTENSIONS,
+    THEME_IMAGES,
     THEME_IMAGE_EXTENSIONS,
     createGcodeFileBuilder,
+    getExtension,
     getRoot,
     isGcodeFile,
     isHiddenPath,
@@ -146,13 +150,43 @@ export const getters = {
             }`
         },
 
-    sidebarLogoUrl: (_state, getters): string | null => getters.getThemeFileUrl('sidebar-logo', THEME_IMAGE_EXTENSIONS),
+    /**
+     * URLs of the theme images that need a login. <img> tags and CSS can't send the access token,
+     * so `loadThemeImages` loads these images and stores them as object URLs.
+     */
+    protectedThemeImageUrls: (_state, getters, rootState): string[] => {
+        if (!rootState.socket?.accessToken) return []
+
+        return THEME_IMAGES.map(({ name, extensions }): string | null => getters.getThemeFileUrl(name, extensions))
+            .filter((url) => url !== null)
+            .filter((url) => !PUBLIC_FILE_EXTENSIONS.includes(getExtension(url.split('?')[0])))
+    },
+
+    /** Returns null while an image that needs a login is loading. */
+    getThemeImageUrl:
+        (state, getters) =>
+        (acceptName: string, acceptExtensions: string[]): string | null => {
+            const url: string | null = getters.getThemeFileUrl(acceptName, acceptExtensions)
+            if (url === null || !getters.protectedThemeImageUrls.includes(url)) return url
+
+            return state.themeImages[url] ?? null
+        },
+
+    sidebarLogoUrl: (_state, getters): string | null =>
+        getters.getThemeImageUrl('sidebar-logo', THEME_IMAGE_EXTENSIONS),
+
+    /** The object URL of a logo has no file extension, so the type has to be checked with the original URL. */
+    isSidebarLogoSvg: (_state, getters): boolean => {
+        const url: string | null = getters.getThemeFileUrl('sidebar-logo', THEME_IMAGE_EXTENSIONS)
+
+        return url?.includes('.svg?') ?? false
+    },
 
     sidebarBackgroundUrl: (_state, getters): string | null =>
-        getters.getThemeFileUrl('sidebar-background', THEME_IMAGE_EXTENSIONS),
+        getters.getThemeImageUrl('sidebar-background', THEME_IMAGE_EXTENSIONS),
 
     mainBackgroundUrl: (_state, getters): string | null =>
-        getters.getThemeFileUrl('main-background', THEME_IMAGE_EXTENSIONS),
+        getters.getThemeImageUrl('main-background', THEME_IMAGE_EXTENSIONS),
 
     customStylesheetUrl: (_state, getters): string | null => getters.getThemeFileUrl('custom', ['.css']),
 
@@ -160,9 +194,8 @@ export const getters = {
 
     /** Returns the urls of the 16x16 and 32x32 favicons, a missing size falls back to the other one. */
     customFaviconUrls: (_state, getters): [string, string] | null => {
-        const acceptExtensions = ['.png', '.svg']
-        const favicon16: string | null = getters.getThemeFileUrl('favicon-16x16', acceptExtensions)
-        const favicon32: string | null = getters.getThemeFileUrl('favicon-32x32', acceptExtensions)
+        const favicon16: string | null = getters.getThemeImageUrl('favicon-16x16', THEME_FAVICON_EXTENSIONS)
+        const favicon32: string | null = getters.getThemeImageUrl('favicon-32x32', THEME_FAVICON_EXTENSIONS)
         const fallback = favicon16 ?? favicon32
         if (!fallback) return null
 

@@ -195,7 +195,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get isSvgLogo() {
-        return this.sidebarLogo.includes('.svg?timestamp=') || this.sidebarLogo.endsWith('.svg')
+        return this.$store.getters['files/isSidebarLogoSvg'] || this.sidebarLogo.endsWith('.svg')
     }
 
     get logoColor(): string {

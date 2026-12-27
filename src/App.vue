@@ -118,6 +118,10 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         return this.$store.getters['files/customStylesheetUrl']
     }
 
+    get protectedThemeImageUrls(): string[] {
+        return this.$store.getters['files/protectedThemeImageUrls']
+    }
+
     get customFavicons(): [string, string] | null {
         return this.$store.getters['files/customFaviconUrls']
     }
@@ -209,18 +213,40 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     @Watch('customStylesheet')
-    customStylesheetChanged(newVal: string | null): void {
+    async customStylesheetChanged(newVal: string | null): Promise<void> {
+        if (newVal === null) {
+            document.getElementById('customStylesheet')?.remove()
+            return
+        }
+
+        try {
+            // a <link> keeps relative urls in the stylesheet working
+            const href: string = await this.$store.dispatch('socket/addOneshotToken', newVal)
+            // the file could have changed or been deleted meanwhile
+            if (newVal === this.customStylesheet) this.setCustomStylesheet(href)
+        } catch (e) {
+            window.console.error('[App] Failed to load the custom stylesheet', e)
+        }
+    }
+
+    setCustomStylesheet(href: string): void {
         const style = document.getElementById('customStylesheet')
-        if (newVal !== null && style === null) {
-            const newStyle = document.createElement('link')
-            newStyle.id = 'customStylesheet'
-            newStyle.type = 'text/css'
-            newStyle.rel = 'stylesheet'
-            newStyle.href = newVal
-            document.head.appendChild(newStyle)
-        } else if (newVal !== null && style) {
-            style.setAttribute('href', newVal)
-        } else if (style) style.remove()
+        if (style) {
+            style.setAttribute('href', href)
+            return
+        }
+
+        const newStyle = document.createElement('link')
+        newStyle.id = 'customStylesheet'
+        newStyle.type = 'text/css'
+        newStyle.rel = 'stylesheet'
+        newStyle.href = href
+        document.head.appendChild(newStyle)
+    }
+
+    @Watch('protectedThemeImageUrls')
+    protectedThemeImageUrlsChanged(): void {
+        this.$store.dispatch('files/loadThemeImages')
     }
 
     @Watch('current_file')
@@ -374,13 +400,18 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
 
         // fetch the CSS file and append it to the head
         fetch(newVal)
-            .then((response) => response.text())
+            .then((response) => {
+                if (!response.ok) throw new Error(`Unexpected response status: ${response.status}`)
+
+                return response.text()
+            })
             .then((css) => {
                 const newStyle = document.createElement('style')
                 newStyle.id = 'theme-css'
                 newStyle.innerHTML = css
                 document.head.appendChild(newStyle)
             })
+            .catch((e) => window.console.error('[App] Failed to load the theme stylesheet', e))
     }
 
     @Watch('print_percent')

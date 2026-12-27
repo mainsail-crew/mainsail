@@ -171,14 +171,20 @@ export default class NavigationMixin extends Mixins(BaseMixin) {
             return
         }
 
-        const content = await fetch(newVal)
-            .then((res) => res.json())
+        const content = await this.$http
+            .get<NaviPoint[]>(newVal)
+            .then(({ data }) => {
+                // axios returns invalid JSON as a string
+                if (!Array.isArray(data)) throw new Error('The file must contain a JSON array')
+
+                return data
+            })
             .catch((err) => {
-                window.console.error('Unable to parse .theme/navi.json.', err)
+                window.console.error('Unable to load .theme/navi.json.', err)
                 return null
             })
 
-        if (!Array.isArray(content)) {
+        if (content === null) {
             this.customNaviLinksStatus = 'error'
             return
         }
