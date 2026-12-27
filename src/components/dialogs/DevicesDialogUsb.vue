@@ -29,7 +29,6 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import type { RPCResult } from '@/types/moonraker'
 import type { UsbDevice } from '@/types/moonraker/MachineRPC'
 
 @Component
@@ -49,12 +48,16 @@ export default class DevicesDialogUsb extends Mixins(BaseMixin) {
     async refresh() {
         this.loading = true
 
-        this.devices = await fetch(this.apiUrl + '/machine/peripherals/usb')
-            .then((res) => res.json())
-            .then((res: { result?: RPCResult<'machine.peripherals.usb'> }) => res.result?.usb_devices ?? [])
-
-        this.loading = false
-        this.loaded = true
+        try {
+            const { usb_devices } = await this.$socket.request('machine.peripherals.usb')
+            this.devices = usb_devices
+            this.loaded = true
+        } catch (e) {
+            window.console.error('[DevicesDialogUsb] Failed to load the devices', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.loading = false
+        }
     }
 }
 </script>

@@ -31,7 +31,6 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import type { RPCResult } from '@/types/moonraker'
 import type { SerialDevice } from '@/types/moonraker/MachineRPC'
 
 @Component
@@ -51,12 +50,16 @@ export default class DevicesDialogSerial extends Mixins(BaseMixin) {
     async refresh() {
         this.loading = true
 
-        this.devices = await fetch(this.apiUrl + '/machine/peripherals/serial')
-            .then((res) => res.json())
-            .then((res: { result?: RPCResult<'machine.peripherals.serial'> }) => res.result?.serial_devices ?? [])
-
-        this.loading = false
-        this.loaded = true
+        try {
+            const { serial_devices } = await this.$socket.request('machine.peripherals.serial')
+            this.devices = serial_devices
+            this.loaded = true
+        } catch (e) {
+            window.console.error('[DevicesDialogSerial] Failed to load the devices', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.loading = false
+        }
     }
 }
 </script>

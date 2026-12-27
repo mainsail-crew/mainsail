@@ -33,7 +33,6 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import type { RPCResult } from '@/types/moonraker'
 import type { LibcameraDevice, V4l2Device } from '@/types/moonraker/MachineRPC'
 
 @Component
@@ -68,15 +67,17 @@ export default class DevicesDialogVideo extends Mixins(BaseMixin) {
     async refresh() {
         this.loading = true
 
-        const result = await fetch(this.apiUrl + '/machine/peripherals/video')
-            .then((res) => res.json())
-            .then((res: { result?: RPCResult<'machine.peripherals.video'> }) => res.result)
-
-        this.v4l2Devices = result?.v4l2_devices ?? []
-        this.libcameraDevices = result?.libcamera_devices ?? []
-
-        this.loading = false
-        this.loaded = true
+        try {
+            const result = await this.$socket.request('machine.peripherals.video')
+            this.v4l2Devices = result.v4l2_devices ?? []
+            this.libcameraDevices = result.libcamera_devices ?? []
+            this.loaded = true
+        } catch (e) {
+            window.console.error('[DevicesDialogVideo] Failed to load the devices', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.loading = false
+        }
     }
 }
 </script>
