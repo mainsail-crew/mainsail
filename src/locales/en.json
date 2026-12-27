@@ -512,6 +512,7 @@
     },
     "LoginDialog": {
         "AuthSource": "Authentication Source",
+        "ForgotPassword": "Forgot your password?",
         "Login": "Login",
         "LoginFailed": "Login failed. Please check your credentials.",
         "LoginRequired": "Login required",
@@ -519,8 +520,10 @@
         "Password": "Password",
         "PasswordRequired": "Password is required",
         "ReloadPage": "Reload page",
+        "UntrustedHint": "Moonraker does not trust this connection. Log in, or add the IP address of your device to trusted_clients in the moonraker.conf.",
         "Username": "Username",
-        "UsernameRequired": "Username is required"
+        "UsernameRequired": "Username is required",
+        "WhyLogin": "Why do I see this?"
     },
     "Machine": {
         "ConfigFilesPanel": {

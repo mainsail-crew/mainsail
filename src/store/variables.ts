@@ -223,3 +223,5 @@ export const klipperRepos: KlipperRepos = {
 }
 
 export const docsUrlThumbnail = 'https://docs.mainsail.xyz/features/thumbnails/'
+export const docsUrlForgotPassword = 'https://docs.mainsail.xyz/features/authorization/#forgot-password'
+export const docsUrlLoginDialog = 'https://docs.mainsail.xyz/faq/login-dialog/'
