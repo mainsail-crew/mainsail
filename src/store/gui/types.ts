@@ -231,6 +231,7 @@ export interface GuiState {
             showLogos: boolean
             showName: boolean
             showClimate: boolean
+            showToolNumber: boolean
             showUnavailableSpoolColor: boolean
         }
     }

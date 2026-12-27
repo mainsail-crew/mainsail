@@ -11,7 +11,8 @@
 
         <div class="mmu-unit-box d-flex zindex-3 pb-1 pt-2 position-relative" :class="gateClass">
             <div class="d-flex w-100 gate-contents">
-                <span class="gate-number rounded" :class="gateNumberClass">
+                <span class="gate-number" :class="gateNumberClass">
+                    <span v-if="toolLabel" class="gate-tool">{{ toolLabel }}</span>
                     {{ gateName }}
                 </span>
             </div>
@@ -59,6 +60,19 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
 
     get gateName() {
         return this.gateIndex === TOOL_GATE_BYPASS ? 'Bypass' : this.gateIndex.toString()
+    }
+
+    get showToolNumber(): boolean {
+        return this.$store.state.gui.view.mmu.showToolNumber ?? true
+    }
+
+    get toolLabel() {
+        if (!this.showToolNumber) return ''
+
+        const tool = this.ttgMap.indexOf(this.gateIndex)
+        if (tool === -1) return ''
+
+        return this.ttgMap.lastIndexOf(this.gateIndex) === tool ? `T${tool}` : `T${tool}+`
     }
 
     get gateStatus() {
@@ -153,6 +167,7 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
 .gate-number {
     margin-left: 2px;
     border: 2px solid #808080;
+    border-radius: 6px;
     width: 80%;
     position: relative;
     z-index: 4;
@@ -161,6 +176,24 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
     font-weight: bold;
     line-height: 16px;
     font-size: 14px;
+}
+
+.gate-tool {
+    position: absolute;
+    top: -5px;
+    left: -8px;
+    padding: 0 3px;
+    border-radius: 5px;
+    background-color: #1e1e1e;
+    color: #a0a0a0;
+    font-weight: 600;
+    line-height: 11px;
+    font-size: 9px;
+}
+
+html.theme--light .gate-tool {
+    background-color: #a8a8a8;
+    color: #303030;
 }
 
 html.theme--light .gate-number {

@@ -282,6 +282,7 @@ export const getDefaultState = (): GuiState => {
                 showLogos: true,
                 showName: true,
                 showClimate: true,
+                showToolNumber: true,
                 showUnavailableSpoolColor: false,
             },
             tempchart: {

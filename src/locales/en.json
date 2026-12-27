@@ -922,6 +922,7 @@
             "ShowDetails": "Filament Details",
             "ShowLogos": "Display Logo",
             "ShowName": "Display Unit Name",
+            "ShowToolNumber": "Display Tool Number",
             "ShowTtgMap": "TTG Map",
             "ShowUnavailableSpoolColor": "Show Unavailable Spools",
             "StartPrintDialogMmu": {
