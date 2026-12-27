@@ -61,7 +61,7 @@
 
         <v-card-text :class="{ 'mmu-disabled': !enabled }">
             <v-row>
-                <v-col class="pb-0">
+                <v-col class="mmu-units pb-0">
                     <mmu-unit
                         v-for="i in mmuNumUnits"
                         :key="i"
@@ -110,7 +110,7 @@
                 </v-col>
             </v-row>
         </v-card-text>
-        <template v-if="reasonForPause">
+        <template v-if="mmuReasonForPause">
             <v-divider />
             <v-card-text class="pt-3">
                 <v-row>
@@ -121,7 +121,10 @@
                         <div class="text--secondary body-1">
                             <strong>{{ $t('Panels.MmuPanel.LastError') }}</strong>
                         </div>
-                        <div class="text--disabled body-2">{{ reasonForPause }}</div>
+                        <div class="text--disabled body-2 text-pre-line">{{ mmuReasonForPause }}</div>
+                        <div v-if="mmuPauseHint" class="text--secondary body-2 text-pre-line mt-1">
+                            {{ mmuPauseHint }}
+                        </div>
                     </v-col>
                 </v-row>
             </v-card-text>
@@ -257,10 +260,6 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
 
     get nextTool() {
         return this.mmu?.next_tool ?? TOOL_GATE_UNKNOWN
-    }
-
-    get reasonForPause() {
-        return this.mmu?.reason_for_pause ?? null
     }
 
     get fileForTtgMap() {

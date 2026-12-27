@@ -969,6 +969,19 @@
                 "Temperature": "Temperature",
                 "ToolNotUsed": "{tool} not used in this print, choose default mapping"
             },
+            "UnitStatus": {
+                "DryingTime": "Drying time",
+                "Fan": "Fan: {mode}, {state}",
+                "FanAuto": "Auto",
+                "FanOff": "Off",
+                "FanOn": "On",
+                "FanRunning": "running",
+                "FanStopped": "stopped",
+                "GateFan": "Gate {gate} fan: {mode}, {state}",
+                "Humidity": "Humidity",
+                "TargetHumidity": "Target humidity",
+                "Temperature": "Temperature"
+            },
             "Unknown": "Unknown"
         },
         "SpoolmanPanel": {

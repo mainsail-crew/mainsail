@@ -263,6 +263,14 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return this.mmu?.espooler
     }
 
+    get mmuReasonForPause(): string {
+        return this.mmu?.reason_for_pause ?? ''
+    }
+
+    get mmuPauseHint(): string {
+        return this.mmu?.pause_hint ?? ''
+    }
+
     get configGateHomingEndstop(): string {
         const endstop = this.mmuSettings.gate_homing_endstop
 
