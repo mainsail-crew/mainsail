@@ -10,6 +10,9 @@ const NO_AUTHORIZATION: MoonrakerAuthInfo = {
     trusted: true,
 }
 
+/** A client has to log in, if Moonraker forces a login or doesn't trust the client. */
+export const isLoginNeeded = (authInfo: MoonrakerAuthInfo): boolean => authInfo.login_required || !authInfo.trusted
+
 /**
  * Loads the authorization status of this client. Throws if Moonraker is not reachable.
  * @param baseUrl - `//host:port/path` of Moonraker. Default: the current printer

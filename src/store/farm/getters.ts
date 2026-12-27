@@ -17,5 +17,5 @@ export const getters = {
     printerSocket:
         (state) =>
         (id: string): FarmPrinterConnectionState =>
-            state[id]?.socket ?? { isConnected: false, isConnecting: false },
+            state[id]?.socket ?? { isConnected: false, isConnecting: false, loginRequired: false },
 } satisfies GetterTree<FarmState, RootState>

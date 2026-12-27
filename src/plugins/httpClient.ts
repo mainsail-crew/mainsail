@@ -15,7 +15,10 @@ const isPublicAuthEndpoint = (url?: string): boolean =>
  */
 export const isRefreshTokenRejected = (error: unknown): boolean => isAxiosError(error) && error.response?.status === 401
 
-type RetryableRequestConfig = AxiosRequestConfig & { _retry?: boolean }
+/** `skipSession`: don't use (or refresh) the session of the current printer, e.g. for requests to other printers */
+export type HttpRequestConfig<D = unknown> = AxiosRequestConfig<D> & { skipSession?: boolean }
+
+type RetryableRequestConfig = HttpRequestConfig & { _retry?: boolean }
 
 /**
  * HTTP client for the Moonraker API.
@@ -36,7 +39,8 @@ export class HttpClient {
 
         this.instance.interceptors.request.use((config) => {
             const token = this.store.state.socket?.accessToken
-            if (token && !isPublicAuthEndpoint(config.url)) {
+            const { skipSession } = config as HttpRequestConfig
+            if (token && !skipSession && !isPublicAuthEndpoint(config.url)) {
                 config.headers.set('Authorization', `Bearer ${token}`)
             }
 
@@ -63,7 +67,7 @@ export class HttpClient {
         if (!isAxiosError(error) || error.response?.status !== 401 || !error.config) throw error
 
         const request = error.config as RetryableRequestConfig
-        if (request._retry || isPublicAuthEndpoint(request.url)) throw error
+        if (request._retry || request.skipSession || isPublicAuthEndpoint(request.url)) throw error
 
         // without a refresh token, there is nothing to refresh
         const refreshToken = this.store.state.socket?.refreshToken ?? _Vue.$refreshTokenStorage?.getRefreshToken()
@@ -100,7 +104,7 @@ export class HttpClient {
         return this.refreshPromise
     }
 
-    get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
+    get<T = unknown>(url: string, config?: HttpRequestConfig): Promise<AxiosResponse<T>> {
         return this.instance.get<T>(url, config)
     }
 

@@ -1,3 +1,4 @@
+import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import {
     FarmPrinterSettings,
@@ -10,7 +11,15 @@ import { GuiState } from '@/store/gui/types'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import { createFarmClient, getFarmClient } from '@/store/farm/printer/clients'
 import { getDefaultMainsail } from '@/store/farm/printer/index'
+import {
+    MoonrakerAuthLoginRequest,
+    MoonrakerAuthLoginResponse,
+    MoonrakerAuthRefreshJwtRequest,
+    MoonrakerAuthRefreshJwtResponse,
+} from '@/store/socket/types'
 import { themeDir } from '@/store/variables'
+import { isRefreshTokenRejected } from '@/plugins/httpClient'
+import { isLoginNeeded, requestAuthInfo } from '@/plugins/moonrakerAuth'
 import { JsonRpcSocket } from '@/plugins/jsonRpcSocket'
 import { isRecord } from '@/plugins/helpers'
 import { isJsonRpcError, NAMESPACE_NOT_FOUND } from '@/types/moonraker'
@@ -70,7 +79,7 @@ export const actions = {
     /** Opens a new connection. An existing connection is dropped, so this is also used to reconnect. */
     connect({ state, commit, dispatch, getters }): void {
         // an existing connection is dropped without onClose, so reset its state here
-        commit('setSocket', { isConnected: false, isConnecting: true })
+        commit('setSocket', { isConnected: false, isConnecting: true, loginRequired: false })
         commit('setKlippyState', 'disconnected')
 
         const client =
@@ -78,6 +87,7 @@ export const actions = {
             createFarmClient(state.id, getters.socketUrl, {
                 onOpen: () => dispatch('onOpen'),
                 onClose: () => dispatch('onClose'),
+                prepareUrl: (url) => dispatch('prepareUrl', url),
                 onNotification: ({ method, params }) => {
                     const action = NOTIFICATION_ACTIONS[method]
                     if (action) dispatch(action, params?.[0])
@@ -90,6 +100,75 @@ export const actions = {
 
     disconnect({ state }): void {
         getFarmClient(state.id)?.close()
+    },
+
+    /**
+     * Checks the authorization before every connection attempt.
+     * Returns the websocket url (with a oneshot token, if needed), or null if the user has to log in first.
+     * Throws if Moonraker is not reachable, which counts as a failed connection attempt.
+     */
+    async prepareUrl({ commit, dispatch, getters }, url: string): Promise<string | null> {
+        const baseUrl: string = getters.baseUrl
+        const authInfo = await requestAuthInfo(baseUrl)
+        // the printer was changed or removed in the meantime
+        if (getters.baseUrl !== baseUrl) return null
+
+        commit('setAuthInfo', authInfo)
+        if (!isLoginNeeded(authInfo)) return url
+
+        const accessToken: string | null = await dispatch('restoreSession')
+        if (getters.baseUrl !== baseUrl) return null
+
+        if (accessToken === null) {
+            dispatch('onClose')
+            commit('setSocket', { loginRequired: true })
+            return null
+        }
+
+        const { data: token } = await Vue.$http.get<string>(`${baseUrl}/access/oneshot_token`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            // the session of the current printer is not valid for this printer
+            skipSession: true,
+        })
+
+        return `${url}?token=${encodeURIComponent(token)}`
+    },
+
+    /**
+     * Gets a new access token with the stored refresh token.
+     * Returns null if there is no valid refresh token. Throws if Moonraker could not check the token.
+     */
+    async restoreSession({ getters }): Promise<string | null> {
+        const storageKey: string = getters.tokenStorageKey
+        const refreshToken = Vue.$refreshTokenStorage.getRefreshToken(storageKey)
+        if (!refreshToken) return null
+
+        try {
+            const response = await Vue.$http.post<MoonrakerAuthRefreshJwtResponse, MoonrakerAuthRefreshJwtRequest>(
+                `${getters.baseUrl}/access/refresh_jwt`,
+                { refresh_token: refreshToken }
+            )
+
+            return response.data.token
+        } catch (error) {
+            // let the client retry
+            if (!isRefreshTokenRejected(error)) throw error
+
+            Vue.$refreshTokenStorage.remove(storageKey)
+            return null
+        }
+    },
+
+    /** Logs in to this printer, stores the refresh token and connects. Throws if Moonraker rejects the login. */
+    async login({ dispatch, getters }, payload: MoonrakerAuthLoginRequest): Promise<void> {
+        const storageKey: string = getters.tokenStorageKey
+        const { data } = await Vue.$http.post<MoonrakerAuthLoginResponse, MoonrakerAuthLoginRequest>(
+            `${getters.baseUrl}/access/login`,
+            payload
+        )
+
+        Vue.$refreshTokenStorage.set(data.refresh_token, { username: data.username, source: data.source }, storageKey)
+        dispatch('connect')
     },
 
     async onOpen({ commit, dispatch }): Promise<void> {

@@ -214,7 +214,7 @@ export const actions = {
         commit('resetInitialization')
     },
 
-    async login({ commit }, payload: MoonrakerAuthLoginRequest) {
+    async login({ commit, dispatch }, payload: MoonrakerAuthLoginRequest) {
         const response = await Vue.$http.post<MoonrakerAuthLoginResponse, MoonrakerAuthLoginRequest>(
             '/access/login',
             payload
@@ -231,6 +231,9 @@ export const actions = {
             username: response.data.username,
             source: response.data.source,
         })
+
+        // the farm can contain the same printer, and it uses the same stored token
+        dispatch('farm/connectWithStoredLogin', undefined, { root: true })
 
         return response.data
     },

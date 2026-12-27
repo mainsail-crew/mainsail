@@ -32,6 +32,25 @@ describe('HttpClient', () => {
         expect(config.headers.get('Authorization')).toBe('Bearer access')
     })
 
+    it('does not use the session of the current printer with skipSession', async () => {
+        const dispatch = vi.fn()
+        const store = {
+            state: { socket: { accessToken: 'access', refreshToken: 'refresh' } },
+            dispatch,
+        } as unknown as Store<RootState>
+        const adapter = vi.fn((config: InternalAxiosRequestConfig) => Promise.reject(httpError(401, config)))
+
+        const request = new HttpClient({ store }).get('//other/access/oneshot_token', {
+            adapter,
+            headers: { Authorization: 'Bearer other' },
+            skipSession: true,
+        })
+        await expect(request).rejects.toThrow('Status 401')
+
+        expect(adapter.mock.calls[0][0].headers.get('Authorization')).toBe('Bearer other')
+        expect(dispatch).not.toHaveBeenCalled()
+    })
+
     it.each([
         { name: 'ends the session if Moonraker rejects the refresh token', error: httpError(401), ended: true },
         { name: 'keeps the session after a network error', error: new AxiosError('Network Error'), ended: false },

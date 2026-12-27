@@ -19,7 +19,9 @@ const createState = (overrides: DeepPartial<FarmPrinterState> = {}): FarmPrinter
             protocol: 'ws',
             isConnected: true,
             isConnecting: false,
+            loginRequired: false,
         },
+        authInfo: null,
         klippyState: 'ready',
         data: {},
         currentFile: null,
@@ -268,5 +270,22 @@ describe('farm/printer getters: webcams', () => {
         ] as FarmPrinterState['webcams']
 
         expect(createGetters(state).webcams.map((webcam: { name: string }) => webcam.name)).toEqual(['a'])
+    })
+})
+
+describe('farm/printer getters: logoUrl', () => {
+    it.each([
+        { trusted: true, expected: '//printer.local:7125/server/files/config/.theme/sidebar-logo.svg' },
+        { trusted: false, expected: null },
+    ])('returns $expected for an svg logo with trusted: $trusted', ({ trusted, expected }) => {
+        const state = createState({ themeFiles: ['.theme/sidebar-logo.svg'] })
+        state.authInfo = {
+            available_sources: ['moonraker'],
+            default_source: 'moonraker',
+            login_required: false,
+            trusted,
+        }
+
+        expect(createGetters(state).logoUrl).toBe(expected)
     })
 })

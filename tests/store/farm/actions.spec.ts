@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Vue from 'vue'
 import Vuex, { Store } from 'vuex'
+import { AxiosError, type AxiosResponse } from 'axios'
 import type { FarmState } from '@/store/farm/types'
 import type { RootState } from '@/store/types'
 
@@ -80,6 +81,22 @@ const defaultResponders = (): Record<string, Responder> => ({
     'server.files.metadata': (params) => ({ filename: params.filename, modified: 0, size: 0, filament_total: 1000 }),
 })
 
+const get = vi.fn()
+const post = vi.fn()
+const tokens: Record<string, string> = {}
+const TOKEN_KEY = 'printer.local:7125'
+
+const httpError = (status: number) =>
+    new AxiosError('Request failed', undefined, undefined, undefined, { status } as AxiosResponse)
+
+/** Moonraker answers of the /access endpoints */
+const mockAuthInfo = (info: { trusted: boolean; login_required: boolean }) =>
+    get.mockImplementation(async (url: string) => {
+        if (url.endsWith('/access/oneshot_token')) return { data: 'ONE+SHOT' }
+
+        return { data: { available_sources: ['moonraker'], default_source: 'moonraker', ...info } }
+    })
+
 Vue.use(Vuex)
 
 const stores: Store<RootState>[] = []
@@ -103,12 +120,26 @@ const createStore = async () => {
 
 const registerPrinter = async (store: Store<RootState>, id = 'p1') => {
     await store.dispatch('farm/registerPrinter', { id, hostname: 'printer.local', port: 7125, path: '' })
+    await flush()
     lastSocket().open()
     await flush()
 }
 
 describe('farm store actions', () => {
+    const originalHttp = Vue.$http
+    const originalStorage = Vue.$refreshTokenStorage
+
     beforeEach(() => {
+        get.mockReset()
+        post.mockReset()
+        mockAuthInfo({ trusted: true, login_required: false })
+        Object.keys(tokens).forEach((key) => delete tokens[key])
+        Vue.$http = { get, post } as unknown as typeof Vue.$http
+        Vue.$refreshTokenStorage = {
+            getRefreshToken: (key: string) => tokens[key] ?? null,
+            set: (token: string, _metadata: unknown, key: string) => (tokens[key] = token),
+            remove: (key: string) => delete tokens[key],
+        } as unknown as typeof Vue.$refreshTokenStorage
         FakeWebSocket.instances = []
         FakeWebSocket.responders = defaultResponders()
         vi.stubGlobal('WebSocket', FakeWebSocket)
@@ -122,6 +153,8 @@ describe('farm store actions', () => {
             for (const id of Object.keys(store.state.farm ?? {})) await store.dispatch('farm/unregisterPrinter', id)
         }
         vi.unstubAllGlobals()
+        Vue.$http = originalHttp
+        Vue.$refreshTokenStorage = originalStorage
     })
 
     it('connects and loads the printer data', async () => {
@@ -238,6 +271,7 @@ describe('farm store actions', () => {
         const oldSocket = lastSocket()
 
         await store.dispatch('farm/updatePrinter', { id: 'p1', hostname: 'other.local', port: 7130, path: '/x' })
+        await flush()
 
         expect(lastSocket()).not.toBe(oldSocket)
         expect(lastSocket().url).toBe('ws://other.local:7130/x/websocket')
@@ -254,6 +288,120 @@ describe('farm store actions', () => {
 
         expect(socket.readyState).toBe(3)
         expect(printerState(store)).toBeUndefined()
+    })
+
+    describe('login', () => {
+        const register = async (store: Store<RootState>) => {
+            await store.dispatch('farm/registerPrinter', { id: 'p1', hostname: 'printer.local', port: 7125, path: '' })
+            await flush()
+        }
+
+        it.each([
+            { trusted: false, login_required: false },
+            { trusted: true, login_required: true },
+        ])('requires a login for trusted: $trusted, login_required: $login_required', async (info) => {
+            mockAuthInfo(info)
+            const { store } = await createStore()
+            await register(store)
+
+            expect(get).toHaveBeenCalledWith('//printer.local:7125/access/info')
+            expect(FakeWebSocket.instances).toHaveLength(0)
+            expect(printerState(store).socket).toMatchObject({
+                isConnected: false,
+                isConnecting: false,
+                loginRequired: true,
+            })
+            expect(store.getters['farm/p1/statusText']).toBe('Login required')
+        })
+
+        it('needs no login if Moonraker has no authorization', async () => {
+            get.mockRejectedValue(httpError(404))
+            const { store } = await createStore()
+            await registerPrinter(store)
+
+            expect(printerState(store).socket).toMatchObject({ isConnected: true, loginRequired: false })
+        })
+
+        it('keeps trying without asking for a login if Moonraker is not reachable', async () => {
+            get.mockRejectedValue(new AxiosError('Network Error'))
+            const { store } = await createStore()
+            await register(store)
+
+            expect(printerState(store).socket).toMatchObject({ isConnecting: true, loginRequired: false })
+        })
+
+        it('connects with the stored login', async () => {
+            mockAuthInfo({ trusted: false, login_required: true })
+            tokens[TOKEN_KEY] = 'refresh'
+            post.mockResolvedValue({ data: { token: 'access' } })
+            const { store } = await createStore()
+            await register(store)
+
+            expect(post).toHaveBeenCalledWith('//printer.local:7125/access/refresh_jwt', { refresh_token: 'refresh' })
+            expect(get).toHaveBeenCalledWith('//printer.local:7125/access/oneshot_token', {
+                headers: { Authorization: 'Bearer access' },
+                skipSession: true,
+            })
+            expect(lastSocket().url).toBe('ws://printer.local:7125/websocket?token=ONE%2BSHOT')
+        })
+
+        it.each([
+            { name: 'removes a rejected login', error: httpError(401), loginRequired: true, token: undefined },
+            { name: 'keeps the login after a 502', error: httpError(502), loginRequired: false, token: 'refresh' },
+        ])('$name', async ({ error, loginRequired, token }) => {
+            mockAuthInfo({ trusted: false, login_required: true })
+            tokens[TOKEN_KEY] = 'refresh'
+            post.mockRejectedValue(error)
+            const { store } = await createStore()
+            await register(store)
+
+            expect(tokens[TOKEN_KEY]).toBe(token)
+            expect(printerState(store).socket.loginRequired).toBe(loginRequired)
+        })
+
+        it('stores the login of this printer and connects', async () => {
+            mockAuthInfo({ trusted: false, login_required: true })
+            post.mockResolvedValue({ data: { token: 'access', refresh_token: 'refresh', username: 'me' } })
+            const { store } = await createStore()
+            await register(store)
+
+            const request = { username: 'me', password: 'secret', source: 'moonraker' }
+            await store.dispatch('farm/p1/login', request)
+            await flush()
+            lastSocket().open()
+
+            expect(post).toHaveBeenCalledWith('//printer.local:7125/access/login', request)
+            expect(tokens).toEqual({ [TOKEN_KEY]: 'refresh' })
+            expect(printerState(store).socket).toMatchObject({ isConnected: true, loginRequired: false })
+        })
+
+        it('does not connect if Moonraker rejects the login', async () => {
+            mockAuthInfo({ trusted: false, login_required: true })
+            post.mockRejectedValue(httpError(401))
+            const { store } = await createStore()
+            await register(store)
+
+            await expect(store.dispatch('farm/p1/login', {})).rejects.toThrow('Request failed')
+
+            expect(tokens).toEqual({})
+            expect(FakeWebSocket.instances).toHaveLength(0)
+        })
+
+        it('connects only the printers with a stored login after a login elsewhere', async () => {
+            mockAuthInfo({ trusted: false, login_required: true })
+            post.mockResolvedValue({ data: { token: 'access' } })
+            const { store } = await createStore()
+            await register(store)
+            await store.dispatch('farm/registerPrinter', { id: 'p2', hostname: 'other.local', port: 7125, path: '' })
+            await flush()
+
+            tokens[TOKEN_KEY] = 'refresh'
+            await store.dispatch('farm/connectWithStoredLogin')
+            await flush()
+
+            expect(FakeWebSocket.instances.map((socket) => new URL(socket.url).hostname)).toEqual(['printer.local'])
+            expect(printerState(store, 'p2').socket.loginRequired).toBe(true)
+        })
     })
 
     it('persists the settings', async () => {

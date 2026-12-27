@@ -1,3 +1,4 @@
+import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { FarmRegisterPrinterPayload, FarmState, FarmUpdatePrinterPayload } from '@/store/farm/types'
 import { RootState } from '@/store/types'
@@ -24,6 +25,17 @@ export const actions = {
 
         commit(`${id}/setSocket`, { hostname, port, path })
         dispatch(`${id}/connect`)
+    },
+
+    /** Connects all printers that wait for a login, if a login was stored in the meantime. */
+    connectWithStoredLogin({ dispatch, getters, state }): void {
+        Object.values(state)
+            .filter(({ id, socket }) => {
+                if (!socket.loginRequired) return false
+
+                return Vue.$refreshTokenStorage.getRefreshToken(getters[`${id}/tokenStorageKey`]) !== null
+            })
+            .forEach(({ id }) => dispatch(`${id}/connect`))
     },
 
     unregisterPrinter(_context, id: string): void {

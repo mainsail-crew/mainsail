@@ -10,6 +10,7 @@ import {
     FarmPrinterStateSocket,
 } from '@/store/farm/printer/types'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
+import { MoonrakerAuthInfo } from '@/store/socket/types'
 import { setDataDeep } from '@/plugins/helpers'
 import Vue from 'vue'
 
@@ -24,6 +25,10 @@ export const mutations = {
 
     setSocket(state, payload: Partial<FarmPrinterStateSocket>): void {
         Object.entries(payload).forEach(([key, value]) => Vue.set(state.socket, key, value))
+    },
+
+    setAuthInfo(state, authInfo: MoonrakerAuthInfo): void {
+        Vue.set(state, 'authInfo', authInfo)
     },
 
     setKlippyState(state, klippyState: FarmPrinterKlippyState): void {
