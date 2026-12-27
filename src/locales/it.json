@@ -2,7 +2,7 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{nome} è obsoleto e non pienamente supportato. La versione corrente è la {versione}, ma Mainsail richiede la versione {minVersion} o superiore.",
+                "Description": "{name} è obsoleto e non pienamente supportato. La versione corrente è la {version}, ma Mainsail richiede la versione {minVersion} o superiore.",
                 "Headline": "Browser obsoleto"
             },
             "DependencyDescription": "La versione attuale di {name} non supporta tutte le funzionalità di Mainsail. Aggiorna {name} almeno alla {neededVersion}.",
@@ -24,8 +24,8 @@
                 "MoonrakerFailedInitComponentDescription": "È stato rilevato un errore durante l'inizializzazione del componente '{component}' di Moonraker. Controllare il file di registro e risolvere il problema.",
                 "MoonrakerInitComponent": "Init. Moonraker: {component}",
                 "MoonrakerWarning": "Avviso di Moonraker",
-                "UnparsedConfigOption": "Opzione di configurazione non inviata '{opzione}: {valore}' rilevata nella sezione [{sezione}]. Questa potrebbe essere un'opzione non più disponibile o potrebbe essere il risultato di un modulo che non riesce a caricarsi. In futuro questo comporterà un errore di avvio.",
-                "UnparsedConfigSection": "Rilevata la sezione di configurazione non inviata [{sezione}]. Questo potrebbe essere il risultato di un componente che non è riuscito a caricare. In futuro questo comporterà un errore di avvio."
+                "UnparsedConfigOption": "Opzione di configurazione non inviata '{option}: {value}' rilevata nella sezione [{section}]. Questa potrebbe essere un'opzione non più disponibile o potrebbe essere il risultato di un modulo che non riesce a caricarsi. In futuro questo comporterà un errore di avvio.",
+                "UnparsedConfigSection": "Rilevata la sezione di configurazione non inviata [{section}]. Questo potrebbe essere il risultato di un componente che non è riuscito a caricare. In futuro questo comporterà un errore di avvio."
             },
             "Never": "mai",
             "NextReboot": "prossimo riavvio",
@@ -37,7 +37,7 @@
             "Remind": "Ricorda:",
             "ShowDetails": "mostra dettagli",
             "TmcOtFlag": "Errore driver stepper: OT flag impostato",
-            "TmcOtFlagText": "Il driver dello stepper '{nome}' ha attivato il flag OT e ha smesso di funzionare. Ciò può essere causato da una corrente troppo elevata. Controllare le impostazioni del driver dello stepper e il raffreddamento.",
+            "TmcOtFlagText": "Il driver dello stepper '{name}' ha attivato il flag OT e ha smesso di funzionare. Ciò può essere causato da una corrente troppo elevata. Controllare le impostazioni del driver dello stepper e il raffreddamento.",
             "TmcOtpwFlag": "Avviso driver stepper: flag OTPW impostato",
             "TmcOtpwFlagText": "Il driver dello stepper '{name}' ha attivato il flag OTPW e potrebbe smettere di funzionare se si surriscalda ulteriormente. Ciò indica una condizione di sovratemperatura causata da una corrente troppo elevata. Controllare le impostazioni del driver dello stepper e il raffreddamento."
         },

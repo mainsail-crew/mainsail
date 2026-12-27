@@ -37,9 +37,9 @@
             "Remind": "Erinnere:",
             "ShowDetails": "Details anzeigen",
             "TmcOtFlag": "Stepper-Treiber Fehler: OT-Flag ist gesetzt",
-            "TmcOtFlagText": "Der Stepper-Treiber '{Name}' hat das OT-Flag ausgelöst und funktioniert nicht mehr. Dies kann durch einen zu hohen Strom verursacht werden. Bitte überprüfe die Einstellungen und die Kühlung des Steppertreibers.",
+            "TmcOtFlagText": "Der Stepper-Treiber '{name}' hat das OT-Flag ausgelöst und funktioniert nicht mehr. Dies kann durch einen zu hohen Strom verursacht werden. Bitte überprüfe die Einstellungen und die Kühlung des Steppertreibers.",
             "TmcOtpwFlag": "Stepper-Treiber Fehler: OTPW-Flag ist gesetzt",
-            "TmcOtpwFlagText": "Der Stepper-Treiber '{Name}' hat das OTPW-Flag ausgelöst und funktioniert möglicherweise nicht mehr, wenn er noch heißer wird. Dies ist ein Hinweis auf einen Überhitzungszustand. Dies kann durch einen zu hohen Strom verursacht werden. Bitte überprüfe die Einstellungen und die Kühlung des Steppertreibers."
+            "TmcOtpwFlagText": "Der Stepper-Treiber '{name}' hat das OTPW-Flag ausgelöst und funktioniert möglicherweise nicht mehr, wenn er noch heißer wird. Dies ist ein Hinweis auf einen Überhitzungszustand. Dies kann durch einen zu hohen Strom verursacht werden. Bitte überprüfe die Einstellungen und die Kühlung des Steppertreibers."
         },
         "NumberInput": {
             "GreaterOrEqualError": "Muss größer oder gleich {min} sein!",
@@ -210,7 +210,7 @@
     "Dialogs": {
         "StartPrint": {
             "Afc": {
-                "FilamentTypeMismatch": "Die Filament Typ im G-Code {{file}} stimmt nicht überein zum ausgewählten Filament Typ {{lane}}.",
+                "FilamentTypeMismatch": "Die Filament Typ im G-Code {file} stimmt nicht überein zum ausgewählten Filament Typ {lane}.",
                 "FilamentWeightNotEnough": "Nicht genug Filament in der ausgewählte Linie ({lane}). Benötigt: {required}, Verfügbar: {available}."
             },
             "DoYouWantToStartFilename": "Willst du {filename} starten?",

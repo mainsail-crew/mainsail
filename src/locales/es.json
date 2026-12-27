@@ -20,7 +20,7 @@
             "MaintenanceReminderText": "Se debe realizar el mantenimiento a \"{name}\".",
             "MoonrakerWarnings": {
                 "MoonrakerComponent": "Moonraker: {component}",
-                "MoonrakerFailedComponentDescription": "Se detectó un error al cargar el componente moonraker '{componente}'. Verifique el archivo de registro y solucione el problema.",
+                "MoonrakerFailedComponentDescription": "Se detectó un error al cargar el componente moonraker '{component}'. Verifique el archivo de registro y solucione el problema.",
                 "MoonrakerFailedInitComponentDescription": "Se detectó un error durante la inicialización del componente moonraker '{component}'. Verifique el archivo de registro y solucione el problema.",
                 "MoonrakerInitComponent": "Inicializar Moonraker: {component}",
                 "MoonrakerWarning": "Advertencia de Moonraker",
