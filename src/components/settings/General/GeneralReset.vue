@@ -28,10 +28,7 @@
                     </v-row>
                     <v-row>
                         <v-col class="text-center">
-                            <v-btn
-                                color="red"
-                                :loading="loadings.includes('resetMainsail')"
-                                @click="resetMainsailAction">
+                            <v-btn color="red" :loading="loading" @click="resetMainsailAction">
                                 {{ $t('Settings.GeneralTab.Reset') }}
                             </v-btn>
                         </v-col>
@@ -61,6 +58,7 @@ export default class SettingsGeneralTabResetDatabase extends Mixins(BaseMixin, S
     mdiCloseThick = mdiCloseThick
 
     showDialog = false
+    loading = false
     resetableNamespaces: { value: string; label: string | TranslateResult }[] = []
     resetCheckboxes: string[] = []
 
@@ -72,9 +70,16 @@ export default class SettingsGeneralTabResetDatabase extends Mixins(BaseMixin, S
         this.resetCheckboxes = resetCheckboxes
     }
 
-    resetMainsailAction() {
-        this.$store.dispatch('socket/addLoading', 'resetMainsail')
-        this.$store.dispatch('gui/resetMoonrakerDB', this.resetCheckboxes)
+    async resetMainsailAction() {
+        this.loading = true
+
+        try {
+            await this.$store.dispatch('gui/resetMoonrakerDB', this.resetCheckboxes)
+        } catch (e) {
+            // on success, the button keeps loading until the page is reloaded
+            this.loading = false
+            throw e
+        }
     }
 
     async openDialog() {
