@@ -516,8 +516,8 @@ describe('files/actions', () => {
         const trackLoadings = (store: Store<unknown>) => {
             const loadings: string[] = []
             store.subscribeAction((action) => {
-                if (action.type === 'socket/addLoading') loadings.push(`+${action.payload.name}`)
-                if (action.type === 'socket/removeLoading') loadings.push(`-${action.payload.name}`)
+                if (action.type === 'socket/addLoading') loadings.push(`+${action.payload}`)
+                if (action.type === 'socket/removeLoading') loadings.push(`-${action.payload}`)
             })
 
             return loadings

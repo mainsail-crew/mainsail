@@ -74,9 +74,9 @@ export class WebSocketClient {
     }
 
     private trackLoading(request: Promise<unknown>, name: string): void {
-        this.store.dispatch('socket/addLoading', { name })
+        this.store.dispatch('socket/addLoading', name)
 
-        const remove = () => this.store.dispatch('socket/removeLoading', { name })
+        const remove = () => this.store.dispatch('socket/removeLoading', name)
         request.then(remove, remove)
     }
 }

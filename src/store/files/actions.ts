@@ -443,7 +443,7 @@ export const actions: ActionTree<FileState, RootState> = {
     ): Promise<void> {
         if (payload.files.length === 0) return
 
-        if (payload.loading) await dispatch('socket/addLoading', { name: payload.loading }, { root: true })
+        if (payload.loading) await dispatch('socket/addLoading', payload.loading, { root: true })
 
         try {
             const running = uploadQueue.current
@@ -463,7 +463,7 @@ export const actions: ActionTree<FileState, RootState> = {
             queue.done = runUploadQueue(queue, rootGetters['socket/getUrl'], commit)
             await queue.done
         } finally {
-            if (payload.loading) await dispatch('socket/removeLoading', { name: payload.loading }, { root: true })
+            if (payload.loading) await dispatch('socket/removeLoading', payload.loading, { root: true })
         }
     },
 

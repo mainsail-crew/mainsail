@@ -253,9 +253,9 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
 
     async saveConfig() {
         // the loading state is global, because SAVE_CONFIG can also be sent from the z-offset panel
-        await this.$store.dispatch('socket/addLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('socket/addLoading', 'topbarSaveConfig')
         await this.$store.dispatch('printer/sendGcode', 'SAVE_CONFIG')
-        await this.$store.dispatch('socket/removeLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('socket/removeLoading', 'topbarSaveConfig')
     }
 
     btnUploadAndStart() {

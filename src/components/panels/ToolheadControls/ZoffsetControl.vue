@@ -195,9 +195,9 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
         this.saveOffsetDialog = false
 
         // the loading state is global, because it is shown at the save config button in the topbar
-        await this.$store.dispatch('socket/addLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('socket/addLoading', 'topbarSaveConfig')
         await this.$store.dispatch('printer/sendGcode', 'SAVE_CONFIG')
-        await this.$store.dispatch('socket/removeLoading', { name: 'topbarSaveConfig' })
+        await this.$store.dispatch('socket/removeLoading', 'topbarSaveConfig')
     }
 }
 </script>
