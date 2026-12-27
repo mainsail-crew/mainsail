@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
+import { isAxiosError } from 'axios'
 import {
     GuiMaintenanceState,
     GuiMaintenanceStateEntry,
@@ -9,6 +10,7 @@ import {
 import { RootState } from '@/store/types'
 import { v4 as uuidv4 } from 'uuid'
 import { themeDir } from '@/store/variables'
+import { isRecord } from '@/plugins/helpers'
 import { isJsonRpcError, JsonRpcError, NAMESPACE_NOT_FOUND } from '@/types/moonraker'
 import i18n from '@/plugins/i18n'
 import type { mutations } from '@/store/gui/maintenance/mutations'
@@ -52,19 +54,21 @@ export const actions = {
         commit('initStore', entries)
     },
 
-    async getDefaults({ rootGetters }): Promise<Record<string, MaintenanceJsonEntry>> {
-        const baseUrl = rootGetters['socket/getUrl']
-        const url = `${baseUrl}/server/files/config/${themeDir}/maintenance.json?time=${Date.now()}`
+    async getDefaults(): Promise<Record<string, MaintenanceJsonEntry>> {
+        const url = `/server/files/config/${themeDir}/maintenance.json?time=${Date.now()}`
         const fallback = (): Record<string, MaintenanceJsonEntry> => ({ [uuidv4()]: { name: 'MAINTENANCE_INIT' } })
 
-        const json = await fetch(url)
-            .then((response) => {
-                if (response.status === 404) return null
-                else if (response.status !== 200) throw new Error(`Unexpected response status: ${response.status}`)
+        const json = await Vue.$http
+            .get<Partial<MaintenanceJson>>(url)
+            .then(({ data }) => {
+                // axios returns invalid JSON as a string
+                if (!isRecord(data)) throw new Error('invalid JSON')
 
-                return response.json() as Promise<Partial<MaintenanceJson>>
+                return data
             })
             .catch((e) => {
+                if (isAxiosError(e) && e.response?.status === 404) return null
+
                 logError('Error while fetching maintenance defaults, using fallback', e)
                 return null
             })
