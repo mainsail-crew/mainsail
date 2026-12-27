@@ -111,6 +111,7 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
     },
 
     async start({ commit }): Promise<void> {
+        // the loading state is global, because the queue can also be started from the context menu of a job
         const response = await Vue.$socket.request('server.job_queue.start', undefined, {
             loading: 'startJobqueue',
         })
@@ -119,9 +120,7 @@ export const actions: ActionTree<ServerJobQueueState, RootState> = {
     },
 
     async pause({ commit }): Promise<void> {
-        const response = await Vue.$socket.request('server.job_queue.pause', undefined, {
-            loading: 'pauseJobqueue',
-        })
+        const response = await Vue.$socket.request('server.job_queue.pause')
 
         commit('setStatus', response)
     },

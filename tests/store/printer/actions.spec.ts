@@ -379,9 +379,7 @@ describe('printer/actions', () => {
 
             await store.dispatch('printer/queryEndstops')
 
-            expect(request).toHaveBeenCalledWith('printer.query_endstops.status', undefined, {
-                loading: 'queryEndstops',
-            })
+            expect(request).toHaveBeenCalledWith('printer.query_endstops.status')
             expect(printerState(store).endstops).toEqual({ x: 'TRIGGERED', y: 'open' })
         })
 
