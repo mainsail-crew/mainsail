@@ -27,12 +27,12 @@ export const mutations: MutationTree<SocketState> = {
         })
     },
 
-    addLoading(state, payload) {
-        state.loadings.push(payload.name)
+    addLoading(state, payload: string) {
+        state.loadings.push(payload)
     },
 
-    removeLoading(state, payload) {
-        const index = state.loadings.indexOf(payload.name)
+    removeLoading(state, payload: string) {
+        const index = state.loadings.indexOf(payload)
         if (index > -1) state.loadings.splice(index, 1)
     },
 

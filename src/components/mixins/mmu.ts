@@ -310,9 +310,9 @@ export default class MmuMixin extends Mixins(BaseMixin) {
      * so their loading state is stored globally instead of in the component, which sends the G-Code.
      */
     async doSendWithSharedLoading(gcode: string, loading: string) {
-        await this.$store.dispatch('socket/addLoading', { name: loading })
+        await this.$store.dispatch('socket/addLoading', loading)
         await this.doSend(gcode)
-        await this.$store.dispatch('socket/removeLoading', { name: loading })
+        await this.$store.dispatch('socket/removeLoading', loading)
     }
 
     formColorString(color: string | null) {

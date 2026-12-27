@@ -172,9 +172,9 @@ export default class ControlMixin extends Vue {
      * so their loading state is stored globally instead of in the component, which sends the G-Code.
      */
     async sendWithSharedLoading(gcode: string, loading: string) {
-        await this.$store.dispatch('socket/addLoading', { name: loading })
+        await this.$store.dispatch('socket/addLoading', loading)
         await this.$store.dispatch('printer/sendGcode', gcode)
-        await this.$store.dispatch('socket/removeLoading', { name: loading })
+        await this.$store.dispatch('socket/removeLoading', loading)
     }
 
     doSendMove(gcode: string, feedrate: number) {
