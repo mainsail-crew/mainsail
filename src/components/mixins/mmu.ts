@@ -12,6 +12,7 @@ import type {
     MmuStatus,
 } from '@/types/klipper/happyHare'
 import type { SpoolmanSpool } from '@/types/spoolman'
+import { mmuBufferName, mmuHasBuffer } from '@/plugins/mmuSyncFeedback'
 
 export type MmuSensorName = keyof MmuStatus['sensors']
 type MmuUnitGateMenuDisabled = boolean | ((gate: number) => boolean)
@@ -102,7 +103,9 @@ export function mmuEffectiveConfig(
     changes: Record<string, Record<string, unknown>>,
     unitName: string
 ): Record<string, unknown> {
+    const toolhead = settings[`mmu_unit ${unitName}`.toLowerCase()]?.toolhead
     const sections = ['mmu', 'mmu_parameters', `mmu_unit_parameters ${unitName}`.toLowerCase()]
+    if (typeof toolhead === 'string') sections.push(`mmu_toolhead ${toolhead}`.toLowerCase())
 
     return Object.assign({}, ...sections.map((section) => ({ ...settings[section], ...changes[section] })))
 }
@@ -151,7 +154,33 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get hasSyncFeedback(): boolean {
-        return this.hasFilamentCompressionSensor || this.hasFilamentTensionSensor || this.hasFilamentProportionalSensor
+        const hasSensors =
+            this.hasFilamentCompressionSensor || this.hasFilamentTensionSensor || this.hasFilamentProportionalSensor
+
+        return mmuHasBuffer(this.mmu?.sync_feedback_state, this.mmuUnitConfig, hasSensors)
+    }
+
+    get mmuUnitConfig(): Record<string, unknown> | undefined {
+        const unitName = this.getMmuMachineUnit(Math.max(this.mmuUnit, 0))?.name ?? ''
+
+        return this.$store.state.printer.configfile?.settings?.[`mmu_unit ${unitName}`.toLowerCase()]
+    }
+
+    get mmuBowdenLength(): number | undefined {
+        const unit = this.getMmuMachineUnit(Math.max(this.mmuUnit, 0))
+        const variables = this.$store.state.printer.save_variables?.variables ?? {}
+        const lengths =
+            variables[`mmu_${unit?.name}_bowden_lengths`.toLowerCase()] ?? variables.mmu_calibration_bowden_lengths
+        if (!Array.isArray(lengths)) return undefined
+
+        const gate = unit?.variable_bowden_lengths === false ? 0 : this.mmuGate - (unit?.first_gate ?? 0)
+        const length = lengths[gate] ?? lengths[0]
+
+        return typeof length === 'number' && length > 0 ? length : undefined
+    }
+
+    get mmuBufferName(): string | undefined {
+        return mmuBufferName(this.mmuUnitConfig)
     }
 
     get mmuMachine(): MmuMachineStatus | undefined {
@@ -197,6 +226,10 @@ export default class MmuMixin extends Mixins(BaseMixin) {
 
     get mmuPrintState() {
         return this.mmu?.print_state ?? ''
+    }
+
+    get isMmuPaused() {
+        return ['pause_locked', 'paused'].includes(this.mmuPrintState)
     }
 
     get mmuSensors() {

@@ -83,7 +83,11 @@
             <v-row>
                 <v-col :cols="col1Size">
                     <div class="mmu-toolchange text--disabled text-center">{{ toolchangeText }}</div>
-                    <mmu-filament-status />
+                    <div class="mmu-filament-fade">
+                        <transition name="mmu-filament-fade">
+                            <mmu-filament-status :key="mmuGate" />
+                        </transition>
+                    </div>
                     <div v-if="showClogDetection" class="text-center">
                         <mmu-clog-meter v-if="hasMmuEncoder" width="40%" />
                         <mmu-flowguard-meter v-if="hasSyncFeedback" width="40%" />
@@ -299,5 +303,27 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
     font-size: 0.8em;
     min-height: 1em;
     line-height: 1em;
+}
+
+.mmu-filament-fade {
+    position: relative;
+}
+
+.mmu-filament-fade-enter-active,
+.mmu-filament-fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+
+.mmu-filament-fade-enter,
+.mmu-filament-fade-leave-to {
+    opacity: 0;
+}
+
+/* the view of the last gate lies over the new one while the two cross-fade */
+.mmu-filament-fade-leave-active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
 }
 </style>

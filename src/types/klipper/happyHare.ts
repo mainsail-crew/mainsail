@@ -190,6 +190,7 @@ export interface MmuStatus {
     pause_hint?: string
     spoolman_support: 'off' | 'readonly' | 'push' | 'pull'
     bowden_progress: number
+    extruder_progress?: number
     espooler_active?: MmuEspoolerState
     espooler?: MmuEspoolerState[]
     drying_state: MmuDryingState[]
