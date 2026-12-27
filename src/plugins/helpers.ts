@@ -323,6 +323,19 @@ export function windowBeforeUnloadFunction(e: BeforeUnloadEvent) {
     e.returnValue = ''
 }
 
+/** Downloads a URL with a temporary link. Popup blockers would block window.open after an await. */
+export function downloadUrl(url: string, filename: string): void {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    // browsers ignore the download attribute for other hosts, so don't replace Mainsail there
+    link.target = '_blank'
+
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+}
+
 export function copyToClipboard(text: string) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text)

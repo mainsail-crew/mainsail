@@ -93,7 +93,7 @@ import Panel from '@/components/ui/Panel.vue'
 import AddBatchToQueueDialog from '@/components/dialogs/AddBatchToQueueDialog.vue'
 import FilesDeleteDialog from '@/components/dialogs/files/FilesDeleteDialog.vue'
 import FilesNameDialog from '@/components/dialogs/files/FilesNameDialog.vue'
-import { convertPrintStatusIcon, convertPrintStatusIconColor, escapePath, formatPrintTime } from '@/plugins/helpers'
+import { convertPrintStatusIcon, convertPrintStatusIconColor, formatPrintTime } from '@/plugins/helpers'
 import GcodefilesThumbnail from '@/components/panels/Gcodefiles/GcodefilesThumbnail.vue'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { joinPath, splitPath } from '@/store/files/helpers'
@@ -210,9 +210,7 @@ export default class StatusPanelGcodefilesEntry extends Mixins(BaseMixin, Contro
     }
 
     downloadFile() {
-        const href = this.apiUrl + '/server/files/gcodes/' + escapePath(this.item.filename)
-
-        window.open(href)
+        this.$store.dispatch('files/downloadFile', `gcodes/${this.item.filename}`)
     }
 
     editFile() {

@@ -1,7 +1,7 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import i18n from '@/plugins/i18n'
-import { escapePath } from '@/plugins/helpers'
+import { downloadUrl, escapePath } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import { FileRolloverApplication, FileState, FileStateDirectory, FileUploadItem } from '@/store/files/types'
 import { themeDir } from '@/store/variables'
@@ -403,6 +403,19 @@ export const actions = {
         return [normalized, ...subdirectories.flat()]
     },
 
+    /** Downloads a file with the browser. @param path path of the file, starting with the root */
+    async downloadFile({ dispatch, rootGetters }, path: string): Promise<void> {
+        const normalized = normalizePath(path)
+        const url = `${rootGetters['socket/getUrl']}/server/files/${escapePath(normalized)}`
+
+        try {
+            const authorizedUrl: string = await dispatch('socket/addOneshotToken', url, { root: true })
+            downloadUrl(authorizedUrl, splitPath(normalized).name)
+        } catch (error) {
+            toastError(error)
+        }
+    },
+
     /**
      * Creates a zip archive and downloads it. Moonraker only archives the files directly inside of a
      * directory, so the subdirectories of every directory are added as well.
@@ -410,10 +423,7 @@ export const actions = {
      * @param payload.directories paths of directories, starting with the root
      * @param payload.dest path of the archive, starting with a writable root
      */
-    async downloadZip(
-        { dispatch, rootGetters },
-        payload: { files: string[]; directories: string[]; dest: string }
-    ): Promise<void> {
+    async downloadZip({ dispatch }, payload: { files: string[]; directories: string[]; dest: string }): Promise<void> {
         try {
             const directoryTrees: string[][] = await Promise.all(
                 payload.directories.map((path) => dispatch('listDirectoryTree', path))
@@ -424,9 +434,7 @@ export const actions = {
                 dest: normalizePath(payload.dest),
             })
 
-            window.open(
-                `${rootGetters['socket/getUrl']}/server/files/${destination.root}/${escapePath(destination.path)}`
-            )
+            await dispatch('downloadFile', joinPath(destination.root, destination.path))
         } catch (error) {
             toastError(error)
         }

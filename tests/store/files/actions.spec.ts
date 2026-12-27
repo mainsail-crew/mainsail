@@ -11,6 +11,12 @@ vi.mock('@/plugins/i18n', () => ({
     default: { t: (key: string, values?: Record<string, unknown>) => `${key} ${JSON.stringify(values ?? {})}` },
 }))
 
+const downloadUrl = vi.hoisted(() => vi.fn())
+vi.mock('@/plugins/helpers', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/plugins/helpers')>()),
+    downloadUrl,
+}))
+
 Vue.use(Vuex)
 
 type Responder = (params: Record<string, unknown>) => unknown
@@ -35,7 +41,8 @@ const request = vi.fn(async (method: string, params: Record<string, unknown> = {
     return responder(params)
 })
 const toast = { success: vi.fn(), error: vi.fn() }
-const windowStub = { console: { error: vi.fn(), debug: vi.fn() }, open: vi.fn() }
+const windowStub = { console: { error: vi.fn(), debug: vi.fn() } }
+const addOneshotToken = vi.fn(async (_: unknown, url: string) => `${url}?token=once`)
 
 const createStore = () =>
     new Store({
@@ -55,7 +62,11 @@ const createStore = () =>
             socket: {
                 namespaced: true,
                 getters: { getUrl: () => 'http://printer' },
-                actions: { addLoading: vi.fn(), removeLoading: vi.fn() },
+                actions: {
+                    addLoading: vi.fn(),
+                    removeLoading: vi.fn(),
+                    addOneshotToken,
+                },
             },
         },
     })
@@ -361,7 +372,21 @@ describe('files/actions', () => {
             items: ['gcodes/a.gcode'],
             dest: 'config/my files.zip',
         })
-        expect(windowStub.open).toHaveBeenCalledWith('http://printer/server/files/config/my%20files.zip')
+        expect(downloadUrl).toHaveBeenCalledWith(
+            'http://printer/server/files/config/my%20files.zip?token=once',
+            'my files.zip'
+        )
+    })
+
+    it('shows an error if a file cannot be downloaded', async () => {
+        const store = createStore()
+        downloadUrl.mockClear()
+        addOneshotToken.mockRejectedValueOnce(new Error('Unauthorized'))
+
+        await store.dispatch('files/downloadFile', 'logs/klippy.log')
+
+        expect(downloadUrl).not.toHaveBeenCalled()
+        expect(toast.error).toHaveBeenCalledWith('Unauthorized')
     })
 
     describe('downloadZip with directories', () => {
@@ -371,7 +396,7 @@ describe('files/actions', () => {
         })
 
         beforeEach(() => {
-            windowStub.open.mockClear()
+            downloadUrl.mockClear()
             responders['server.files.get_directory'] = (params) => {
                 switch (params.path) {
                     case 'config/macros':
@@ -408,7 +433,7 @@ describe('files/actions', () => {
                 'config/macros/nested/deep',
                 'config/printer.cfg',
             ])
-            expect(windowStub.open).toHaveBeenCalledTimes(1)
+            expect(downloadUrl).toHaveBeenCalledTimes(1)
         })
 
         it('does not store the listed directories', async () => {
@@ -436,7 +461,7 @@ describe('files/actions', () => {
 
             expect(request).not.toHaveBeenCalledWith('server.files.zip', expect.anything())
             expect(toast.error).toHaveBeenCalledWith('Directory does not exist')
-            expect(windowStub.open).not.toHaveBeenCalled()
+            expect(downloadUrl).not.toHaveBeenCalled()
         })
     })
 

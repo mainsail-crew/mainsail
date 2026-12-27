@@ -36,7 +36,7 @@
                             outlined
                             text
                             :class="buttonClasses"
-                            @click="downloadLog">
+                            @click.prevent="downloadLog('klippy.log')">
                             <v-icon class="mr-2">{{ mdiDownload }}</v-icon>
                             {{ $t('Panels.KlippyStatePanel.KlipperLog') }}
                         </v-btn>
@@ -46,7 +46,7 @@
                             outlined
                             text
                             :class="buttonClasses"
-                            @click="downloadLog">
+                            @click.prevent="downloadLog('moonraker.log')">
                             <v-icon class="mr-2">{{ mdiDownload }}</v-icon>
                             {{ $t('Panels.KlippyStatePanel.MoonrakerLog') }}
                         </v-btn>
@@ -175,12 +175,8 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
         }
     }
 
-    downloadLog(event: MouseEvent) {
-        event.preventDefault()
-
-        const target = event.target as HTMLElement | null
-        const href = target?.closest('a')?.href ?? ''
-        if (href) window.open(href)
+    downloadLog(filename: string) {
+        this.$store.dispatch('files/downloadFile', filename)
     }
 
     async powerOn() {
