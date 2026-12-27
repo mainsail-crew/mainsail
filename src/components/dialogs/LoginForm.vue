@@ -53,8 +53,9 @@
             <v-btn color="primary" type="submit" block x-large class="mt-6" :disabled="!formValid" :loading="isLoading">
                 {{ $t('LoginDialog.Login') }}
             </v-btn>
+            <slot name="actions" />
 
-            <div class="d-flex flex-wrap justify-space-between text-body-2 mt-4">
+            <div v-if="!hideHelp" class="d-flex flex-wrap justify-space-between text-body-2 mt-4">
                 <a :href="docsUrlForgotPassword" target="_blank" rel="noopener">
                     {{ $t('LoginDialog.ForgotPassword') }}
                 </a>
@@ -96,6 +97,7 @@ export default class LoginForm extends Mixins(BaseMixin) {
     @Prop({ type: Array, required: true }) readonly availableSources!: MoonrakerAuthSource[]
     @Prop({ type: String, required: true }) readonly defaultSource!: MoonrakerAuthSource
     @Prop({ type: Boolean, default: false }) readonly showUntrustedHint!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hideHelp!: boolean
 
     @Ref('password') readonly inputPassword!: HTMLInputElement
 

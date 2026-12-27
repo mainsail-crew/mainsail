@@ -2,7 +2,7 @@
     <div class="login-header d-flex align-center px-6" :style="headerStyle">
         <div class="login-header__text pr-4">
             <h1 class="text-h4 font-weight-light">{{ title }}</h1>
-            <div class="text-body-2 text--secondary text-truncate mt-1" :title="host">{{ host }}</div>
+            <div class="text-body-2 text--secondary text-truncate mt-1" :title="hostText">{{ hostText }}</div>
         </div>
         <v-spacer />
         <img v-if="sidebarLogo" :src="sidebarLogo" class="login-logo" :alt="$t('App.Logo').toString()" />
@@ -22,9 +22,11 @@ import MainsailLogo from '@/components/ui/MainsailLogo.vue'
 })
 export default class LoginDialogHeader extends Mixins(BaseMixin, ThemeMixin) {
     @Prop({ type: String, required: true }) readonly title!: string | TranslateResult
+    /** Name of the printer. Default: address of the current printer */
+    @Prop({ type: String, default: null }) readonly host!: string | null
 
-    get host(): string {
-        return this.$store.getters['socket/getUrl'].replace(/^\/\//, '')
+    get hostText(): string {
+        return this.host ?? this.$store.getters['socket/getUrl'].replace(/^\/\//, '')
     }
 
     get logoColor(): string {
