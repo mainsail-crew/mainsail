@@ -50,6 +50,13 @@
                     hide-details
                     :label="$t('Panels.MmuPanel.ShowClimate')" />
             </v-list-item>
+            <v-list-item class="minHeight36">
+                <v-checkbox
+                    v-model="showToolNumber"
+                    class="mt-0"
+                    hide-details
+                    :label="$t('Panels.MmuPanel.ShowToolNumber')" />
+            </v-list-item>
         </v-list>
     </v-menu>
 </template>
@@ -118,6 +125,14 @@ export default class MmuPanelSettings extends Mixins(BaseMixin, MmuMixin) {
 
     get showClimate(): boolean {
         return this.$store.state.gui.view.mmu.showClimate
+    }
+
+    get showToolNumber(): boolean {
+        return this.$store.state.gui.view.mmu.showToolNumber
+    }
+
+    set showToolNumber(newVal: boolean) {
+        this.$store.dispatch('gui/saveSetting', { name: 'view.mmu.showToolNumber', value: newVal })
     }
 
     get showUnavailableSpoolColor(): boolean {
