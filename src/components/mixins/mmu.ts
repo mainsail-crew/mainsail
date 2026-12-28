@@ -124,9 +124,9 @@ export function mmuGateWeight(
 ): MmuGateWeight | null {
     if (spool) {
         const remaining = spool.remaining_weight ?? null
-        const total = spool.initial_weight ?? spool.filament?.weight ?? null
+        const total = spool.initial_weight || spool.filament?.weight || 0
 
-        return remaining === null || total === null ? null : { remaining, total }
+        return remaining === null || total <= 0 ? null : { remaining, total }
     }
 
     const remaining = remainingWeight ?? -1
