@@ -33,8 +33,7 @@ import MmuMixin, {
     MmuUnitGateContextMenuItem,
 } from '@/components/mixins/mmu'
 import type { MmuMachineUnit } from '@/types/klipper/happyHare'
-import { mmuGateMenu } from '@/plugins/mmuGateMenu'
-import type { MmuGateMenuAction, MmuGateMenuEntry, MmuGateMenuStatus } from '@/plugins/mmuGateMenu'
+import type { TranslateResult } from 'vue-i18n'
 import {
     mdiSwapHorizontal,
     mdiDownloadOutline,
@@ -47,6 +46,60 @@ import {
 } from '@mdi/js'
 import MmuUnitGateMenuItem from '@/components/panels/Mmu/MmuUnitGateMenuItem.vue'
 
+type MmuGateMenuAction = 'select' | 'preload' | 'load' | 'unload' | 'eject' | 'changeTool' | 'checkGate' | 'scanNfc'
+
+interface MmuGateMenuStatus {
+    gate: number
+    bypass: boolean
+    selected: boolean
+    loaded: boolean
+    unloaded: boolean
+    gateEmpty: boolean
+    hasTool: boolean
+    canCrossload: boolean
+    selectedOnSameUnit: boolean
+    hasNfcReader: boolean
+    nfcReaderDisabled: boolean
+}
+
+interface MmuGateMenuEntry {
+    action: MmuGateMenuAction
+    command: string
+    disabled: boolean
+}
+
+const menuEntry = (action: MmuGateMenuAction, command: string, disabled = false): MmuGateMenuEntry => ({
+    action,
+    command,
+    disabled,
+})
+
+function mmuGateMenu(status: MmuGateMenuStatus): MmuGateMenuEntry[] {
+    const { gate, selected, loaded, unloaded, canCrossload } = status
+    const load = menuEntry('load', 'MMU_LOAD', !selected || !unloaded)
+    const unload = menuEntry('unload', 'MMU_UNLOAD', !selected || unloaded)
+
+    if (status.bypass) return [menuEntry('select', '', selected || !unloaded), load, unload]
+
+    const entries = [
+        menuEntry('select', '', selected || loaded),
+        menuEntry('preload', `MMU_PRELOAD GATE=${gate}`, selected ? loaded : !canCrossload),
+        // Change Tool needs a tool mapped to the gate
+        selected ? load : menuEntry('changeTool', `MMU_CHANGE_TOOL GATE=${gate}`, !status.hasTool),
+        unload,
+        menuEntry('eject', `MMU_EJECT GATE=${gate}`, !selected && !canCrossload),
+        menuEntry('checkGate', `MMU_CHECK_GATE GATE=${gate}`),
+    ]
+
+    if (status.hasNfcReader) {
+        const reachable = selected ? !loaded : unloaded || !status.selectedOnSameUnit || canCrossload
+        const blocked = status.nfcReaderDisabled || status.gateEmpty || !reachable
+        entries.push(menuEntry('scanNfc', `MMU_NFC_SCAN GATE=${gate}`, blocked))
+    }
+
+    return entries
+}
+
 const MENU_ICONS: Record<MmuGateMenuAction, string> = {
     select: mdiSwapHorizontal,
     preload: mdiDownloadOutline,
@@ -56,17 +109,6 @@ const MENU_ICONS: Record<MmuGateMenuAction, string> = {
     changeTool: mdiDownload,
     checkGate: mdiCheck,
     scanNfc: mdiNfc,
-}
-
-const MENU_LABELS: Record<MmuGateMenuAction, string> = {
-    select: 'ButtonSelect',
-    preload: 'ButtonPreload',
-    load: 'ButtonLoad',
-    unload: 'ButtonUnload',
-    eject: 'ButtonEject',
-    changeTool: 'ButtonChangeTool',
-    checkGate: 'ButtonCheckGate',
-    scanNfc: 'ButtonScanNfc',
 }
 
 @Component({
@@ -126,10 +168,25 @@ export default class MmuUnitGateMenu extends Mixins(BaseMixin, MmuMixin) {
         return items
     }
 
+    menuLabel(action: MmuGateMenuAction) {
+        const labels: Record<MmuGateMenuAction, TranslateResult> = {
+            select: this.$t('Panels.MmuPanel.ButtonSelect'),
+            preload: this.$t('Panels.MmuPanel.ButtonPreload'),
+            load: this.$t('Panels.MmuPanel.ButtonLoad'),
+            unload: this.$t('Panels.MmuPanel.ButtonUnload'),
+            eject: this.$t('Panels.MmuPanel.ButtonEject'),
+            changeTool: this.$t('Panels.MmuPanel.ButtonChangeTool'),
+            checkGate: this.$t('Panels.MmuPanel.ButtonCheckGate'),
+            scanNfc: this.$t('Panels.MmuPanel.ButtonScanNfc'),
+        }
+
+        return labels[action].toString()
+    }
+
     menuItem(entry: MmuGateMenuEntry): MmuUnitGateContextMenuItem {
         const item = {
             icon: MENU_ICONS[entry.action],
-            label: this.$t(`Panels.MmuPanel.${MENU_LABELS[entry.action]}`).toString(),
+            label: this.menuLabel(entry.action),
             disabled: !this.canSend || entry.disabled,
         }
         if (entry.action === 'select') {

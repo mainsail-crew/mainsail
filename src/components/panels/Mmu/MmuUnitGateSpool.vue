@@ -118,9 +118,14 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { GATE_EMPTY, NO_FILAMENT_COLOR } from '@/components/mixins/mmu'
+import MmuMixin, {
+    GATE_EMPTY,
+    NO_FILAMENT_COLOR,
+    mmuGateWeight,
+    mmuGateWeightPercent,
+    mmuGateWeightText,
+} from '@/components/mixins/mmu'
 import { filamentTextColor } from '@/plugins/helpers'
-import { mmuGateWeight, mmuGateWeightPercent, mmuGateWeightText } from '@/plugins/mmuGateWeight'
 import { SpoolmanSpool } from '@/types/spoolman'
 import { mdiNfcVariant } from '@mdi/js'
 

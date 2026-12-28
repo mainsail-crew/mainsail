@@ -18,8 +18,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
-import { mmuGateWeight, mmuGateWeightText } from '@/plugins/mmuGateWeight'
+import MmuMixin, { TOOL_GATE_BYPASS, mmuGateWeight, mmuGateWeightText } from '@/components/mixins/mmu'
 import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component({})
