@@ -82,7 +82,7 @@
             </v-row>
             <v-row>
                 <v-col :cols="col1Size">
-                    <div class="text--disabled body-1">{{ toolchangeText }}</div>
+                    <div class="mmu-toolchange text--disabled text-center">{{ toolchangeText }}</div>
                     <mmu-filament-status />
                     <div v-if="showClogDetection" class="text-center">
                         <mmu-clog-meter v-if="hasMmuEncoder" width="40%" />
@@ -293,5 +293,11 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
 .mmu-disabled {
     pointer-events: none !important;
     opacity: 0.5 !important;
+}
+
+.mmu-toolchange {
+    font-size: 0.8em;
+    min-height: 1em;
+    line-height: 1em;
 }
 </style>

@@ -15,12 +15,14 @@ import MmuMixin, {
     FILAMENT_POS_HOMED_ENTRY,
     FILAMENT_POS_HOMED_GATE,
     FILAMENT_POS_HOMED_TS,
+    SENSOR_EXIT,
+    SENSOR_SHARED_EXIT,
 } from '@/components/mixins/mmu'
-import type { MmuStatus } from '@/types/klipper/happyHare'
+import type { MmuSensorName } from '@/components/mixins/mmu'
 
 @Component
 export default class MmuFilamentStatusSensor extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ type: String, required: true }) readonly sensorName!: keyof MmuStatus['sensors']
+    @Prop({ type: String, required: true }) readonly sensorName!: MmuSensorName
     @Prop({ type: String, required: true }) readonly sensorText!: string
     @Prop({ type: Number, required: true }) readonly yPosition!: number
     @Prop({ type: Boolean, default: false }) readonly outsideZone!: boolean
@@ -52,7 +54,7 @@ export default class MmuFilamentStatusSensor extends Mixins(BaseMixin, MmuMixin)
         if (this.sensorName === 'extruder') return this.mmuFilamentPos === FILAMENT_POS_HOMED_ENTRY
         if (this.sensorName === 'toolhead') return this.mmuFilamentPos === FILAMENT_POS_HOMED_TS
 
-        if (!['mmu_gear', 'mmu_gate'].includes(this.sensorName)) return false
+        if (this.sensorName !== SENSOR_EXIT && this.sensorName !== SENSOR_SHARED_EXIT) return false
 
         return this.configGateHomingEndstop === this.sensorName && this.mmuFilamentPos === FILAMENT_POS_HOMED_GATE
     }

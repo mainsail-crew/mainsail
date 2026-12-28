@@ -1,6 +1,6 @@
 <template>
     <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
+        <h3 class="text-subtitle-1 font-weight-medium mb-1">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
 
         <settings-row
             :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColor')"

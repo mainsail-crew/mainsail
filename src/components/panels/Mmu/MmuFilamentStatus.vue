@@ -108,15 +108,12 @@
             style="stroke: var(--color-outline); font-family: 'Roboto', sans-serif; font-size: 16px"
             stroke-linejoin="round"
             stroke-width="0">
+            <mmu-filament-status-sensor :sensor-name="SENSOR_ENTRY" :sensor-text="entrySensorName" :y-position="50" />
+            <mmu-filament-status-sensor :sensor-name="SENSOR_EXIT" :sensor-text="exitSensorName" :y-position="80" />
             <mmu-filament-status-sensor
-                sensor-name="mmu_pre_gate"
-                :sensor-text="$t('Panels.MmuPanel.PreGate')"
-                :y-position="50" />
-            <mmu-filament-status-sensor
-                sensor-name="mmu_gear"
-                :sensor-text="$t('Panels.MmuPanel.Gear')"
-                :y-position="80" />
-            <mmu-filament-status-sensor sensor-name="mmu_gate" :sensor-text="gateSensorName" :y-position="110" />
+                :sensor-name="SENSOR_SHARED_EXIT"
+                :sensor-text="sharedExitSensorName"
+                :y-position="110" />
 
             <mmu-filament-status-encoder v-if="hasMmuEncoder" />
 
@@ -229,9 +226,13 @@ import MmuMixin, {
     FILAMENT_POS_LOADED,
     FILAMENT_POS_START_BOWDEN,
     FILAMENT_POS_UNLOADED,
+    SENSOR_ENTRY,
+    SENSOR_EXIT,
+    SENSOR_SHARED_EXIT,
     TOOL_GATE_BYPASS,
     TOOL_GATE_UNKNOWN,
 } from '@/components/mixins/mmu'
+import type { MmuSensorName } from '@/components/mixins/mmu'
 import MmuFilamentStatusEncoder from '@/components/panels/Mmu/MmuFilamentStatusEncoder.vue'
 import MmuFilamentStatusSensor from '@/components/panels/Mmu/MmuFilamentStatusSensor.vue'
 import MmuFilamentStatusTemperature from '@/components/panels/Mmu/MmuFilamentStatusTemperature.vue'
@@ -270,6 +271,9 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     ACTION_CUTTING_FILAMENT = ACTION_CUTTING_FILAMENT
     ACTION_CUTTING_TIP = ACTION_CUTTING_TIP
     ACTION_PURGING = ACTION_PURGING
+    SENSOR_ENTRY = SENSOR_ENTRY
+    SENSOR_EXIT = SENSOR_EXIT
+    SENSOR_SHARED_EXIT = SENSOR_SHARED_EXIT
 
     get tipFormingClass() {
         return this.mmuAction === ACTION_FORMING_TIP ? 'form-tip-effect' : ''
@@ -298,8 +302,8 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
         }
 
         if (this.mmuFilamentPos === FILAMENT_POS_HOMED_GATE) {
-            if (this.configGateHomingEndstop === 'mmu_gear') return POSITIONS.GEAR
-            if (this.configGateHomingEndstop === 'mmu_gate') return POSITIONS.GATE
+            if (this.configGateHomingEndstop === SENSOR_EXIT) return POSITIONS.GEAR
+            if (this.configGateHomingEndstop === SENSOR_SHARED_EXIT) return POSITIONS.GATE
             if (this.configGateHomingEndstop === 'extruder') return POSITIONS.EXTRUDER
 
             return POSITIONS.AFTER_GATE
@@ -355,29 +359,40 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get mmuGearSensor() {
-        return this.getMmuSensor('mmu_gear')
+        return this.getMmuSensor(SENSOR_EXIT)
     }
 
     get mmuPreGateSensor() {
-        return this.getMmuSensor('mmu_pre_gate')
+        return this.getMmuSensor(SENSOR_ENTRY)
     }
 
     get configExtruderForceHoming(): boolean {
-        // the raw config values are strings
-        return Number(this.$store.state.printer.configfile?.config.mmu?.extruder_force_homing ?? 0) === 1
+        return Number(this.mmuSettings.extruder_force_homing ?? 0) === 1
     }
 
     get configExtruderHomingEndstop(): string {
-        const endstop = this.mmuSettings?.extruder_homing_endstop
+        const endstop = this.mmuSettings.extruder_homing_endstop
 
         return typeof endstop === 'string' ? endstop : 'none'
     }
 
-    get gateSensorName() {
+    get entrySensorName() {
+        return this.hasV4SensorName(SENSOR_ENTRY)
+            ? this.$t('Panels.MmuPanel.Entry')
+            : this.$t('Panels.MmuPanel.PreGate')
+    }
+
+    get exitSensorName() {
+        return this.hasV4SensorName(SENSOR_EXIT) ? this.$t('Panels.MmuPanel.Exit') : this.$t('Panels.MmuPanel.Gear')
+    }
+
+    get sharedExitSensorName() {
+        if (this.hasV4SensorName(SENSOR_SHARED_EXIT)) return this.$t('Panels.MmuPanel.SharedExit')
+
         const unit = this.getMmuMachineUnit(this.mmuUnit)
         const multiGate = unit?.multi_gear ?? false
 
-        return multiGate ? 'Hub (Gate)' : 'Gate'
+        return multiGate ? this.$t('Panels.MmuPanel.HubGate') : this.$t('Panels.MmuPanel.Gate')
     }
 
     get toolClass() {
@@ -395,14 +410,15 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get varsFilamentRemaining(): number {
-        const remaining = this.$store.state.printer.save_variables?.variables?.mmu_state_filament_remaining
+        const variables = this.$store.state.printer.save_variables?.variables
+        const remaining = this.mmu?.filament_cut_fragment ?? variables?.mmu_state_filament_remaining
 
         return typeof remaining === 'number' ? remaining : 0
     }
 
     get varsFilamentRemainingColor(): string {
         const variables = this.$store.state.printer.save_variables?.variables
-        const color = variables?.mmu_state_filament_remaining_color
+        const color = this.mmu?.filament_remaining_color ?? variables?.mmu_state_filament_remaining_color
         if (typeof color !== 'string') return ''
 
         return color ? this.formColorString(color) : color
@@ -484,6 +500,10 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
 
     get filamentPosition() {
         return (this.mmu?.filament_position ?? 0).toFixed(1)
+    }
+
+    hasV4SensorName(sensorName: MmuSensorName) {
+        return this.mmuSensors !== undefined && sensorName in this.mmuSensors
     }
 }
 </script>

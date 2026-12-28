@@ -13,6 +13,7 @@ import type {
 } from '@/types/klipper/happyHare'
 import type { SpoolmanSpool } from '@/types/spoolman'
 
+export type MmuSensorName = keyof MmuStatus['sensors']
 type MmuUnitGateMenuDisabled = boolean | ((gate: number) => boolean)
 type MmuUnitGateMenuAction = { kind: 'gcode'; command: string } | { kind: 'call'; fn: (gate: number) => void }
 
@@ -68,6 +69,44 @@ export const FILAMENT_POS_HOMED_TS = 8 // Homed at toolhead sensor
 export const FILAMENT_POS_IN_EXTRUDER = 9 // In extruder past toolhead sensor
 export const FILAMENT_POS_LOADED = 10 // Homed to nozzle
 
+export const SENSOR_ENTRY = 'mmu_entry' satisfies MmuSensorName
+export const SENSOR_EXIT = 'mmu_exit' satisfies MmuSensorName
+export const SENSOR_SHARED_EXIT = 'mmu_shared_exit' satisfies MmuSensorName
+
+const V3_SENSOR_NAMES: Partial<Record<MmuSensorName, MmuSensorName>> = {
+    [SENSOR_ENTRY]: 'mmu_pre_gate',
+    [SENSOR_EXIT]: 'mmu_gear',
+    [SENSOR_SHARED_EXIT]: 'mmu_gate',
+}
+
+export function mmuSensorKey(
+    sensors: MmuStatus['sensors'] | undefined,
+    name: MmuSensorName
+): MmuSensorName | undefined {
+    if (!sensors) return undefined
+    if (name in sensors) return name
+
+    const v3Name = V3_SENSOR_NAMES[name]
+
+    return v3Name !== undefined && v3Name in sensors ? v3Name : undefined
+}
+
+export function mmuEndstopName(endstop: string): string {
+    const v4Name = Object.entries(V3_SENSOR_NAMES).find(([, v3Name]) => v3Name === endstop)?.[0]
+
+    return v4Name ?? endstop
+}
+
+export function mmuEffectiveConfig(
+    settings: Record<string, Record<string, unknown> | undefined>,
+    changes: Record<string, Record<string, unknown>>,
+    unitName: string
+): Record<string, unknown> {
+    const sections = ['mmu', 'mmu_parameters', `mmu_unit_parameters ${unitName}`.toLowerCase()]
+
+    return Object.assign({}, ...sections.map((section) => ({ ...settings[section], ...changes[section] })))
+}
+
 export const DIRECTION_LOAD = 1 satisfies MmuDirection
 export const DIRECTION_UNKNOWN = 0 satisfies MmuDirection
 export const DIRECTION_UNLOAD = -1 satisfies MmuDirection
@@ -79,7 +118,7 @@ export const ACTION_IDLE = 'Idle' satisfies MmuAction
 export const ACTION_LOADING = 'Loading' satisfies MmuAction
 export const ACTION_LOADING_EXTRUDER = 'Loading Ext' satisfies MmuAction
 export const ACTION_UNLOADING = 'Unloading' satisfies MmuAction
-export const ACTION_UNLOADING_EXTRUDER = 'Unloading Ext' satisfies MmuAction
+export const ACTION_UNLOADING_EXTRUDER = 'Exiting Ext' satisfies MmuAction
 export const ACTION_FORMING_TIP = 'Forming Tip' satisfies MmuAction
 export const ACTION_CUTTING_TIP = 'Cutting Tip' satisfies MmuAction
 export const ACTION_HEATING = 'Heating' satisfies MmuAction
@@ -96,7 +135,7 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get hasMmuEncoder() {
-        return 'encoder' in (this.mmu ?? {})
+        return this.mmu?.encoder != null
     }
 
     get hasFilamentProportionalSensor() {
@@ -119,8 +158,14 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return this.$store.state.printer.mmu_machine ?? undefined
     }
 
-    get mmuSettings() {
-        return this.$store.state.printer.configfile?.settings?.mmu ?? {}
+    get mmuSettings(): Record<string, unknown> {
+        const unitName = this.getMmuMachineUnit(Math.max(this.mmuUnit, 0))?.name ?? ''
+
+        return mmuEffectiveConfig(
+            this.$store.state.printer.configfile?.settings ?? {},
+            this.mmu?.config_changes ?? {},
+            unitName
+        )
     }
 
     get mmuSoftwareVars(): Record<string, unknown> {
@@ -179,7 +224,13 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get mmuHasBypass() {
-        return this.mmu?.has_bypass ?? false
+        if (!this.getMmuMachineUnit(0)) return this.mmu?.has_bypass ?? false
+
+        for (let i = 0; i < this.mmuNumUnits; i++) {
+            if (this.getMmuMachineUnit(i)?.has_bypass) return true
+        }
+
+        return false
     }
 
     get mmuFilamentPos() {
@@ -201,11 +252,11 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get mmuServo() {
-        return this.mmu?.servo ?? 'Unknown'
+        return this.mmu?.selector?.servo ?? this.mmu?.servo ?? 'Unknown'
     }
 
     get mmuGrip() {
-        return this.mmu?.grip ?? 'Unknown'
+        return this.mmu?.selector?.grip ?? this.mmu?.grip ?? 'Unknown'
     }
 
     get mmuEspoolers() {
@@ -213,9 +264,9 @@ export default class MmuMixin extends Mixins(BaseMixin) {
     }
 
     get configGateHomingEndstop(): string {
-        const endstop = this.mmuSettings?.gate_homing_endstop
+        const endstop = this.mmuSettings.gate_homing_endstop
 
-        return typeof endstop === 'string' ? endstop : ''
+        return typeof endstop === 'string' ? mmuEndstopName(endstop) : ''
     }
 
     get canSend(): boolean {
@@ -293,12 +344,14 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return !!(filament.name || filament.material || filament.vendor || filament.color || filament.spoolId > 0)
     }
 
-    hasMmuSensor(sensorName: keyof MmuStatus['sensors']) {
-        return this.mmuSensors !== undefined && sensorName in this.mmuSensors
+    hasMmuSensor(sensorName: MmuSensorName) {
+        return mmuSensorKey(this.mmuSensors, sensorName) !== undefined
     }
 
-    getMmuSensor(sensorName: keyof MmuStatus['sensors']) {
-        return this.mmuSensors ? this.mmuSensors[sensorName] : undefined
+    getMmuSensor(sensorName: MmuSensorName) {
+        const key = mmuSensorKey(this.mmuSensors, sensorName)
+
+        return key === undefined ? undefined : this.mmuSensors?.[key]
     }
 
     doSend(gcode: string) {
