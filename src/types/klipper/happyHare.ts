@@ -88,7 +88,7 @@ export interface MmuTanglePreventionStatus {
 
 export interface MmuHomingStatus {
     endstops: string[]
-    [key: string]: unknown
+    triggered: boolean
 }
 
 export interface MmuDryingStatus {
