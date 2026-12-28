@@ -34,13 +34,12 @@ import MmuMixin from '@/components/mixins/mmu'
 import type {
     MmuDryingStatus,
     MmuEnvironmentSensor,
+    MmuFansStatus,
     MmuFilamentHeater,
     MmuMachineUnit,
 } from '@/types/klipper/happyHare'
 import { mdiWater, mdiThermometer, mdiHeatingCoil, mdiRotateOrbit, mdiFan } from '@mdi/js'
 import { additionalSensors } from '@/store/variables'
-import { mmuDurationText, mmuUnitFans } from '@/plugins/mmuUnitStatus'
-import type { MmuUnitFan } from '@/plugins/mmuUnitStatus'
 
 // A filament heater and an environment sensor share the same numeric metrics we read for display.
 type MmuClimateMetric = Partial<MmuFilamentHeater & MmuEnvironmentSensor>
@@ -50,10 +49,53 @@ interface MmuGateReportRow {
     parts: string[]
 }
 
-const FAN_MODE_KEYS: Record<MmuUnitFan['mode'], string> = {
-    off: 'FanOff',
-    on: 'FanOn',
-    auto: 'FanAuto',
+type MmuFanMode = 'off' | 'on' | 'auto'
+
+interface MmuUnitFan {
+    gate: number | null
+    mode: MmuFanMode
+    running: boolean
+}
+
+interface MmuUnitFanNames {
+    name: string
+    fan?: string
+    fans?: string[]
+}
+
+const FAN_MODES: MmuFanMode[] = ['off', 'on', 'auto']
+
+function mmuUnitFans(
+    fans: MmuFansStatus[] | undefined,
+    unit: MmuUnitFanNames | undefined,
+    speedOf: (name: string) => number | undefined
+): MmuUnitFan[] {
+    const status = fans?.find((entry) => entry.unit === unit?.name)
+    if (!status || !unit) return []
+
+    const names = unit.fans ?? [unit.fan ?? '']
+
+    return status.modes.flatMap((mode, index) => {
+        if (mode === null || !FAN_MODES[mode]) return []
+
+        return {
+            gate: status.per_gate ? status.first_gate + index : null,
+            mode: FAN_MODES[mode],
+            running: (speedOf(names[index] ?? '') ?? 0) > 0,
+        }
+    })
+}
+
+/** A drying time in minutes as "4h", "1h 30m" or "45m". */
+function mmuDurationText(minutes: number | null | undefined): string {
+    if (typeof minutes !== 'number' || minutes <= 0) return ''
+
+    const total = Math.round(minutes)
+    const hours = Math.floor(total / 60)
+    const rest = total % 60
+    if (!hours) return `${rest}m`
+
+    return rest ? `${hours}h ${rest}m` : `${hours}h`
 }
 
 @Component
@@ -138,7 +180,7 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
 
         const drying = this.unitDrying
         if (!drying && !this.hasPerGateHeaters && this.unitHeaterTemp) {
-            const label = this.$t(`Panels.MmuPanel.${this.unitDryingCycle ? 'Drying' : 'Heater'}`)
+            const label = this.unitDryingCycle ? this.$t('Panels.MmuPanel.Drying') : this.$t('Panels.MmuPanel.Heater')
             lines.push(`${label}: ${this.unitHeaterTemp}`)
         }
 
@@ -151,11 +193,21 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
             if (humidity) lines.push(`${this.$t('Panels.MmuPanel.UnitStatus.TargetHumidity')}: ${humidity}`)
         }
 
+        const modes = {
+            off: this.$t('Panels.MmuPanel.UnitStatus.FanOff'),
+            on: this.$t('Panels.MmuPanel.UnitStatus.FanOn'),
+            auto: this.$t('Panels.MmuPanel.UnitStatus.FanAuto'),
+        }
         for (const fan of this.unitFans) {
-            const mode = this.$t(`Panels.MmuPanel.UnitStatus.${FAN_MODE_KEYS[fan.mode]}`)
-            const state = this.$t(`Panels.MmuPanel.UnitStatus.${fan.running ? 'FanRunning' : 'FanStopped'}`)
-            const key = fan.gate === null ? 'Fan' : 'GateFan'
-            lines.push(this.$t(`Panels.MmuPanel.UnitStatus.${key}`, { gate: fan.gate, mode, state }).toString())
+            const state = fan.running
+                ? this.$t('Panels.MmuPanel.UnitStatus.FanRunning')
+                : this.$t('Panels.MmuPanel.UnitStatus.FanStopped')
+            const values = { gate: fan.gate, mode: modes[fan.mode], state }
+            const line =
+                fan.gate === null
+                    ? this.$t('Panels.MmuPanel.UnitStatus.Fan', values)
+                    : this.$t('Panels.MmuPanel.UnitStatus.GateFan', values)
+            lines.push(line.toString())
         }
 
         return lines
