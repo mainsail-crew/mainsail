@@ -48,8 +48,7 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin from '@/components/mixins/mmu'
-import { mmuBufferArrows, mmuBufferLabel, mmuBufferPiston } from '@/plugins/mmuSyncFeedback'
+import MmuMixin, { mmuBufferArrows, mmuBufferLabel, mmuBufferPiston } from '@/components/mixins/mmu'
 
 const BUFFER_Y = 235
 const PISTON_TENSION_END = 222

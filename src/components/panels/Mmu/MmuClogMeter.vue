@@ -64,10 +64,16 @@
             stroke-dashoffset="0"
             stroke-dasharray="22,63" />
 
-        <text x="70" y="64" text-anchor="middle" class="small-text-color" font-size="12px">
+        <text x="70" y="64" text-anchor="middle" class="small-text-color text-uppercase" font-size="12px">
             {{ headingText }}
         </text>
-        <text x="70" y="79" text-anchor="middle" class="small-text-color" font-size="14px" font-weight="bold">
+        <text
+            x="70"
+            y="79"
+            text-anchor="middle"
+            class="small-text-color text-uppercase"
+            font-size="14px"
+            font-weight="bold">
             {{ stateText }}
         </text>
         <text
@@ -124,15 +130,15 @@ export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get headingText() {
-        if (this.encoderEnabled) return this.$t('Panels.MmuPanel.Flowrate').toString().toUpperCase()
+        if (this.encoderEnabled) return this.$t('Panels.MmuPanel.Flowrate')
 
-        return `${this.$t('Panels.MmuPanel.Flow')}${this.$t('Panels.MmuPanel.Guard')}`.toUpperCase()
+        return `${this.$t('Panels.MmuPanel.Flow')}${this.$t('Panels.MmuPanel.Guard')}`
     }
 
     get stateText() {
         if (this.encoderEnabled) return `${this.encoderFlowRate}%`
 
-        return this.$t('Panels.MmuPanel.FilamentStatus.Off').toString().toUpperCase()
+        return this.$t('Panels.MmuPanel.FilamentStatus.Off')
     }
 
     get analogTitle() {

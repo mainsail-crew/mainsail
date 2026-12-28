@@ -251,13 +251,14 @@ import MmuMixin, {
     SENSOR_SHARED_EXIT,
     TOOL_GATE_BYPASS,
     TOOL_GATE_UNKNOWN,
+    mmuFilamentTip,
+    mmuHomingSensors,
+    mmuTipSensor,
 } from '@/components/mixins/mmu'
-import type { MmuSensorName } from '@/components/mixins/mmu'
+import type { MmuSensorName, MmuTipPlaces, MmuTipSensor, MmuTipStatus } from '@/components/mixins/mmu'
 import MmuFilamentStatusEncoder from '@/components/panels/Mmu/MmuFilamentStatusEncoder.vue'
 import MmuFilamentStatusSensor from '@/components/panels/Mmu/MmuFilamentStatusSensor.vue'
 import MmuFilamentStatusTemperature from '@/components/panels/Mmu/MmuFilamentStatusTemperature.vue'
-import { mmuFilamentTip, mmuHomingSensors, mmuTipSensor } from '@/plugins/mmuFilamentTip'
-import type { MmuTipPlaces, MmuTipSensor, MmuTipStatus } from '@/plugins/mmuFilamentTip'
 
 // where the filament path starts, the places below are measured from it
 const PATH_TOP = 25

@@ -96,21 +96,28 @@
             stroke-dashoffset="0"
             stroke-dasharray="18,63" />
 
-        <text x="70" y="64" text-anchor="middle" class="small-text-color" font-size="12px">
+        <text x="70" y="64" text-anchor="middle" class="small-text-color text-uppercase" font-size="12px">
             {{ headingText }}
         </text>
-        <text x="70" y="79" text-anchor="middle" :class="stateTextClass" font-size="14px" font-weight="bold">
+        <text
+            x="70"
+            y="79"
+            text-anchor="middle"
+            class="text-uppercase"
+            :class="stateTextClass"
+            font-size="14px"
+            font-weight="bold">
             {{ stateText }}
         </text>
         <template v-if="tanglePreventionActive">
-            <text x="70" y="93" text-anchor="middle" class="small-text-color" font-size="8px">
-                {{ $t('Panels.MmuPanel.FilamentStatus.TanglePrevention').toString().toUpperCase() }}
+            <text x="70" y="93" text-anchor="middle" class="small-text-color text-uppercase" font-size="8px">
+                {{ $t('Panels.MmuPanel.FilamentStatus.TanglePrevention') }}
             </text>
             <text
                 x="70"
                 y="101"
                 text-anchor="middle"
-                class="small-text-color"
+                class="small-text-color text-uppercase"
                 font-size="8px"
                 :font-weight="tanglePreventionBoosted ? 'bold' : 'normal'">
                 {{ tanglePreventionText }}
@@ -166,9 +173,9 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get headingText() {
-        if (this.showFlowrate) return this.$t('Panels.MmuPanel.Flowrate').toString().toUpperCase()
+        if (this.showFlowrate) return this.$t('Panels.MmuPanel.Flowrate')
 
-        return `${this.$t('Panels.MmuPanel.Flow')}${this.$t('Panels.MmuPanel.Guard')}`.toUpperCase()
+        return `${this.$t('Panels.MmuPanel.Flow')}${this.$t('Panels.MmuPanel.Guard')}`
     }
 
     get stateTextClass() {
@@ -179,9 +186,9 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
         if (this.flowguardTrigger) return this.flowguardTrigger
         if (this.showFlowrate) return `${Math.round(this.mmu?.sync_feedback_flow_rate ?? 100.0)}%`
 
-        const key = this.flowguardActive ? 'Panels.MmuPanel.Active' : 'Panels.MmuPanel.FilamentStatus.Off'
+        if (this.flowguardActive) return this.$t('Panels.MmuPanel.Active')
 
-        return this.$t(key).toString().toUpperCase()
+        return this.$t('Panels.MmuPanel.FilamentStatus.Off')
     }
 
     get tanglePreventionActive() {
@@ -193,9 +200,9 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get tanglePreventionText() {
-        const key = this.tanglePreventionBoosted ? 'TanglePreventionBoosted' : 'TanglePreventionOn'
+        if (this.tanglePreventionBoosted) return this.$t('Panels.MmuPanel.FilamentStatus.TanglePreventionBoosted')
 
-        return this.$t(`Panels.MmuPanel.FilamentStatus.${key}`).toString().toUpperCase()
+        return this.$t('Panels.MmuPanel.FilamentStatus.TanglePreventionOn')
     }
 
     get meterTitle() {

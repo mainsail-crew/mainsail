@@ -18,9 +18,10 @@ import MmuMixin, {
     FILAMENT_POS_HOMED_TS,
     SENSOR_EXIT,
     SENSOR_SHARED_EXIT,
+    mmuHomingSensors,
+    mmuTipSensor,
 } from '@/components/mixins/mmu'
 import type { MmuSensorName } from '@/components/mixins/mmu'
-import { mmuHomingSensors, mmuTipSensor } from '@/plugins/mmuFilamentTip'
 
 @Component
 export default class MmuFilamentStatusSensor extends Mixins(BaseMixin, MmuMixin) {

@@ -17,8 +17,12 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { DIRECTION_LOAD, FILAMENT_POS_START_BOWDEN, FILAMENT_POS_UNLOADED } from '@/components/mixins/mmu'
-import { mmuHomingSensors } from '@/plugins/mmuFilamentTip'
+import MmuMixin, {
+    DIRECTION_LOAD,
+    FILAMENT_POS_START_BOWDEN,
+    FILAMENT_POS_UNLOADED,
+    mmuHomingSensors,
+} from '@/components/mixins/mmu'
 
 const ENCODER_Y = 140
 
