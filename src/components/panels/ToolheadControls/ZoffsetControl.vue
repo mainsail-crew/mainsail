@@ -153,8 +153,10 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
     saveOffsetDialog = false
     loadingClearZOffset = false
 
-    get offsetsZ() {
-        return this.$store.state.gui.control.offsetsZ
+    get offsetsZ(): number[] {
+        const offsets: number[] = this.$store.state.gui.control.offsetsZ ?? []
+
+        return [...offsets].sort((a, b) => a - b)
     }
 
     get homed_axis() {
