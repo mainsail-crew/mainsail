@@ -85,33 +85,36 @@
                         </v-item-group>
                     </v-col>
                 </v-row>
-
-                <v-dialog v-model="saveOffsetDialog" max-width="290">
-                    <panel
-                        :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
-                        :icon="mdiInformation"
-                        card-class="zoffset-saveinfo-dialog"
-                        :margin-bottom="false">
-                        <v-card-text v-if="printerIsPrinting" class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint') }}
-                        </v-card-text>
-                        <v-card-text v-else class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescription') }}
-                        </v-card-text>
-                        <v-card-actions v-if="printerIsPrinting">
-                            <v-spacer></v-spacer>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Ok') }}</v-btn>
-                        </v-card-actions>
-                        <v-card-actions v-else>
-                            <v-spacer></v-spacer>
+            </v-container>
+            <v-dialog v-model="saveOffsetDialog" max-width="290">
+                <panel
+                    :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
+                    :icon="mdiInformation"
+                    card-class="zoffset-saveinfo-dialog"
+                    :margin-bottom="false">
+                    <v-card-text class="mt-3">
+                        {{
+                            printerIsPrinting
+                                ? $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint')
+                                : $t('Panels.ZoffsetPanel.SaveInfoDescription')
+                        }}
+                    </v-card-text>
+                    <v-card-actions>
+                        <v-spacer />
+                        <v-btn v-if="printerIsPrinting" text @click="saveOffsetDialog = false">
+                            {{ $t('Panels.ZoffsetPanel.Ok') }}
+                        </v-btn>
+                        <template v-else>
                             <v-btn color="primary" text @click="saveConfig">
                                 {{ $t('Panels.ZoffsetPanel.SaveConfig') }}
                             </v-btn>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Later') }}</v-btn>
-                        </v-card-actions>
-                    </panel>
-                </v-dialog>
-            </v-container>
+                            <v-btn text @click="saveOffsetDialog = false">
+                                {{ $t('Panels.ZoffsetPanel.Later') }}
+                            </v-btn>
+                        </template>
+                    </v-card-actions>
+                </panel>
+            </v-dialog>
         </template>
     </responsive>
 </template>
