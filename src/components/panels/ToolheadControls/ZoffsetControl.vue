@@ -4,9 +4,7 @@
             <v-container class="pa-0">
                 <v-row>
                     <v-col class="v-subheader text--secondary pr-0">
-                        <v-icon small class="mr-2">
-                            {{ mdiLayersOutline }}
-                        </v-icon>
+                        <v-icon small class="mr-2">{{ mdiLayersOutline }}</v-icon>
                         <span>{{ $t('Panels.ZoffsetPanel.Headline') }}: {{ zOffset }}</span>
                     </v-col>
                     <v-col class="v-subheader justify-end pl-0">
