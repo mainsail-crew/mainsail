@@ -4,9 +4,7 @@
             <v-container class="pa-0">
                 <v-row>
                     <v-col class="v-subheader text--secondary pr-0">
-                        <v-icon small class="mr-2">
-                            {{ mdiLayersOutline }}
-                        </v-icon>
+                        <v-icon small class="mr-2">{{ mdiLayersOutline }}</v-icon>
                         <span>{{ $t('Panels.ZoffsetPanel.Headline') }}: {{ zOffset }}</span>
                     </v-col>
                     <v-col class="v-subheader justify-end pl-0">
@@ -87,33 +85,36 @@
                         </v-item-group>
                     </v-col>
                 </v-row>
-
-                <v-dialog v-model="saveOffsetDialog" max-width="290">
-                    <panel
-                        :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
-                        :icon="mdiInformation"
-                        card-class="zoffset-saveinfo-dialog"
-                        :margin-bottom="false">
-                        <v-card-text v-if="printerIsPrinting" class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint') }}
-                        </v-card-text>
-                        <v-card-text v-else class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescription') }}
-                        </v-card-text>
-                        <v-card-actions v-if="printerIsPrinting">
-                            <v-spacer></v-spacer>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Ok') }}</v-btn>
-                        </v-card-actions>
-                        <v-card-actions v-else>
-                            <v-spacer></v-spacer>
+            </v-container>
+            <v-dialog v-model="saveOffsetDialog" max-width="290">
+                <panel
+                    :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
+                    :icon="mdiInformation"
+                    card-class="zoffset-saveinfo-dialog"
+                    :margin-bottom="false">
+                    <v-card-text class="mt-3">
+                        {{
+                            printerIsPrinting
+                                ? $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint')
+                                : $t('Panels.ZoffsetPanel.SaveInfoDescription')
+                        }}
+                    </v-card-text>
+                    <v-card-actions>
+                        <v-spacer />
+                        <v-btn v-if="printerIsPrinting" text @click="saveOffsetDialog = false">
+                            {{ $t('Panels.ZoffsetPanel.Ok') }}
+                        </v-btn>
+                        <template v-else>
                             <v-btn color="primary" text @click="saveConfig">
                                 {{ $t('Panels.ZoffsetPanel.SaveConfig') }}
                             </v-btn>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Later') }}</v-btn>
-                        </v-card-actions>
-                    </panel>
-                </v-dialog>
-            </v-container>
+                            <v-btn text @click="saveOffsetDialog = false">
+                                {{ $t('Panels.ZoffsetPanel.Later') }}
+                            </v-btn>
+                        </template>
+                    </v-card-actions>
+                </panel>
+            </v-dialog>
         </template>
     </responsive>
 </template>
@@ -134,6 +135,7 @@ import {
     mdiLayersOutline,
 } from '@mdi/js'
 import ZoffsetMixin from '@/components/mixins/zoffset'
+import type { GuiState } from '@/store/gui/types'
 @Component({
     components: { Panel, Responsive },
 })
@@ -153,15 +155,17 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
     saveOffsetDialog = false
     loadingClearZOffset = false
 
-    get offsetsZ() {
-        return this.$store.state.gui.control.offsetsZ
+    get offsetsZ(): number[] {
+        const offsets: number[] = this.$store.state.gui.control.offsetsZ ?? []
+
+        return [...offsets].sort((a, b) => a - b)
     }
 
-    get homed_axis() {
+    get homed_axis(): string {
         return this.$store.state.printer.toolhead?.homed_axes ?? ''
     }
 
-    get offsetZSaveOption() {
+    get offsetZSaveOption(): GuiState['control']['offsetZSaveOption'] {
         return this.$store.state.gui.control.offsetZSaveOption ?? null
     }
 
