@@ -1,5 +1,6 @@
 <template>
     <svg ref="flowguardMeter" viewBox="0 0 140 140" preserveAspectRatio="xMidYMid meet" :class="svgClasses">
+        <title v-if="meterTitle">{{ meterTitle }}</title>
         <g transform="rotate(120 70 70)">
             <circle
                 cx="70"
@@ -95,25 +96,33 @@
             stroke-dashoffset="0"
             stroke-dasharray="18,63" />
 
-        <text x="70" y="56" text-anchor="middle" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Flow').toString().toUpperCase() }}
-        </text>
-        <text x="70" y="69" text-anchor="middle" class="small-text-color" font-size="12px">
-            {{ $t('Panels.MmuPanel.Guard').toString().toUpperCase() }}
+        <text x="70" y="64" text-anchor="middle" class="small-text-color text-uppercase" font-size="12px">
+            {{ headingText }}
         </text>
         <text
-            v-if="flowguardActive && !flowguardTrigger"
             x="70"
-            y="90"
+            y="79"
             text-anchor="middle"
-            class="small-text-color"
-            :font-size="flowrateTextSize"
+            class="text-uppercase"
+            :class="stateTextClass"
+            font-size="14px"
             font-weight="bold">
-            {{ flowrateText }}
+            {{ stateText }}
         </text>
-        <text v-if="flowguardTrigger" x="70" y="90" text-anchor="middle" class="small-text-warning" font-size="16px">
-            {{ flowguardTrigger }}
-        </text>
+        <template v-if="tanglePreventionActive">
+            <text x="70" y="93" text-anchor="middle" class="small-text-color text-uppercase" font-size="8px">
+                {{ $t('Panels.MmuPanel.FilamentStatus.TanglePrevention') }}
+            </text>
+            <text
+                x="70"
+                y="101"
+                text-anchor="middle"
+                class="small-text-color text-uppercase"
+                font-size="8px"
+                :font-weight="tanglePreventionBoosted ? 'bold' : 'normal'">
+                {{ tanglePreventionText }}
+            </text>
+        </template>
         <text x="58" y="139" text-anchor="end" class="small-text-color" font-size="12px">
             {{ $t('Panels.MmuPanel.Tangle').toString().toUpperCase() }}
         </text>
@@ -155,19 +164,74 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
         return (this.mmu?.flowguard?.trigger ?? '').toUpperCase()
     }
 
-    get flowrateText() {
-        if (this.hasFilamentProportionalSensor) {
-            const flow_rate = this.mmu?.sync_feedback_flow_rate ?? 100.0
-            return `${Math.round(flow_rate)}%`
-        }
-        return this.$t('Panels.MmuPanel.Active').toString().toUpperCase()
+    get flowguardIdle() {
+        return !this.flowguardActive && !this.flowguardTrigger
     }
 
-    get flowrateTextSize() {
+    get showFlowrate() {
+        return this.flowguardActive && !this.flowguardTrigger && this.hasFilamentProportionalSensor
+    }
+
+    get headingText() {
+        if (this.showFlowrate) return this.$t('Panels.MmuPanel.Flowrate')
+
+        return `${this.$t('Panels.MmuPanel.Flow')}${this.$t('Panels.MmuPanel.Guard')}`
+    }
+
+    get stateTextClass() {
+        return this.flowguardTrigger ? 'small-text-warning' : 'small-text-color'
+    }
+
+    get stateText() {
+        if (this.flowguardTrigger) return this.flowguardTrigger
+        if (this.showFlowrate) return `${Math.round(this.mmu?.sync_feedback_flow_rate ?? 100.0)}%`
+
+        if (this.flowguardActive) return this.$t('Panels.MmuPanel.Active')
+
+        return this.$t('Panels.MmuPanel.FilamentStatus.Off')
+    }
+
+    get tanglePreventionActive() {
+        return this.mmu?.tangle_prevention?.active ?? false
+    }
+
+    get tanglePreventionBoosted() {
+        return this.mmu?.tangle_prevention?.boosted ?? false
+    }
+
+    get tanglePreventionText() {
+        if (this.tanglePreventionBoosted) return this.$t('Panels.MmuPanel.FilamentStatus.TanglePreventionBoosted')
+
+        return this.$t('Panels.MmuPanel.FilamentStatus.TanglePreventionOn')
+    }
+
+    get meterTitle() {
+        const lines: string[] = []
+        const percent = (value: number) => `${Math.round(value * 10) / 10}%`
+
+        const modes = ['DriveGear', 'DriveGearExtruder', 'DriveExtruder', 'DriveSynced']
+        const mode = modes[this.mmu?.sync_mode ?? -1]
+        if (mode) lines.push(this.$t(`Panels.MmuPanel.FilamentStatus.${mode}`).toString())
+
         if (this.hasFilamentProportionalSensor) {
-            return '18px'
+            const correction = this.mmu?.sync_feedback_rd_correction
+            if (typeof correction === 'number') {
+                lines.push(
+                    this.$t('Panels.MmuPanel.FilamentStatus.RdCorrection', { value: percent(correction) }).toString()
+                )
+            }
+
+            const calibrated = this.mmu?.sync_feedback_flow_rate_calibrated
+            if (typeof calibrated === 'number') {
+                lines.push(
+                    this.$t('Panels.MmuPanel.FilamentStatus.FlowRateCalibrated', {
+                        value: percent(calibrated),
+                    }).toString()
+                )
+            }
         }
-        return '14px'
+
+        return lines.join('\n')
     }
 
     get maxClog() {
@@ -183,7 +247,7 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get svgClasses() {
-        return { 'disabled-flowguard': !this.flowguardEnabled }
+        return { 'disabled-flowguard': !this.flowguardEnabled || (this.flowguardIdle && !this.isMmuPaused) }
     }
 
     get clogWarning() {
@@ -271,7 +335,6 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
 <style scoped>
 .disabled-flowguard {
     opacity: 0.5;
-    cursor: not-allowed;
 }
 .primary-color {
     stroke: var(--v-primary-lighten1, #2ca9bc);
