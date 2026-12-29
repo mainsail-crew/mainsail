@@ -387,7 +387,7 @@
         "EndTime": "Bitiş zamanı",
         "EntryCreatedAt": "Oluşturma Tarihi {date}.",
         "EntryNextPerform": "Sonraki Çalışma Zamanı:",
-        "EntryPerformedAt": "{Tarih} tarihinde gerçekleştirildi.",
+        "EntryPerformedAt": "{date} tarihinde gerçekleştirildi.",
         "EntrySince": "Kullanım tarihi:",
         "EstimatedFilament": "Tahmini Filament",
         "EstimatedFilamentWeight": "Tahmini Filament Ağırlığı",

@@ -483,7 +483,7 @@
             "CommitsAvailable": "geen commits beschikbaar | {count} commit beschikbaar | {count} commits beschikbaar",
             "CommitsOnDate": "Gecommit op {date}",
             "CommittedDaysAgo": "{days} dagen geleden gecommit",
-            "CommittedHoursAgo": "{days} uur geleden gecommit",
+            "CommittedHoursAgo": "{hours} uur geleden gecommit",
             "CommittedOnDate": "gecommit op {date}",
             "CommittedYesterday": "gisteren gecommit",
             "Detached": "detached",
@@ -1007,7 +1007,7 @@
             "VariableFpsDescription": "Indien ingeschakeld, wordt de framerate van de video berekend op basis van de beoogde lengte",
             "VariableFpsMax": "Variabele FPS max",
             "VariableFpsMaxDescription": "Maximale waarde voor variabele FPS",
-            "VariableFpsMin": "Variabele FPS max",
+            "VariableFpsMin": "Variabele FPS min",
             "VariableFpsMinDescription": "Minimale waarde voor variabele FPS"
         },
         "UiSettingsTab": {
