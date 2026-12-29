@@ -2,14 +2,18 @@
     <div class="mmu-unit-footer zindex-4 d-flex flex-row align-center px-2 pb-1">
         <v-icon
             v-if="showFooter && showLogos"
-            class="mr-4 flex-grow-0 flex-shrink-0 opacity-70"
+            class="mr-2 flex-grow-0 flex-shrink-0 opacity-70"
             :class="logoClasses"
             :size="logoHeight">
             {{ logo }}
         </v-icon>
+        <div v-if="showLogoRule" class="mmu-unit-footer__rule mr-2 flex-grow-0 flex-shrink-0" />
         <div v-if="showFooter" class="flex-grow-1 flex-shrink-1 min-width-0 text-caption">
             <div v-if="showName" class="text-truncate">{{ unitDisplayName }}</div>
-            <mmu-unit-footer-climate v-if="showDetails && showClimate" :mmu-machine-unit="mmuMachineUnit" />
+            <mmu-unit-footer-climate
+                v-if="showDetails && showClimate"
+                :mmu-machine-unit="mmuMachineUnit"
+                :unit-index="unitIndex" />
         </div>
     </div>
 </template>
@@ -66,6 +70,10 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
 
     get showClimate(): boolean {
         return this.$store.state.gui.view.mmu.showClimate ?? true
+    }
+
+    get showLogoRule(): boolean {
+        return this.showFooter && this.showLogos && (this.showName || (this.showDetails && this.showClimate))
     }
 
     get mmuVendor() {
@@ -158,6 +166,24 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
 
 html.theme--light .mmu-unit-footer {
     background: #f0f0f0;
+}
+
+.mmu-unit-footer__rule {
+    align-self: stretch;
+    width: 1px;
+    margin-top: 3px;
+    margin-bottom: 3px;
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(255, 255, 255, 0.3) 30%,
+        rgba(255, 255, 255, 0.3) 70%,
+        transparent
+    );
+}
+
+html.theme--light .mmu-unit-footer__rule {
+    background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.3) 30%, rgba(0, 0, 0, 0.3) 70%, transparent);
 }
 
 .opacity-70 {
