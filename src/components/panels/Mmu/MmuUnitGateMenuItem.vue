@@ -1,6 +1,6 @@
 <template>
-    <v-list-item>
-        <v-btn small class="w-100" :disabled="isDisabled" :loading="isLoading" @click="runMenuItem">
+    <v-list-item class="mmu-unit-gate-menu-item">
+        <v-btn small class="w-100" :disabled="item.disabled" :loading="isLoading" @click="runMenuItem">
             <v-icon left>{{ item.icon }}</v-icon>
             {{ item.label }}
         </v-btn>
@@ -17,29 +17,19 @@ export default class MmuUnitGateMenuItem extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ type: Object, required: true }) readonly item!: MmuUnitGateContextMenuItem
     @Prop({ type: Number, required: true }) readonly gateIndex!: number
 
-    get isDisabled(): boolean {
-        if (!this.item.disabled) return false
-
-        if (typeof this.item.disabled === 'function') {
-            return this.item.disabled(this.gateIndex)
-        }
-
-        return this.item.disabled
-    }
-
     get isLoading(): boolean {
         return this.item.loading !== '' && this.loadings.includes(this.item.loading)
     }
 
     runMenuItem() {
-        if (this.isDisabled) return
+        if (this.item.disabled) return
 
         this.$emit('close-context-menu')
 
         if (this.item.action.kind === 'gcode' && 'command' in this.item.action) {
             if (!this.canSend) return
 
-            const gcode = `${this.item.action.command} GATE=${this.gateIndex}`
+            const gcode = this.item.action.command
             if (this.item.loading === '') this.doSend(gcode)
             else this.doSendWithSharedLoading(gcode, this.item.loading)
             return
@@ -52,3 +42,9 @@ export default class MmuUnitGateMenuItem extends Mixins(BaseMixin, MmuMixin) {
     }
 }
 </script>
+
+<style scoped>
+.v-list-item.mmu-unit-gate-menu-item {
+    min-height: 32px;
+}
+</style>

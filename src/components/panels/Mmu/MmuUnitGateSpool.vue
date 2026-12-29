@@ -90,6 +90,11 @@
                         ">
                         !
                     </text>
+                    <path
+                        v-if="hasRfid"
+                        :d="mdiNfcVariant"
+                        transform="translate(116,330) scale(3)"
+                        :fill="contrastColor" />
                     <use v-if="isEspoolerRewind" href="#espool" transform="translate(225,0) rotate(90) scale(2,2)" />
                     <use
                         v-if="isEspoolerAssist"
@@ -101,6 +106,10 @@
         <div class="spool-tooltip">
             <div v-if="tooltipTitle" class="d-block font-weight-bold">{{ tooltipTitle }}</div>
             <div>{{ tooltipText }}</div>
+            <div v-if="td1Color" class="d-flex align-center">
+                <span>{{ $t('Panels.MmuPanel.ToolTip.MeasuredColor') }}: {{ td1Color }}</span>
+                <span class="spool-tooltip-swatch ml-1" :style="{ backgroundColor: td1Color }" />
+            </div>
         </div>
     </v-tooltip>
 </template>
@@ -109,13 +118,21 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { GATE_EMPTY, NO_FILAMENT_COLOR } from '@/components/mixins/mmu'
+import MmuMixin, {
+    GATE_EMPTY,
+    NO_FILAMENT_COLOR,
+    mmuGateWeight,
+    mmuGateWeightPercent,
+    mmuGateWeightText,
+} from '@/components/mixins/mmu'
 import { filamentTextColor } from '@/plugins/helpers'
 import { SpoolmanSpool } from '@/types/spoolman'
+import { mdiNfcVariant } from '@mdi/js'
 
 @Component
 export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     GATE_EMPTY = GATE_EMPTY
+    mdiNfcVariant = mdiNfcVariant
 
     @Prop({ type: String, default: '#AD8762' }) readonly spoolWheelColor!: string
     @Prop({ type: Number, required: true }) readonly gateIndex!: number
@@ -144,14 +161,15 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
         if (this.status === GATE_EMPTY && !(this.showUnavailableSpoolColor && this.filamentColor !== NO_FILAMENT_COLOR))
             return 0
 
-        if (!this.spool || this.mmuSpoolmanSupport === 'off') return -1
+        return mmuGateWeightPercent(this.weight)
+    }
 
-        // Pull live from spoolman and calculate percentage
-        const remaining = this.spool.remaining_weight ?? null
-        const total = this.spool.initial_weight ?? this.spool.filament?.weight ?? null
-        if (remaining === null || total === null) return -1
-
-        return Math.ceil(Math.max(0, Math.min(100, (remaining / total) * 100)))
+    get weight() {
+        return mmuGateWeight(
+            this.mmuSpoolmanSupport === 'off' ? null : this.spool,
+            this.mmu?.gate_remaining_weight?.[this.gateIndex],
+            this.mmu?.gate_initial_weight?.[this.gateIndex]
+        )
     }
 
     get spoolId() {
@@ -178,6 +196,25 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
 
     get filamentTemperature() {
         return this.gateFilament.temperature
+    }
+
+    get filamentVendor() {
+        return this.spool?.filament.vendor?.name || this.gateFilament.vendor
+    }
+
+    get filamentTd() {
+        return this.mmu?.gate_td?.[this.gateIndex] ?? null
+    }
+
+    get td1Color() {
+        const color = this.mmu?.gate_td1_color?.[this.gateIndex]
+        if (!color || this.status === GATE_EMPTY) return null
+
+        return this.formColorString(color).substring(0, 7)
+    }
+
+    get hasRfid() {
+        return this.status !== GATE_EMPTY && !!this.mmu?.gate_spool_rfid?.[this.gateIndex]
     }
 
     get filamentTransformScale1() {
@@ -246,6 +283,10 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
         }
         output.push(this.filamentMaterial + temperature)
 
+        if (this.filamentVendor) {
+            output.push(`${this.$t('Panels.MmuPanel.ToolTip.Vendor')}: ${this.filamentVendor}`)
+        }
+
         if (this.filamentColor !== NO_FILAMENT_COLOR) {
             let color = this.filamentColor.substring(0, 7)
             const alpha = this.filamentColor.length > 7 ? this.filamentColor.substring(7, 9) : 'FF'
@@ -254,9 +295,16 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
             output.push(`${this.$t('Panels.MmuPanel.ToolTip.Color')}: ${color}`)
         }
 
+        if (this.filamentTd !== null) {
+            output.push(`${this.$t('Panels.MmuPanel.ToolTip.Td')}: ${this.filamentTd}`)
+        }
+
         if (this.spoolId > 0) {
             output.push(`${this.$t('Panels.MmuPanel.ToolTip.SpoolId')}: ${this.spoolId}`)
         }
+
+        const weight = mmuGateWeightText(this.weight)
+        if (weight) output.push(`${this.$t('Panels.MmuPanel.ToolTip.Weight')}: ${weight}`)
 
         return output.join('\n')
     }
@@ -297,5 +345,13 @@ svg:hover {
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.spool-tooltip-swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #ffffff80;
+    border-radius: 2px;
 }
 </style>

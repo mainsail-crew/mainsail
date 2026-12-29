@@ -799,6 +799,7 @@
             "ButtonPreload": "Preload",
             "ButtonPrintStats": "Print Stats",
             "ButtonRecover": "Recover",
+            "ButtonScanNfc": "Scan NFC",
             "ButtonSelect": "Select",
             "ButtonSyncSpoolman": "Sync Spoolman",
             "ButtonUnload": "Unload",
@@ -827,6 +828,7 @@
             "Flowrate": "Flowrate",
             "Gate": "Gate",
             "GateMapDialog": {
+                "BadTd": "TD must be a positive number",
                 "BadTemperature": "Temperature out of range",
                 "ChooseSpool": "Choose Spool",
                 "FilamentAvailable": "Filament available in gate",
@@ -844,7 +846,9 @@
                 "SpoolmanOff": "Spoolman support is \"OFF\" in Happy Hare. Assigning spool id to a gate is disabled",
                 "SpoolmanOther": "Spoolman support is \"{mode}\". You can optionally assign a spool id or edit gate attributes directly",
                 "SpoolmanPull": "Spoolman support is in \"PULL\" mode. Local editing of most gate properties is disabled. Assign spool/gate mapping in spoolman DB directly or use the MMU_SPOOLMAN command",
-                "Temperature": "Temperature"
+                "Td": "TD",
+                "Temperature": "Temperature",
+                "Vendor": "Vendor"
             },
             "Gear": "Gear",
             "Guard": "Guard",
@@ -944,8 +948,12 @@
             "ToolTip": {
                 "Color": "Color",
                 "Empty": "Empty",
+                "MeasuredColor": "Measured color",
                 "NoSpoolId": "No spool ID",
-                "SpoolId": "Spool ID"
+                "SpoolId": "Spool ID",
+                "Td": "TD",
+                "Vendor": "Vendor",
+                "Weight": "Weight"
             },
             "TtgMapDialog": {
                 "AllTools": "All Tools",

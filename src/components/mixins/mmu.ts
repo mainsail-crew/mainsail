@@ -14,7 +14,6 @@ import type {
 import type { SpoolmanSpool } from '@/types/spoolman'
 
 export type MmuSensorName = keyof MmuStatus['sensors']
-type MmuUnitGateMenuDisabled = boolean | ((gate: number) => boolean)
 type MmuUnitGateMenuAction = { kind: 'gcode'; command: string } | { kind: 'call'; fn: (gate: number) => void }
 
 export interface MmuGateFilament {
@@ -30,7 +29,7 @@ export interface MmuUnitGateContextMenuItem {
     icon: string
     label: string
     loading: string
-    disabled?: MmuUnitGateMenuDisabled
+    disabled?: boolean
     action: MmuUnitGateMenuAction
 }
 
@@ -105,6 +104,57 @@ export function mmuEffectiveConfig(
     const sections = ['mmu', 'mmu_parameters', `mmu_unit_parameters ${unitName}`.toLowerCase()]
 
     return Object.assign({}, ...sections.map((section) => ({ ...settings[section], ...changes[section] })))
+}
+
+export interface MmuGateWeight {
+    remaining: number
+    total: number
+}
+
+interface MmuGateWeightSpool {
+    remaining_weight?: number | null
+    initial_weight?: number | null
+    filament?: { weight?: number | null } | null
+}
+
+export function mmuGateWeight(
+    spool: MmuGateWeightSpool | null,
+    remainingWeight: number | undefined,
+    initialWeight: number | undefined
+): MmuGateWeight | null {
+    if (spool) {
+        const remaining = spool.remaining_weight ?? null
+        const total = spool.initial_weight || spool.filament?.weight || 0
+
+        return remaining === null || total <= 0 ? null : { remaining, total }
+    }
+
+    const remaining = remainingWeight ?? -1
+    const total = initialWeight ?? -1
+
+    return remaining < 0 || total <= 0 ? null : { remaining, total }
+}
+
+export function mmuGateWeightPercent(weight: MmuGateWeight | null): number {
+    if (!weight || weight.total <= 0) return -1
+
+    return Math.ceil(Math.max(0, Math.min(100, (weight.remaining / weight.total) * 100)))
+}
+
+export function mmuGateWeightText(weight: MmuGateWeight | null): string | null {
+    if (!weight) return null
+
+    const { remaining, total } = weight
+    if (total >= 1000) {
+        let totalRound = Math.floor(total / 1000)
+        if (totalRound !== total / 1000) {
+            totalRound = Math.round(total / 100) / 10
+        }
+
+        return `${Math.round(remaining)}g / ${totalRound}kg`
+    }
+
+    return `${Math.round(remaining)} / ${Math.round(total)}g`
 }
 
 export const DIRECTION_LOAD = 1 satisfies MmuDirection
@@ -314,7 +364,7 @@ export default class MmuMixin extends Mixins(BaseMixin) {
         return {
             name: this.mmu?.gate_filament_name?.[gateIndex] || null,
             material: this.mmu?.gate_material?.[gateIndex] || null,
-            vendor: null,
+            vendor: this.mmu?.gate_vendor?.[gateIndex] || null,
             color: this.mmu?.gate_color?.[gateIndex] || null,
             spoolId: spoolId > 0 ? spoolId : -1,
             temperature: this.mmu?.gate_temperature?.[gateIndex] || -1,
