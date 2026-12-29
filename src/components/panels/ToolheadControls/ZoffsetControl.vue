@@ -135,6 +135,7 @@ import {
     mdiLayersOutline,
 } from '@mdi/js'
 import ZoffsetMixin from '@/components/mixins/zoffset'
+import type { GuiState } from '@/store/gui/types'
 @Component({
     components: { Panel, Responsive },
 })
@@ -160,11 +161,11 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
         return [...offsets].sort((a, b) => a - b)
     }
 
-    get homed_axis() {
+    get homed_axis(): string {
         return this.$store.state.printer.toolhead?.homed_axes ?? ''
     }
 
-    get offsetZSaveOption() {
+    get offsetZSaveOption(): GuiState['control']['offsetZSaveOption'] {
         return this.$store.state.gui.control.offsetZSaveOption ?? null
     }
 
