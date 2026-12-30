@@ -42,6 +42,14 @@
                 </template>
             </template>
             <template #context-menu="{ item }">
+                <v-list-item v-if="!item.isDirectory && !item.isPinned" @click="pinFile(item)">
+                    <v-icon class="mr-1">{{ mdiPin }}</v-icon>
+                    {{ $t('Files.Pin') }}
+                </v-list-item>
+                <v-list-item v-else-if="!item.isDirectory" @click="unpinFile(item)">
+                    <v-icon class="mr-1">{{ mdiPinOff }}</v-icon>
+                    {{ $t('Files.Unpin') }}
+                </v-list-item>
                 <v-list-item :disabled="!canStartPrint" @click="openStartPrintDialog(item)">
                     <v-icon class="mr-1">{{ mdiPlay }}</v-icon>
                     {{ $t('Files.PrintStart') }}
@@ -107,6 +115,8 @@ import {
     mdiFileDocumentMultipleOutline,
     mdiFire,
     mdiMagnify,
+    mdiPin,
+    mdiPinOff,
     mdiPlay,
     mdiPlaylistPlus,
     mdiVideo3d,
@@ -131,6 +141,8 @@ export default class GcodefilesPanel extends Mixins(BaseMixin, ControlMixin, Gco
     mdiFileDocumentMultipleOutline = mdiFileDocumentMultipleOutline
     mdiFire = mdiFire
     mdiMagnify = mdiMagnify
+    mdiPin = mdiPin
+    mdiPinOff = mdiPinOff
     mdiPlay = mdiPlay
     mdiPlaylistPlus = mdiPlaylistPlus
     mdiVideo3d = mdiVideo3d
@@ -232,6 +244,24 @@ export default class GcodefilesPanel extends Mixins(BaseMixin, ControlMixin, Gco
 
     scanMetadata(item: FileStateGcodefile) {
         this.$store.dispatch('files/scanMetadata', item.full_filename)
+    }
+
+    async pinFile(item: FileStateGcodefile) {
+        try {
+            await this.$store.dispatch('gui/addPinnedFile', item.full_filename)
+        } catch (error) {
+            window.console.error('[GcodefilesPanel] Failed to pin file', error)
+            this.$toast.error(error instanceof Error ? error.message : String(error))
+        }
+    }
+
+    async unpinFile(item: FileStateGcodefile) {
+        try {
+            await this.$store.dispatch('gui/removePinnedFile', item.full_filename)
+        } catch (error) {
+            window.console.error('[GcodefilesPanel] Failed to unpin file', error)
+            this.$toast.error(error instanceof Error ? error.message : String(error))
+        }
     }
 
     editFile(item: FileStateGcodefile) {

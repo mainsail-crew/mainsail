@@ -351,4 +351,50 @@ export const actions = {
             value,
         })
     },
+    async addPinnedFile({ commit, dispatch, state }, filename: string) {
+        const previous = state.view.gcodefiles.pinnedFiles ?? []
+        if (previous.includes(filename)) return
+
+        try {
+            await dispatch('saveSetting', {
+                name: 'view.gcodefiles.pinnedFiles',
+                value: [filename, ...previous],
+            })
+        } catch (error) {
+            commit('saveSetting', { name: 'view.gcodefiles.pinnedFiles', value: previous })
+            throw error
+        }
+    },
+
+    async removePinnedFile({ commit, dispatch, state }, filename: string) {
+        const previous = state.view.gcodefiles.pinnedFiles ?? []
+        if (!previous.includes(filename)) return
+
+        try {
+            await dispatch('saveSetting', {
+                name: 'view.gcodefiles.pinnedFiles',
+                value: previous.filter((path) => path !== filename),
+            })
+        } catch (error) {
+            commit('saveSetting', { name: 'view.gcodefiles.pinnedFiles', value: previous })
+            throw error
+        }
+    },
+
+    async removePinnedFilesByPrefix({ commit, dispatch, state }, prefix: string) {
+        const previous = state.view.gcodefiles.pinnedFiles ?? []
+        const dirPrefix = prefix.endsWith('/') ? prefix : `${prefix}/`
+        const next = previous.filter((path) => path !== prefix && !path.startsWith(dirPrefix))
+        if (next.length === previous.length) return
+
+        try {
+            await dispatch('saveSetting', {
+                name: 'view.gcodefiles.pinnedFiles',
+                value: next,
+            })
+        } catch (error) {
+            commit('saveSetting', { name: 'view.gcodefiles.pinnedFiles', value: previous })
+            throw error
+        }
+    },
 } satisfies ActionTree<GuiState, RootState, typeof mutations>

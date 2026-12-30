@@ -164,7 +164,14 @@ export const actions = {
 
             case 'delete_file':
                 commit('removeDirectoryEntry', { path, type: 'files' })
-                if (isGcodesRoot) commit('removeMetadata', item.path)
+                if (isGcodesRoot) {
+                    commit('removeMetadata', item.path)
+                    try {
+                        await dispatch('gui/removePinnedFile', item.path, { root: true })
+                    } catch (error) {
+                        logError('failed to remove pinned file:', error)
+                    }
+                }
                 break
 
             case 'move_file':
@@ -191,7 +198,14 @@ export const actions = {
             case 'delete_dir':
                 commit('removeDirectoryEntry', { path, type: 'dirs' })
                 commit('removeDirectoryTree', path)
-                if (isGcodesRoot) commit('removeMetadata', item.path)
+                if (isGcodesRoot) {
+                    commit('removeMetadata', item.path)
+                    try {
+                        await dispatch('gui/removePinnedFilesByPrefix', item.path, { root: true })
+                    } catch (error) {
+                        logError('failed to remove pinned files for deleted directory:', error)
+                    }
+                }
                 break
 
             case 'move_dir':
@@ -319,35 +333,59 @@ export const actions = {
     },
 
     /** Deletes a directory with all its content. */
-    async deleteDirectory(_, path: string): Promise<boolean> {
+    async deleteDirectory({ dispatch }, path: string): Promise<boolean> {
         const normalized = normalizePath(path)
 
         try {
             await Vue.$socket.request('server.files.delete_directory', { path: normalized, force: true })
-            Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
-
-            return true
         } catch (error) {
             toastError(error)
             return false
         }
+
+        if (normalized.startsWith(`${GCODES_ROOT}/`)) {
+            const relativePath = stripRoot(normalized)
+            if (relativePath) {
+                try {
+                    await dispatch('gui/removePinnedFilesByPrefix', relativePath, { root: true })
+                } catch (error) {
+                    logError('failed to remove pinned files for deleted directory:', error)
+                }
+            }
+        }
+
+        Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
+
+        return true
     },
 
     /** @param payload.silent don't show a toast on success, e.g. for files that are deleted along with others */
-    async deleteFile(_, payload: { path: string; silent?: boolean }): Promise<boolean> {
+    async deleteFile({ dispatch }, payload: { path: string; silent?: boolean }): Promise<boolean> {
         const normalized = normalizePath(payload.path)
 
         try {
             await Vue.$socket.request('server.files.delete_file', { path: normalized })
-            if (payload.silent) return true
-
-            Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
-
-            return true
         } catch (error) {
             toastError(error)
             return false
         }
+
+        if (normalized.startsWith(`${GCODES_ROOT}/`)) {
+            const relativePath = stripRoot(normalized)
+            if (relativePath) {
+                try {
+                    await dispatch('gui/removePinnedFile', relativePath, { root: true })
+                } catch (error) {
+                    logError('failed to remove pinned file:', error)
+                }
+            }
+        }
+
+        if (payload.silent) return true
+
+        Vue.$toast.success(i18n.t('Files.SuccessfullyDeleted', { filename: splitPath(normalized).name }).toString())
+
+        return true
     },
 
     /** Moves or renames a file or directory. */

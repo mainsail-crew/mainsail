@@ -257,8 +257,13 @@ export const sortFiles = <T extends FileStateFile>(items: T[] | null, sortBy: st
         // Deal with descending order
         if (sortDescSingle) items.reverse()
 
-        // Then make sure directories come first
-        items.sort((a: T, b: T) => (a.isDirectory === b.isDirectory ? 0 : a.isDirectory ? -1 : 1))
+        // Keep directories first, then pinned files, then regular files
+        items.sort((a: T, b: T) => {
+            if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1
+            const aPinned = a.isPinned ?? false
+            const bPinned = b.isPinned ?? false
+            return aPinned === bPinned ? 0 : aPinned ? -1 : 1
+        })
     }
 
     return items ?? []
