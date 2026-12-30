@@ -83,6 +83,26 @@
                                 :label="$t('Settings.WebcamsTab.Service')" />
                         </v-col>
                     </v-row>
+                    <v-row v-if="hasEsp32CamOption">
+                        <v-col class="pt-1 pb-2">
+                            <v-checkbox
+                                v-model="esp32Cam"
+                                class="mt-1"
+                                hide-details
+                                :label="$t('Settings.WebcamsTab.Esp32Cam')" />
+                        </v-col>
+                    </v-row>
+                    <v-row v-if="hasEsp32ControlUrl">
+                        <v-col class="py-2">
+                            <v-text-field
+                                v-model="controlUrl"
+                                :label="$t('Settings.WebcamsTab.UrlControl')"
+                                hide-details="auto"
+                                outlined
+                                dense
+                                :rules="[rules.optionalHttpUrl]" />
+                        </v-col>
+                    </v-row>
                     <v-row v-if="hasTargetFps || hasRotate">
                         <v-col v-if="hasAspectRatio" class="py-2">
                             <v-text-field
@@ -259,6 +279,20 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
 
             return true
         },
+        optionalHttpUrl: (value: string) => {
+            const trimmed = (value ?? '').trim()
+            if (!trimmed) return true
+            try {
+                const parsed = new URL(trimmed)
+                return (
+                    parsed.protocol === 'http:' ||
+                    parsed.protocol === 'https:' ||
+                    this.$t('Settings.WebcamsTab.InvalidControlUrl')
+                )
+            } catch {
+                return this.$t('Settings.WebcamsTab.InvalidControlUrl')
+            }
+        },
     }
 
     get webcams() {
@@ -365,6 +399,14 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
         ].includes(this.webcam.service)
     }
 
+    get hasEsp32CamOption() {
+        return ['mjpegstreamer', 'mjpegstreamer-adaptive', 'uv4l-mjpeg'].includes(this.webcam.service)
+    }
+
+    get hasEsp32ControlUrl() {
+        return this.hasEsp32CamOption && this.esp32Cam
+    }
+
     get hasFpsCounter() {
         return ['mjpegstreamer', 'mjpegstreamer-adaptive'].includes(this.webcam.service)
     }
@@ -411,6 +453,27 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
 
     get nozzleCrosshairAvialable() {
         return ['mjpegstreamer', 'mjpegstreamer-adaptive', 'webrtc-camerastreamer'].includes(this.webcam.service)
+    }
+
+    get esp32Cam() {
+        return this.webcam.extra_data?.esp32Cam ?? false
+    }
+
+    set esp32Cam(newVal: boolean) {
+        const extraData = { ...(this.webcam.extra_data ?? {}) }
+        extraData.esp32Cam = newVal
+        this.webcam.extra_data = extraData
+    }
+
+    get controlUrl() {
+        const value = this.webcam.extra_data?.control_url
+        return typeof value === 'string' ? value : ''
+    }
+
+    set controlUrl(newVal: string) {
+        const extraData = { ...(this.webcam.extra_data ?? {}) }
+        extraData.control_url = newVal
+        this.webcam.extra_data = extraData
     }
 
     get nozzleCrosshair() {

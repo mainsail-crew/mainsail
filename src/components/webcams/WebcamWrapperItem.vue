@@ -1,5 +1,6 @@
 <template>
     <div>
+        <esp32-cam-controls v-if="showEsp32Controls" :cam-settings="webcam" :printer-url="printerUrl" />
         <mjpegstreamer-async
             v-if="service === 'mjpegstreamer'"
             :cam-settings="webcam"
@@ -45,9 +46,13 @@ import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import { DynamicCamLoader } from '@/components/webcams/streamers/DynamicCamLoader'
+import Esp32CamControls from '@/components/webcams/Esp32CamControls.vue'
+
+const ESP32_COMPATIBLE_SERVICES = ['mjpegstreamer', 'mjpegstreamer-adaptive', 'uv4l-mjpeg']
 
 @Component({
     components: {
+        Esp32CamControls,
         HlsstreamerAsync: DynamicCamLoader('Hlsstreamer'),
         HtmlVideoAsync: DynamicCamLoader('HtmlVideo'),
         HtmlIframeAsync: DynamicCamLoader('HtmlIframe'),
@@ -69,6 +74,10 @@ export default class WebcamWrapperItem extends Mixins(BaseMixin) {
 
     get service() {
         return this.webcam?.service ?? 'unknown'
+    }
+
+    get showEsp32Controls(): boolean {
+        return Boolean(this.webcam?.extra_data?.esp32Cam) && ESP32_COMPATIBLE_SERVICES.includes(this.service)
     }
 }
 </script>
