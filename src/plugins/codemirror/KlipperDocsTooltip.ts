@@ -2,7 +2,7 @@ import { EditorView, hoverTooltip } from '@codemirror/view'
 import { Prec } from '@codemirror/state'
 import i18n from '@/plugins/i18n'
 
-const klipperDocsBaseTheme = EditorView.baseTheme({
+export const klipperDocsBaseTheme = EditorView.baseTheme({
     // reset the hover host wrapper so only our card is visible
     '.cm-tooltip:has(.cm-tooltip-klipper-docs)': {
         border: 'none',

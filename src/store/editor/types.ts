@@ -16,6 +16,7 @@ export interface EditorOpenFilePayload {
     filename: string
     size: number
     permissions: string
+    timeout?: number
 }
 
 export type EditorRequestType = 'download' | 'upload'

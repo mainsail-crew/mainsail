@@ -18,7 +18,7 @@ export const actions = {
         commit('reset')
     },
 
-    async openFile({ commit, rootGetters }, payload: EditorOpenFilePayload): Promise<void> {
+    async openFile({ commit, rootGetters }, payload: EditorOpenFilePayload): Promise<boolean> {
         const fullFilepathArray = [payload.root]
         const path = payload.path.replace(/^\/+|\/+$/g, '')
         if (path !== '') fullFilepathArray.push(path)
@@ -32,6 +32,7 @@ export const actions = {
         try {
             const response = await axios.get<Blob>(url, {
                 signal: controller.signal,
+                timeout: payload.timeout,
                 onDownloadProgress: (progressEvent): void =>
                     commit('updateLoaderProgress', {
                         type: 'download',
@@ -43,7 +44,7 @@ export const actions = {
             })
 
             const content = await response.data.text()
-            if (!editorRequests.isCurrent('download', controller)) return
+            if (!editorRequests.isCurrent('download', controller)) return false
 
             commit('openFile', {
                 filename: payload.filename,
@@ -52,11 +53,15 @@ export const actions = {
                 filepath: path,
                 file: content,
             })
+
+            return true
         } catch (error) {
-            if (axios.isCancel(error)) return
+            if (axios.isCancel(error)) return false
 
             logError(error)
             Vue.$toast.error(i18n.t('Editor.FailedLoad', { filename: payload.filename }).toString())
+
+            return false
         } finally {
             if (editorRequests.finish('download', controller)) {
                 commit('resetLoader', 'download')
@@ -66,8 +71,8 @@ export const actions = {
 
     async saveFile(
         { state, commit, dispatch, rootGetters, rootState },
-        payload: { content: string; restartServiceName: string | null }
-    ): Promise<void> {
+        payload: { content: string; restartServiceName: string | null; timeout?: number }
+    ): Promise<boolean> {
         const { filename, fileroot, filepath } = state
 
         const content = new Blob([payload.content], { type: 'text/plain' })
@@ -84,6 +89,7 @@ export const actions = {
         try {
             const response = await axios.post<{ item: { path: string } }>(url, formData, {
                 signal: controller.signal,
+                timeout: payload.timeout,
                 onUploadProgress: (progressEvent) =>
                     commit('updateLoaderProgress', {
                         type: 'upload',
@@ -92,7 +98,7 @@ export const actions = {
                         total: progressEvent.total ?? 0,
                     }),
             })
-            if (!editorRequests.isCurrent('upload', controller)) return
+            if (!editorRequests.isCurrent('upload', controller)) return false
 
             Vue.$toast.success(i18n.t('Editor.SuccessfullySaved', { filename: response.data.item.path }).toString())
 
@@ -113,11 +119,15 @@ export const actions = {
 
                 if (payload.restartServiceName !== null) dispatch('close')
             }
+
+            return true
         } catch (error) {
-            if (axios.isCancel(error)) return
+            if (axios.isCancel(error)) return false
 
             logError(error)
             Vue.$toast.error(i18n.t('Editor.FailedSave', { filename }).toString())
+
+            return false
         } finally {
             if (editorRequests.finish('upload', controller)) {
                 commit('resetLoader', 'upload')
