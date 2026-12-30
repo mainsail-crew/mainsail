@@ -286,4 +286,75 @@ describe('JsonRpcSocket', () => {
         client.reconnectIfDisconnected()
         expect(FakeWebSocket.instances).toHaveLength(1)
     })
+
+    describe('prepareUrl', () => {
+        it('connects to the URL returned by prepareUrl before every attempt', async () => {
+            let counter = 0
+            const prepareUrl = vi.fn(async (url: string) => `${url}?token=${++counter}`)
+            const client = new JsonRpcSocket({ url: 'ws://printer/websocket' }, { prepareUrl })
+
+            client.connect()
+            expect(FakeWebSocket.instances).toHaveLength(0)
+            await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1))
+            expect(lastSocket().url).toBe('ws://printer/websocket?token=1')
+
+            lastSocket().open()
+            lastSocket().drop()
+            vi.advanceTimersByTime(1000)
+            await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(2))
+
+            expect(lastSocket().url).toBe('ws://printer/websocket?token=2')
+            expect(prepareUrl).toHaveBeenCalledWith('ws://printer/websocket')
+        })
+
+        it('stops connecting without onClose if prepareUrl returns null', async () => {
+            const onClose = vi.fn()
+            const prepareUrl = vi.fn(async () => null)
+            const client = new JsonRpcSocket({ url: 'ws://printer/websocket' }, { prepareUrl, onClose })
+
+            client.connect()
+            await vi.waitFor(() => expect(prepareUrl).toHaveBeenCalledOnce())
+            await Promise.resolve()
+            vi.advanceTimersByTime(10000)
+
+            expect(FakeWebSocket.instances).toHaveLength(0)
+            expect(onClose).not.toHaveBeenCalled()
+            // not active anymore, so a visibility change does not reconnect
+            expect(client.reconnectIfDisconnected()).toBe(false)
+        })
+
+        it('treats a rejected prepareUrl as a failed attempt and reconnects', async () => {
+            const onClose = vi.fn()
+            const onReconnecting = vi.fn()
+            const prepareUrl = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('ws://ok')
+            const client = new JsonRpcSocket(
+                { url: 'ws://printer/websocket', reconnectInterval: 1000 },
+                { prepareUrl, onClose, onReconnecting }
+            )
+
+            client.connect()
+            await vi.waitFor(() => expect(onReconnecting).toHaveBeenCalledWith(1))
+            vi.advanceTimersByTime(1000)
+            await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1))
+
+            expect(lastSocket().url).toBe('ws://ok')
+            expect(onClose).not.toHaveBeenCalled()
+        })
+
+        it('ignores a late prepareUrl result after close()', async () => {
+            let resolve: (url: string) => void = () => {}
+            const onClose = vi.fn()
+            const prepareUrl = vi.fn(() => new Promise<string>((r) => (resolve = r)))
+            const client = new JsonRpcSocket({ url: 'ws://printer/websocket' }, { prepareUrl, onClose })
+
+            client.connect()
+            client.close()
+            resolve('ws://late')
+            await Promise.resolve()
+            await Promise.resolve()
+
+            expect(FakeWebSocket.instances).toHaveLength(0)
+            expect(onClose).toHaveBeenCalledOnce()
+        })
+    })
 })

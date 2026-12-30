@@ -54,7 +54,8 @@
                 <span class="d-none d-md-inline">{{ $t('App.TopBar.EmergencyStop') }}</span>
             </v-btn>
             <the-notification-menu />
-            <the-settings-menu />
+            <the-user-menu v-if="isLoggedIn" @manage-users="openUserSettings" />
+            <the-settings-menu ref="settingsMenu" />
             <the-top-corner-menu />
         </v-app-bar>
         <v-snackbar v-model="uploadSnackbar.status" :timeout="-1" fixed right bottom>
@@ -78,12 +79,13 @@ import { Mixins, Ref } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { validGcodeExtensions } from '@/store/variables'
 import Component from 'vue-class-component'
-import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
+import { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import { formatFilesize } from '@/plugins/helpers'
 import { splitPath } from '@/store/files/helpers'
 import type { FileUploadResponse } from '@/types/moonraker/FileManagerRPC'
 import TheTopCornerMenu from '@/components/TheTopCornerMenu.vue'
 import TheSettingsMenu from '@/components/TheSettingsMenu.vue'
+import TheUserMenu from '@/components/TheUserMenu.vue'
 import Panel from '@/components/ui/Panel.vue'
 import PrinterSelector from '@/components/ui/PrinterSelector.vue'
 import MainsailLogo from '@/components/ui/MainsailLogo.vue'
@@ -110,6 +112,7 @@ type uploadSnackbar = {
         Panel,
         TheSettingsMenu,
         TheTopCornerMenu,
+        TheUserMenu,
         PrinterSelector,
         MainsailLogo,
         TheNotificationMenu,
@@ -139,6 +142,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     formatFilesize = formatFilesize
 
     @Ref() readonly fileUploadAndStart!: HTMLInputElement
+    @Ref() readonly settingsMenu!: TheSettingsMenu
 
     get gcodeInputFileAccept() {
         if (this.isIOS) return []
@@ -191,7 +195,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get isSvgLogo() {
-        return this.sidebarLogo.includes('.svg?timestamp=') || this.sidebarLogo.endsWith('.svg')
+        return this.$store.getters['files/isSidebarLogoSvg'] || this.sidebarLogo.endsWith('.svg')
     }
 
     get logoColor(): string {
@@ -209,6 +213,11 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
             ['standby', 'complete', 'cancelled'].includes(this.printer_state) &&
             !this.boolHideUploadAndPrintButton
         )
+    }
+
+    // trusted clients without a login have no user
+    get isLoggedIn(): boolean {
+        return this.$store.state.socket.accessToken !== null
     }
 
     get defaultNavigationStateSetting() {
@@ -229,6 +238,10 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
             default:
                 this.naviDrawer = this.$vuetify.breakpoint.lgAndUp
         }
+    }
+
+    openUserSettings() {
+        this.settingsMenu.open('users')
     }
 
     btnEmergencyStop() {
@@ -297,10 +310,10 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         formData.append('file', file, filename)
         formData.append('print', 'true')
 
-        this.uploadSnackbar.cancelTokenSource = axios.CancelToken.source()
+        this.uploadSnackbar.cancelTokenSource = this.$http.createCancelToken()
 
         try {
-            const response = await axios.post<FileUploadResponse>(this.apiUrl + '/server/files/upload', formData, {
+            const response = await this.$http.post<FileUploadResponse>('/server/files/upload', formData, {
                 cancelToken: this.uploadSnackbar.cancelTokenSource.token,
                 headers: { 'Content-Type': 'multipart/form-data' },
                 onUploadProgress: (progressEvent: AxiosProgressEvent) => {
@@ -312,7 +325,7 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
 
             return splitPath(response.data.item.path).name
         } catch (e) {
-            if (axios.isCancel(e)) return null
+            if (this.$http.isCancel(e)) return null
 
             window.console.error(`[TheTopbar] Failed to upload ${filename}`, e)
             this.$toast.error(this.$t('App.TopBar.CannotUploadTheFile').toString())

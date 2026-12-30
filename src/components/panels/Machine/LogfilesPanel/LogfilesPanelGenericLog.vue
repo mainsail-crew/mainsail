@@ -1,5 +1,5 @@
 <template>
-    <v-btn :href="href" class="primary--text logfile-btn" @click="downloadLog">
+    <v-btn :href="href" class="primary--text logfile-btn" @click.prevent="downloadLog">
         <v-icon class="mr-2">{{ mdiDownload }}</v-icon>
         {{ name }}
     </v-btn>
@@ -16,23 +16,19 @@ export default class LogfilesPanel extends Mixins(BaseMixin) {
 
     @Prop({ type: String, required: true }) readonly name!: string
 
-    get filename() {
-        return this.name + '.log'
+    get path() {
+        const filename = this.name + '.log'
+        if (['klippy', 'moonraker'].includes(this.name)) return filename
+
+        return `logs/${filename}`
     }
 
     get href() {
-        let path = '/server/files/logs/'
-        if (['klippy', 'moonraker'].includes(this.name)) path = '/server/files/'
-
-        return this.apiUrl + path + this.filename
+        return `${this.apiUrl}/server/files/${this.path}`
     }
 
-    downloadLog(event: MouseEvent) {
-        event.preventDefault()
-
-        const target = event.target as HTMLElement | null
-        const href = target?.closest('a')?.href ?? ''
-        if (href) window.open(href)
+    downloadLog() {
+        this.$store.dispatch('files/downloadFile', this.path)
     }
 }
 </script>

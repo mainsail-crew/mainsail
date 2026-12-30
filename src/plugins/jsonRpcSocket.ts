@@ -36,6 +36,12 @@ export interface JsonRpcSocketHandlers {
     onClose?: (event?: CloseEvent) => void
     /** The server sent a notification. */
     onNotification?: (notification: JsonRpcNotification) => void
+    /**
+     * Runs before every connection attempt (also before automatic reconnects), e.g. to add a fresh auth token.
+     * Resolves to the URL to connect to, or to null to stop connecting (no onClose).
+     * A rejection counts as a failed connection attempt and triggers a reconnect.
+     */
+    prepareUrl?: (url: string) => Promise<string | null>
 }
 
 export interface JsonRpcRequestOptions {
@@ -89,6 +95,10 @@ export class JsonRpcSocket {
     private instance: WebSocket | null = null
     /** true between connect() and close(): the connection should be kept alive. */
     private active = false
+    /** true while prepareUrl is running */
+    private preparing = false
+    /** increased on every open() and teardown(), so a late prepareUrl result of an old attempt is ignored */
+    private openAttempt = 0
     private messageId = 0
     private reconnects = 0
     private reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -125,7 +135,7 @@ export class JsonRpcSocket {
 
     /** Closes the connection on purpose. Pending requests are rejected, and onClose fires once. */
     close(): void {
-        const wasActive = this.instance !== null || this.reconnectTimer !== null
+        const wasActive = this.instance !== null || this.reconnectTimer !== null || this.preparing
         this.active = false
         this.teardown()
         if (wasActive) this.handlers.onClose?.()
@@ -137,7 +147,7 @@ export class JsonRpcSocket {
      * Does nothing after close(). Returns true if a new connection was started.
      */
     reconnectIfDisconnected(): boolean {
-        if (!this.active) return false
+        if (!this.active || this.preparing) return false
 
         const state = this.instance?.readyState
         if (state === WS_OPEN || state === WS_CONNECTING) return false
@@ -180,7 +190,37 @@ export class JsonRpcSocket {
     }
 
     private open(): void {
-        const socket = new WebSocket(this.url)
+        const prepareUrl = this.handlers.prepareUrl
+        if (!prepareUrl) {
+            this.openSocket(this.url)
+            return
+        }
+
+        const attempt = ++this.openAttempt
+        this.preparing = true
+
+        prepareUrl(this.url).then(
+            (url) => {
+                if (attempt !== this.openAttempt || !this.active) return
+                this.preparing = false
+
+                if (url === null) {
+                    this.active = false
+                    return
+                }
+
+                this.openSocket(url)
+            },
+            () => {
+                if (attempt !== this.openAttempt || !this.active) return
+                this.preparing = false
+                this.scheduleReconnect()
+            }
+        )
+    }
+
+    private openSocket(url: string): void {
+        const socket = new WebSocket(url)
         this.instance = socket
 
         socket.onopen = () => {
@@ -267,6 +307,8 @@ export class JsonRpcSocket {
     private teardown(): void {
         if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
         this.reconnectTimer = null
+        this.openAttempt++
+        this.preparing = false
         this.dropConnection()
     }
 

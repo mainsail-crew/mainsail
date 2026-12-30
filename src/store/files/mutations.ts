@@ -95,6 +95,14 @@ export const mutations = {
         state.metadata = metadata
     },
 
+    setThemeImage(state, payload: { url: string; objectUrl: string }) {
+        Vue.set(state.themeImages, payload.url, payload.objectUrl)
+    },
+
+    removeThemeImage(state, url: string) {
+        Vue.delete(state.themeImages, url)
+    },
+
     setUpload(state, payload: Partial<FileStateUpload>) {
         Object.assign(state.upload, payload)
     },

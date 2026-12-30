@@ -259,7 +259,7 @@
 import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import GCodeViewer from '@sindarius/gcodeviewer'
-import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
+import { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import { escapePath, formatFilesize } from '@/plugins/helpers'
 import Panel from '@/components/ui/Panel.vue'
 import CodeStream from '@/components/gcodeviewer/CodeStream.vue'
@@ -635,12 +635,11 @@ export default class Viewer extends Mixins(BaseMixin) {
         this.downloadSnackbar.status = true
         this.downloadSnackbar.speed = 0
         this.downloadSnackbar.filename = filename.startsWith('gcodes/') ? filename.slice(7) : filename
-        const CancelToken = axios.CancelToken
-        const cancelTokenSource = CancelToken.source()
+        const cancelTokenSource = this.$http.createCancelToken()
         this.downloadSnackbar.cancelTokenSource = cancelTokenSource
 
-        const text = await axios
-            .get(this.apiUrl + '/server/files/' + escapePath(filename), {
+        const text = await this.$http
+            .get<Blob>('/server/files/' + escapePath(filename), {
                 cancelToken: cancelTokenSource.token,
                 responseType: 'blob',
                 onDownloadProgress: (progressEvent: AxiosProgressEvent) => {
@@ -656,7 +655,8 @@ export default class Viewer extends Mixins(BaseMixin) {
         this.downloadSnackbar.status = false
         this.loadedFile = this.downloadSnackbar.filename
 
-        if (viewer === null) return
+        // the download failed or was cancelled
+        if (viewer === null || typeof text !== 'string') return
 
         viewer.updateRenderQuality(this.renderQuality.value)
         await viewer.processFile(text)

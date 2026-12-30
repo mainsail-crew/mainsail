@@ -27,6 +27,7 @@ export class WebSocketClient {
                     }),
                 onClose: (event) => this.store.dispatch('socket/onClose', event),
                 onNotification: (notification) => this.store.dispatch('socket/onMessage', notification),
+                prepareUrl: (url) => this.prepareUrl(url),
             }
         )
 
@@ -54,6 +55,43 @@ export class WebSocketClient {
 
     close(): void {
         this.socket.close()
+    }
+
+    /**
+     * Checks the Moonraker authorization before every connection attempt.
+     * Returns the websocket URL with a oneshot token, the plain URL for trusted clients without a session,
+     * or null if the user has to log in first (the login dialog is shown).
+     */
+    private async prepareUrl(url: string): Promise<string | null> {
+        // throws if Moonraker is not reachable, which counts as a failed connection attempt
+        await this.store.dispatch('socket/fetchAuthInfo')
+
+        if (this.store.getters['socket/isLoginRequired']) {
+            const restored = await this.store.dispatch('socket/restoreSession')
+            if (!restored) {
+                this.store.dispatch('socket/setData', { isConnecting: false, connectingFailed: false })
+                return null
+            }
+        } else {
+            await this.restoreTrustedClientSession()
+        }
+
+        return await this.store.dispatch('socket/addOneshotToken', url)
+    }
+
+    /**
+     * Keeps the user logged in on a trusted client, instead of connecting as `_TRUSTED_USER_`.
+     * The login is optional here, so an error must not prevent the connection. This also covers a stored token
+     * of a Moonraker that has no [authorization] anymore. The token is kept for the next connection attempt.
+     */
+    private async restoreTrustedClientSession(): Promise<void> {
+        if (this.store.state.socket?.accessToken) return
+
+        try {
+            await this.store.dispatch('socket/restoreSession')
+        } catch (error) {
+            window.console.error('Failed to restore the session, connecting as trusted client:', error)
+        }
     }
 
     private reconnectIfDisconnected(): void {

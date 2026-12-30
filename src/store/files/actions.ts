@@ -1,9 +1,9 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
-import axios from 'axios'
 import i18n from '@/plugins/i18n'
-import { escapePath } from '@/plugins/helpers'
+import { downloadUrl, escapePath } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
+import type { MoonrakerAuthRefreshJwtResponse } from '@/store/socket/types'
 import { FileRolloverApplication, FileState, FileStateDirectory, FileUploadItem } from '@/store/files/types'
 import { themeDir } from '@/store/variables'
 import {
@@ -41,8 +41,9 @@ import type {
 import type { mutations } from '@/store/files/mutations'
 
 export const actions = {
-    reset({ commit }): void {
+    reset({ commit, state }): void {
         abortUploadQueue()
+        Object.values(state.themeImages).forEach((objectUrl) => URL.revokeObjectURL(objectUrl))
         commit('reset')
     },
 
@@ -67,6 +68,34 @@ export const actions = {
     async loadConfigRoot({ dispatch }): Promise<void> {
         const config: FileStateDirectory | null = await dispatch('loadDirectory', CONFIG_ROOT)
         if (config && themeDir in config.dirs) await dispatch('loadDirectory', THEME_DIR)
+    },
+
+    /** Loads the theme images that need a login and removes the ones that are no longer used. */
+    async loadThemeImages({ state, getters, commit }): Promise<void> {
+        const urls: string[] = getters.protectedThemeImageUrls
+
+        Object.entries(state.themeImages)
+            .filter(([url]) => !urls.includes(url))
+            .forEach(([url, objectUrl]) => {
+                commit('removeThemeImage', url)
+                URL.revokeObjectURL(objectUrl)
+            })
+
+        await Promise.all(
+            urls
+                .filter((url) => !(url in state.themeImages))
+                .map(async (url) => {
+                    try {
+                        const response = await Vue.$http.get<Blob>(url, { responseType: 'blob' })
+
+                        // the theme could have changed, or another call has loaded the image meanwhile
+                        if (url in state.themeImages || !getters.protectedThemeImageUrls.includes(url)) return
+                        commit('setThemeImage', { url, objectUrl: URL.createObjectURL(response.data) })
+                    } catch (error) {
+                        logError(`cannot load theme image ${url}:`, getErrorMessage(error))
+                    }
+                })
+        )
     },
 
     /**
@@ -303,12 +332,12 @@ export const actions = {
     },
 
     /** Creates an empty file. @param path path of the new file, starting with the root */
-    async createFile({ rootGetters }, path: string): Promise<boolean> {
+    async createFile(_, path: string): Promise<boolean> {
         const { dir, name } = splitPath(path)
         const formData = createUploadFormData(new File([''], name), getRoot(dir), stripRoot(dir))
 
         try {
-            await axios.post<FileUploadResponse>(`${rootGetters['socket/getUrl']}/server/files/upload`, formData)
+            await Vue.$http.post<FileUploadResponse>('/server/files/upload', formData)
             Vue.$toast.success(i18n.t('Files.SuccessfullyCreated', { filename: name }).toString())
 
             return true
@@ -404,6 +433,35 @@ export const actions = {
         return [normalized, ...subdirectories.flat()]
     },
 
+    /** Downloads a file with the browser. @param path path of the file, starting with the root */
+    async downloadFile({ dispatch, rootGetters }, path: string): Promise<void> {
+        const normalized = normalizePath(path)
+        const url = `${rootGetters['socket/getUrl']}/server/files/${escapePath(normalized)}`
+
+        try {
+            const authorizedUrl: string = await dispatch('socket/addOneshotToken', url, { root: true })
+            downloadUrl(authorizedUrl, splitPath(normalized).name)
+        } catch (error) {
+            toastError(error)
+        }
+    },
+
+    /**
+     * Returns the URL of a file for a media player. A player sends several requests for one file, so a oneshot
+     * token is not enough. The access token is refreshed first, so it is valid for a full hour.
+     * @param path path of the file, starting with the root
+     */
+    async getMediaUrl({ dispatch, rootGetters, rootState }, path: string): Promise<string> {
+        const url = `${rootGetters['socket/getUrl']}/server/files/${escapePath(normalizePath(path))}`
+        if (!rootState.socket?.accessToken) return url
+
+        const { token }: MoonrakerAuthRefreshJwtResponse = await dispatch('socket/refreshAccessToken', undefined, {
+            root: true,
+        })
+
+        return `${url}?access_token=${encodeURIComponent(token)}`
+    },
+
     /**
      * Creates a zip archive and downloads it. Moonraker only archives the files directly inside of a
      * directory, so the subdirectories of every directory are added as well.
@@ -411,10 +469,7 @@ export const actions = {
      * @param payload.directories paths of directories, starting with the root
      * @param payload.dest path of the archive, starting with a writable root
      */
-    async downloadZip(
-        { dispatch, rootGetters },
-        payload: { files: string[]; directories: string[]; dest: string }
-    ): Promise<void> {
+    async downloadZip({ dispatch }, payload: { files: string[]; directories: string[]; dest: string }): Promise<void> {
         try {
             const directoryTrees: string[][] = await Promise.all(
                 payload.directories.map((path) => dispatch('listDirectoryTree', path))
@@ -425,9 +480,7 @@ export const actions = {
                 dest: normalizePath(payload.dest),
             })
 
-            window.open(
-                `${rootGetters['socket/getUrl']}/server/files/${destination.root}/${escapePath(destination.path)}`
-            )
+            await dispatch('downloadFile', joinPath(destination.root, destination.path))
         } catch (error) {
             toastError(error)
         }
@@ -438,10 +491,7 @@ export const actions = {
      * If an upload is already running, the files are appended to it. Resolves when the files are uploaded.
      * @param payload.loading name of the loading state while uploading
      */
-    async uploadFiles(
-        { commit, dispatch, rootGetters },
-        payload: { files: FileUploadItem[]; loading?: string }
-    ): Promise<void> {
+    async uploadFiles({ commit, dispatch }, payload: { files: FileUploadItem[]; loading?: string }): Promise<void> {
         if (payload.files.length === 0) return
 
         if (payload.loading) await dispatch('socket/addLoading', payload.loading, { root: true })
@@ -461,7 +511,7 @@ export const actions = {
                 done: Promise.resolve(),
             }
             uploadQueue.current = queue
-            queue.done = runUploadQueue(queue, rootGetters['socket/getUrl'], commit)
+            queue.done = runUploadQueue(queue, commit)
             await queue.done
         } finally {
             if (payload.loading) await dispatch('socket/removeLoading', payload.loading, { root: true })

@@ -6,6 +6,7 @@ import { ServerHistoryState } from '@/store/server/history/types'
 import { ServerTimelapseState } from '@/store/server/timelapse/types'
 import { ServerAnnouncementsState } from '@/store/server/announcements/types'
 import { ServerJobQueueState } from '@/store/server/jobQueue/types'
+import { ServerAuthorizationState } from '@/store/server/authorization/types'
 import type { RPCResult } from '@/types/moonraker'
 
 import type { ProcStats, SystemInfo } from '@/types/moonraker/MachineRPC'
@@ -32,6 +33,7 @@ export interface ServerState extends Omit<ServerInfo, 'klippy_state'> {
 /** The state of the server module including the state of its sub modules */
 export interface ServerStateWithModules extends ServerState {
     announcements: ServerAnnouncementsState
+    authorization: ServerAuthorizationState
     history: ServerHistoryState
     jobQueue: ServerJobQueueState
     power: ServerPowerState

@@ -161,7 +161,6 @@
         "Connecting": "正在連線至 {host}",
         "ErrorMessage": "錯誤訊息：{message}",
         "Failed": "連線失敗",
-        "Help": "說明",
         "Initializing": "正在初始化",
         "TryAgain": "重試"
     },

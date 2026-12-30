@@ -6,6 +6,7 @@
  *
  * The structure mirrors the Moonraker documentation, where each documentation
  * page has its own corresponding TypeScript file:
+ * - AccessRPC.ts      → https://moonraker.readthedocs.io/en/latest/external_api/authorization/
  * - ServerRPC.ts      → https://moonraker.readthedocs.io/en/latest/external_api/server/
  * - PrinterRPC.ts     → https://moonraker.readthedocs.io/en/latest/external_api/printer/
  * - MachineRPC.ts     → https://moonraker.readthedocs.io/en/latest/external_api/machine/
@@ -31,6 +32,7 @@
  * 'method.without.params': () => Promise<{ data: string[] }>
  */
 
+import type { AccessRPC } from './AccessRPC'
 import type { AnnouncementsRPC } from './AnnouncementsRPC'
 import type { DatabaseRPC } from './DatabaseRPC'
 import type { DevicesRPC } from './DevicesRPC'
@@ -50,6 +52,7 @@ import type { WebcamRPC } from './WebcamRPC'
  */
 export interface MoonrakerRPCInterface
     extends
+        AccessRPC,
         AnnouncementsRPC,
         DatabaseRPC,
         DevicesRPC,

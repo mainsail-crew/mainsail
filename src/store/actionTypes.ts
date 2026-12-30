@@ -20,6 +20,7 @@ import type { actions as printer } from '@/store/printer/actions'
 import type { actions as printerTempHistory } from '@/store/printer/tempHistory/actions'
 import type { actions as server } from '@/store/server/actions'
 import type { actions as serverAnnouncements } from '@/store/server/announcements/actions'
+import type { actions as serverAuthorization } from '@/store/server/authorization/actions'
 import type { actions as serverHistory } from '@/store/server/history/actions'
 import type { actions as serverJobQueue } from '@/store/server/jobQueue/actions'
 import type { actions as serverPower } from '@/store/server/power/actions'
@@ -60,6 +61,7 @@ export type RootActions = ModuleActions<typeof root> &
     ModuleActions<typeof printerTempHistory, 'printer/tempHistory/'> &
     ModuleActions<typeof server, 'server/'> &
     ModuleActions<typeof serverAnnouncements, 'server/announcements/'> &
+    ModuleActions<typeof serverAuthorization, 'server/authorization/'> &
     ModuleActions<typeof serverHistory, 'server/history/'> &
     ModuleActions<typeof serverJobQueue, 'server/jobQueue/'> &
     ModuleActions<typeof serverPower, 'server/power/'> &

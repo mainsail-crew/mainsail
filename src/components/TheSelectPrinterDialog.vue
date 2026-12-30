@@ -206,11 +206,16 @@
                                             width="2.5" />
                                         <v-icon
                                             v-if="!printer.socket?.isConnecting"
-                                            :color="printer.socket?.isConnected ? 'green' : 'red'">
-                                            {{ printer.socket?.isConnected ? mdiCheckboxMarkedCircle : mdiCancel }}
+                                            :color="getStatusIcon(printer).color">
+                                            {{ getStatusIcon(printer).icon }}
                                         </v-icon>
                                     </v-col>
                                     <v-col>{{ getPrinterName(printer.id) }}</v-col>
+                                    <v-col v-if="printer.socket?.loginRequired" class="col-auto pa-0">
+                                        <v-btn text color="primary" @click.stop.prevent="openLoginDialog(printer)">
+                                            {{ $t('LoginDialog.Login') }}
+                                        </v-btn>
+                                    </v-col>
                                     <v-col v-if="canAddPrinters" class="col-auto pa-0">
                                         <v-btn
                                             tile
@@ -263,12 +268,14 @@
                 </v-row>
             </v-card-text>
         </panel>
+        <farm-printer-login-dialog v-if="loginPrinterId" v-model="showLoginDialog" :printer-id="loginPrinterId" />
     </v-dialog>
 </template>
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from './mixins/base'
+import FarmPrinterLoginDialog from '@/components/dialogs/FarmPrinterLoginDialog.vue'
 import Panel from '@/components/ui/Panel.vue'
 import { GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
 import {
@@ -279,12 +286,13 @@ import {
     mdiCogOff,
     mdiConnection,
     mdiDelete,
+    mdiLock,
     mdiPencil,
     mdiSync,
 } from '@mdi/js'
 
 @Component({
-    components: { Panel },
+    components: { FarmPrinterLoginDialog, Panel },
 })
 export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     addPrinterValid = false
@@ -305,6 +313,8 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
         name: '',
     }
     showOptionalSettings = false
+    showLoginDialog = false
+    loginPrinterId: string | null = null
 
     /**
      * Icons
@@ -314,8 +324,6 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
     mdiSync = mdiSync
     mdiDelete = mdiDelete
     mdiPencil = mdiPencil
-    mdiCheckboxMarkedCircle = mdiCheckboxMarkedCircle
-    mdiCancel = mdiCancel
     mdiShowOptional = mdiCog
     mdiHideOptional = mdiCogOff
 
@@ -434,6 +442,18 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
 
     getPrinterName(id: string): string {
         return this.$store.getters['farm/printerName'](id)
+    }
+
+    getStatusIcon(printer: GuiRemoteprintersStatePrinter): { icon: string; color: string } {
+        if (printer.socket?.isConnected) return { icon: mdiCheckboxMarkedCircle, color: 'green' }
+        if (printer.socket?.loginRequired) return { icon: mdiLock, color: 'warning' }
+
+        return { icon: mdiCancel, color: 'red' }
+    }
+
+    openLoginDialog(printer: GuiRemoteprintersStatePrinter) {
+        this.loginPrinterId = printer.id ?? null
+        this.showLoginDialog = true
     }
 
     createPrinter() {

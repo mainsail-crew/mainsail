@@ -4,6 +4,9 @@ import { GetterTree } from 'vuex'
 import { FarmPrinterHeater, FarmPrinterState, FarmPrinterTemperature } from '@/store/farm/printer/types'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import { RootState } from '@/store/types'
+import { PUBLIC_FILE_EXTENSIONS } from '@/store/files/helpers'
+import { isLoginNeeded } from '@/plugins/moonrakerAuth'
+import { getTokenStorageKey } from '@/plugins/refreshTokenStorage'
 
 const LOGO_NAME = 'sidebar-logo'
 const LOGO_EXTENSIONS = ['.gif', '.jpg', '.png', '.svg']
@@ -30,6 +33,8 @@ export const getters = {
 
     socketUrl: (state, getters): string => `${state.socket.protocol}:${getters.baseUrl}/websocket`,
 
+    tokenStorageKey: (state): string => getTokenStorageKey(state.socket),
+
     /** Url of the web interface (port 80) on the printer host. */
     webUrl: (state): string => `${window.location.protocol}//${state.socket.hostname}`,
 
@@ -50,6 +55,7 @@ export const getters = {
     isPrinting: (state): boolean => state.data.print_stats?.state === 'printing',
 
     statusText: (state, getters): string => {
+        if (state.socket.loginRequired) return 'Login required'
         if (!state.socket.isConnected) return state.socket.isConnecting ? 'Connecting...' : 'Disconnected'
         if (state.klippyState === 'shutdown') return 'Shutdown'
         if (['disconnected', 'error'].includes(state.klippyState)) return 'ERROR'
@@ -127,7 +133,15 @@ export const getters = {
             return `${getters.baseUrl}/server/files/config/${file}`
         },
 
-    logoUrl: (_state, getters): string | null => getters.themeFileUrl(LOGO_NAME, LOGO_EXTENSIONS),
+    logoUrl: (state, getters): string | null => {
+        // an <img> can't send a token, so without a trusted connection only the public file types can be loaded
+        const isProtected = state.authInfo !== null && isLoginNeeded(state.authInfo)
+        const extensions = isProtected
+            ? LOGO_EXTENSIONS.filter((extension) => PUBLIC_FILE_EXTENSIONS.includes(extension))
+            : LOGO_EXTENSIONS
+
+        return getters.themeFileUrl(LOGO_NAME, extensions)
+    },
 
     /** Current temperatures of extruders, bed and chamber. Empty while Klipper is not connected. */
     temperatures: (state): FarmPrinterTemperature[] => {

@@ -238,7 +238,7 @@ import BaseMixin from '@/components/mixins/base'
 import FilesDeleteDialog from '@/components/dialogs/files/FilesDeleteDialog.vue'
 import FilesNameDialog from '@/components/dialogs/files/FilesNameDialog.vue'
 import PathNavigation from '@/components/ui/PathNavigation.vue'
-import { escapePath, formatFilesize, generateTimestamp, sortFiles } from '@/plugins/helpers'
+import { formatFilesize, generateTimestamp, sortFiles } from '@/plugins/helpers'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { getUploadLoadingName, joinPath, normalizePath, splitPath } from '@/store/files/helpers'
 import { FileStateDirectoryListing, FileStateFile, FileUploadItem } from '@/store/files/types'
@@ -501,7 +501,7 @@ export default class FileBrowser extends Mixins(BaseMixin) {
     }
 
     downloadFile(item: FileStateFile) {
-        window.open(`${this.apiUrl}/server/files/${escapePath(joinPath(this.directoryPath, item.filename))}`)
+        this.$store.dispatch('files/downloadFile', joinPath(this.directoryPath, item.filename))
     }
 
     async downloadSelected() {

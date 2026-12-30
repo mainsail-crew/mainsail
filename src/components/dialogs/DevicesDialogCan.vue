@@ -49,7 +49,6 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import DevicesDialogCanDevice from '@/components/dialogs/DevicesDialogCanDevice.vue'
 import { mdiInformationVariantCircle } from '@mdi/js'
-import type { RPCResult } from '@/types/moonraker'
 import type { CanDevice } from '@/types/moonraker/MachineRPC'
 
 @Component({
@@ -68,12 +67,16 @@ export default class DevicesDialogCan extends Mixins(BaseMixin) {
     async refresh() {
         this.loading = true
 
-        this.devices = await fetch(`${this.apiUrl}/machine/peripherals/canbus?interface=${this.name}`)
-            .then((res) => res.json())
-            .then((res: { result?: RPCResult<'machine.peripherals.canbus'> }) => res.result?.can_uuids ?? [])
-
-        this.loading = false
-        this.loaded = true
+        try {
+            const { can_uuids } = await this.$socket.request('machine.peripherals.canbus', { interface: this.name })
+            this.devices = can_uuids
+            this.loaded = true
+        } catch (e) {
+            window.console.error('[DevicesDialogCan] Failed to load the devices', e)
+            this.$toast.error((e as Error).message)
+        } finally {
+            this.loading = false
+        }
     }
 }
 </script>

@@ -97,18 +97,17 @@
                     </v-card-text>
                     <v-fade-transition>
                         <v-overlay v-if="hover" absolute :z-index="4">
-                            <v-btn color="primary" @click="clickPrinter">
-                                {{
-                                    printer.socket.isConnected
-                                        ? $t('Panels.FarmPrinterPanel.SwitchToPrinter')
-                                        : $t('Panels.FarmPrinterPanel.ReconnectToPrinter')
-                                }}
-                            </v-btn>
+                            <div class="overlayButton d-flex align-center" :style="{ height: `${imageHeight}px` }">
+                                <v-btn color="primary" @click="clickPrinter">
+                                    {{ buttonText }}
+                                </v-btn>
+                            </div>
                         </v-overlay>
                     </v-fade-transition>
                 </div>
             </template>
         </v-hover>
+        <farm-printer-login-dialog v-model="showLoginDialog" :printer-id="printer.id" />
     </panel>
 </template>
 
@@ -117,6 +116,7 @@ import { Component, Mixins, Prop, Ref, Vue } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { FarmPrinterState, FarmPrinterTemperature } from '@/store/farm/printer/types'
 import { formatEta } from '@/plugins/helpers'
+import FarmPrinterLoginDialog from '@/components/dialogs/FarmPrinterLoginDialog.vue'
 import MainsailLogo from '@/components/ui/MainsailLogo.vue'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiPrinter3d, mdiWebcam, mdiMenuDown, mdiWebcamOff, mdiFileOutline } from '@mdi/js'
@@ -128,6 +128,7 @@ import ThemeMixin from '@/components/mixins/theme'
 
 @Component({
     components: {
+        FarmPrinterLoginDialog,
         Panel,
         'webcam-wrapper': WebcamWrapper,
         'mainsail-logo': MainsailLogo,
@@ -140,6 +141,7 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
     mdiWebcamOff = mdiWebcamOff
     mdiFileOutline = mdiFileOutline
 
+    showLoginDialog = false
     imageHeight = 200
     resizeObserver: ResizeObserver | null = null
 
@@ -173,6 +175,13 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
 
     get statusText(): string {
         return this.$store.getters[`${this.farmNamespace}/statusText`]
+    }
+
+    get buttonText(): string {
+        if (this.printer.socket.isConnected) return this.$t('Panels.FarmPrinterPanel.SwitchToPrinter').toString()
+        if (this.printer.socket.loginRequired) return this.$t('LoginDialog.Login').toString()
+
+        return this.$t('Panels.FarmPrinterPanel.ReconnectToPrinter').toString()
     }
 
     get currentFilename(): string {
@@ -250,6 +259,11 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
             return
         }
 
+        if (this.printer.socket.loginRequired) {
+            this.showLoginDialog = true
+            return
+        }
+
         // Otherwise, reconnect to the printer
         this.$store.dispatch(`${this.farmNamespace}/connect`)
     }
@@ -284,7 +298,9 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
 </script>
 
 <style scoped>
-.v-card.disabledPrinter {
+/* not on the whole card, because this would also fade the button in the overlay */
+.disabledPrinter ::v-deep .panel-toolbar,
+.disabledPrinter .v-image {
     opacity: 0.6;
     filter: grayscale(70%);
 }
@@ -310,6 +326,12 @@ export default class FarmPrinterPanel extends Mixins(BaseMixin, ThemeMixin, Webc
 
 .v-overlay {
     top: 48px;
+    align-items: flex-start;
+}
+
+/* centers the button in the visible part of the image, above the status bar */
+.overlayButton {
+    padding-bottom: 56px;
 }
 
 ::v-deep .farmprinter-panel {

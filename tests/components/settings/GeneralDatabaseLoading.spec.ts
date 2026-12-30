@@ -31,10 +31,12 @@ describe.each([
         run.mockClear()
         errorHandler.mockClear()
         Vue.config.errorHandler = errorHandler
-        vi.stubGlobal(
-            'fetch',
-            vi.fn(async () => ({ json: async () => ({ result: { namespaces: [] } }) }))
-        )
+
+        const ComponentWithSocket = (component as unknown as VueConstructor).extend({
+            beforeCreate() {
+                Object.assign(this, { $socket: { request: async () => ({ namespaces: [] }) } })
+            },
+        })
 
         const store = new Store({
             modules: {
@@ -53,7 +55,7 @@ describe.each([
             store,
             vuetify,
             i18n,
-            render: (h) => h('v-app', [h(component as unknown as VueConstructor, { ref: 'component' })]),
+            render: (h) => h('v-app', [h(ComponentWithSocket, { ref: 'component' })]),
         }).$mount(document.body.appendChild(document.createElement('div')))
         ;(vm.$refs.component as Vue & { showDialog: boolean }).showDialog = true
         await flush()
@@ -63,7 +65,6 @@ describe.each([
         vm.$destroy()
         document.body.innerHTML = ''
         Vue.config.errorHandler = undefined as unknown as typeof Vue.config.errorHandler
-        vi.unstubAllGlobals()
     })
 
     it('shows the spinner while the action runs', async () => {

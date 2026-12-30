@@ -9,6 +9,8 @@ export interface FileState {
     directories: Record<string, FileStateDirectory>
     /** Metadata of gcode files, keyed by the path relative to the gcodes root, e.g. 'subdir/file.gcode' */
     metadata: Record<string, GcodeMetadata>
+    /** Object URLs of the theme images that need a login, keyed by their Moonraker URL */
+    themeImages: Record<string, string>
     upload: FileStateUpload
 }
 

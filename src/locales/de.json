@@ -162,7 +162,6 @@
         "Connecting": "Verbinde zu {host}",
         "ErrorMessage": "Fehler-Nachricht: {message}",
         "Failed": "Verbindung fehlgeschlagen",
-        "Help": "Hilfe",
         "IdentifyingClient": "Client identifizieren...",
         "InitComponents": {
             "Announcements": "Ankündigungen",

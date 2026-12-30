@@ -1,5 +1,4 @@
 import Vue from 'vue'
-import axios from 'axios'
 import type { ActionCommit } from 'vuex'
 import i18n from '@/plugins/i18n'
 import { splitExtension } from '@/plugins/helpers'
@@ -34,6 +33,21 @@ export const THEME_DIR = `${CONFIG_ROOT}/${themeDir}`
 
 /** Accepted file extensions for theme images (logo and backgrounds) */
 export const THEME_IMAGE_EXTENSIONS = ['.svg', '.jpg', '.jpeg', '.png', '.gif']
+
+/** Accepted file extensions for custom favicons */
+export const THEME_FAVICON_EXTENSIONS = ['.png', '.svg']
+
+/** All images of a theme with their accepted file extensions */
+export const THEME_IMAGES = [
+    { name: 'sidebar-logo', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'sidebar-background', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'main-background', extensions: THEME_IMAGE_EXTENSIONS },
+    { name: 'favicon-16x16', extensions: THEME_FAVICON_EXTENSIONS },
+    { name: 'favicon-32x32', extensions: THEME_FAVICON_EXTENSIONS },
+]
+
+/** Moonraker sends files with these extensions without a login */
+export const PUBLIC_FILE_EXTENSIONS = ['.png', '.jpg']
 
 /** Delay before the logs root is reloaded after a rollover, so the new files exist */
 export const ROLLOVER_RELOAD_DELAY = 500
@@ -290,7 +304,6 @@ export const createUploadFormData = (file: File, root: string, path: string): Fo
 
 /** Uploads a file. Returns the filename on success, or null on failure or cancellation. */
 export const uploadFile = async (
-    apiUrl: string,
     item: FileUploadItem,
     signal: AbortSignal,
     onProgress: (progress: Partial<FileStateUpload>) => void
@@ -298,14 +311,14 @@ export const uploadFile = async (
     const formData = createUploadFormData(item.file, item.root, item.path)
 
     try {
-        const response = await axios.post<FileUploadResponse>(`${apiUrl}/server/files/upload`, formData, {
+        const response = await Vue.$http.post<FileUploadResponse>('/server/files/upload', formData, {
             signal,
             onUploadProgress: (event) => onProgress({ percent: (event.progress ?? 0) * 100, speed: event.rate ?? 0 }),
         })
 
         return splitPath(response.data.item.path).name
     } catch (error) {
-        if (axios.isCancel(error)) return null
+        if (Vue.$http.isCancel(error)) return null
 
         logError(`cannot upload ${item.file.name}:`, error)
         Vue.$toast.error(i18n.t('FullscreenUpload.CannotUploadFile').toString())
@@ -314,11 +327,7 @@ export const uploadFile = async (
 }
 
 /** Uploads the files of an upload batch, including files that are appended while it is running. */
-export const runUploadQueue = async (
-    queue: UploadQueue,
-    apiUrl: string,
-    commit: ActionCommit<typeof mutations>
-): Promise<void> => {
+export const runUploadQueue = async (queue: UploadQueue, commit: ActionCommit<typeof mutations>): Promise<void> => {
     commit('setUpload', { currentNumber: 0, maxNumber: queue.items.length })
 
     try {
@@ -328,7 +337,7 @@ export const runUploadQueue = async (
 
             const item = queue.items[index]
             commit('setUpload', { show: true, currentNumber: index + 1, filename: item.file.name, percent: 0 })
-            const filename = await uploadFile(apiUrl, item, queue.controller.signal, (progress) =>
+            const filename = await uploadFile(item, queue.controller.signal, (progress) =>
                 commit('setUpload', progress)
             )
 

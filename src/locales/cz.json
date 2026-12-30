@@ -161,7 +161,6 @@
         "Connecting": "Připojuji se k {host}",
         "ErrorMessage": "Chybová zpráva: {message}",
         "Failed": "Spojení selhalo",
-        "Help": "Nápověda",
         "Initializing": "Inicializace",
         "TryAgain": "zkuste to znovu"
     },

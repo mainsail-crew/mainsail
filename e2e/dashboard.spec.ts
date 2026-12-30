@@ -2,6 +2,8 @@ import { expect, test } from './support/test'
 
 test.describe('Dashboard', () => {
     test('opens the page correctly', async ({ page }) => {
+        // the web server answers with a 502, if Moonraker is not running
+        await page.route('**/access/info', (route) => route.fulfill({ status: 502 }))
         await page.goto('/')
 
         await expect(page.getByText('Connecting to localhost')).toBeVisible()

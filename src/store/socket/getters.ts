@@ -22,4 +22,10 @@ export const getters = {
     getWebsocketUrl: (state, getters) => {
         return state.protocol + ':' + getters['getUrl'] + '/websocket'
     },
+
+    isAuthenticated: (state) => state.accessToken !== null || state.isTrustedClient,
+
+    // false until /access/info was loaded, so the login dialog doesn't flash up while connecting
+    isLoginRequired: (state) =>
+        state.authInfoLoaded && (state.loginRequired || !state.isTrustedClient) && state.accessToken === null,
 } satisfies GetterTree<SocketState, RootState>

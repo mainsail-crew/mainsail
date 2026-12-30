@@ -113,7 +113,7 @@ import BaseMixin from '@/components/mixins/base'
 import FileBrowser from '@/components/files/FileBrowser.vue'
 import Panel from '@/components/ui/Panel.vue'
 import { escapePath } from '@/plugins/helpers'
-import { getExtension, joinPath } from '@/store/files/helpers'
+import { getExtension, joinPath, toastError } from '@/store/files/helpers'
 import { FileStateDirectoryListing, FileStateFile } from '@/store/files/types'
 import { hiddenRootDirectories } from '@/store/variables'
 import { mdiCloseThick, mdiCog, mdiFileDocumentEditOutline, mdiInformation, mdiLockOutline } from '@mdi/js'
@@ -231,6 +231,10 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
         return items
     }
 
+    beforeDestroy() {
+        this.closeImageDialog()
+    }
+
     updatePath(path: string) {
         this.currentPath = path ? `/${path}` : ''
     }
@@ -238,7 +242,7 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     openFile(item: FileStateFile) {
         const extension = getExtension(item.filename)
         const path = escapePath(joinPath(this.root, this.currentPath, item.filename))
-        const url = `${this.apiUrl}/server/files/${path}?t=${Date.now()}`
+        const url = `/server/files/${path}?t=${Date.now()}`
 
         if (extension === '.svg') {
             this.openSvg(item.filename, url)
@@ -246,7 +250,7 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
         }
 
         if (IMAGE_EXTENSIONS.includes(extension)) {
-            this.imageDialog = { show: true, name: item.filename, url, svg: null }
+            this.openImage(item.filename, url)
             return
         }
 
@@ -260,12 +264,25 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     }
 
     async openSvg(name: string, url: string) {
-        const svg = await fetch(url).then((res) => res.text())
+        try {
+            const { data: svg } = await this.$http.get<string>(url, { responseType: 'text' })
+            this.imageDialog = { show: true, name, url: null, svg }
+        } catch (e) {
+            toastError(e)
+        }
+    }
 
-        this.imageDialog = { show: true, name, url: null, svg }
+    async openImage(name: string, url: string) {
+        try {
+            const { data } = await this.$http.get<Blob>(url, { responseType: 'blob' })
+            this.imageDialog = { show: true, name, url: URL.createObjectURL(data), svg: null }
+        } catch (e) {
+            toastError(e)
+        }
     }
 
     closeImageDialog() {
+        if (this.imageDialog.url) URL.revokeObjectURL(this.imageDialog.url)
         this.imageDialog = { show: false, name: '', url: null, svg: null }
     }
 }

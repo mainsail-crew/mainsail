@@ -161,7 +161,6 @@
         "Connecting": "Подключение к {host}",
         "ErrorMessage": "Сообщение об ошибке: {message}",
         "Failed": "Не удалось подключиться",
-        "Help": "Помощь",
         "Initializing": "Инициализация",
         "TryAgain": "Повторить попытку"
     },

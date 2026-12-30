@@ -58,6 +58,7 @@ export const actions = {
 
         commit('reset')
         dispatch('announcements/reset')
+        dispatch('authorization/reset')
         dispatch('history/reset')
         dispatch('jobQueue/reset')
         dispatch('power/reset')
@@ -98,7 +99,7 @@ export const actions = {
     initFailed({ dispatch, rootState }, error: unknown): void {
         const message = (error instanceof Error || isJsonRpcError(error) ? error.message : '') || 'Unknown error'
         if (message === 'Unauthorized') {
-            dispatch('socket/setConnectionFailed', message, { root: true })
+            dispatch('socket/requireLogin', undefined, { root: true })
             return
         }
 

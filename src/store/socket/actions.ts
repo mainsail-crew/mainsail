@@ -1,9 +1,20 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
-import { SocketState, SocketStateUpdate } from '@/store/socket/types'
+import {
+    MoonrakerAuthLoginRequest,
+    MoonrakerAuthLoginResponse,
+    MoonrakerAuthLogoutResponse,
+    MoonrakerAuthRefreshJwtRequest,
+    MoonrakerAuthRefreshJwtResponse,
+    SocketState,
+    SocketStateUpdate,
+} from '@/store/socket/types'
 import { RootState } from '@/store/types'
+import type { AccessUserNotification } from '@/types/moonraker/AccessRPC'
 import i18n from '@/plugins/i18n'
 import { convertName } from '@/plugins/helpers'
+import { isRefreshTokenRejected } from '@/plugins/httpClient'
+import { requestAuthInfo } from '@/plugins/moonrakerAuth'
 import type { mutations } from '@/store/socket/mutations'
 
 export const actions = {
@@ -18,6 +29,9 @@ export const actions = {
 
     setSocket({ commit, getters }, payload: { hostname: string; port: number; path: string }): void {
         commit('setData', payload)
+        // the tokens belong to the previous printer
+        commit('clearAuth')
+        commit('resetAuthInfo')
 
         Vue.$socket.close()
         Vue.$socket.setUrl(getters.getWebsocketUrl)
@@ -127,6 +141,20 @@ export const actions = {
                 dispatch('server/sensor/notifySensorUpdate', payload.params[0], { root: true })
                 break
 
+            case 'notify_user_created':
+                dispatch('server/authorization/notifyUserCreated', payload.params[0], { root: true })
+                break
+
+            case 'notify_user_deleted':
+                dispatch('server/authorization/notifyUserDeleted', payload.params[0], { root: true })
+                // Moonraker also ends the sessions of a deleted user, but sends no notify_user_logged_out
+                dispatch('notifyUserLoggedOut', payload.params[0])
+                break
+
+            case 'notify_user_logged_out':
+                dispatch('notifyUserLoggedOut', payload.params[0])
+                break
+
             default:
                 window.console.debug(payload)
         }
@@ -148,8 +176,14 @@ export const actions = {
         window.console.log(payload)
     },
 
-    setConnectionFailed({ commit }, payload?: string) {
-        commit('setDisconnected', payload)
+    /**
+     * Shows the login dialog, if Moonraker rejects a connection that /access/info reported as trusted.
+     * The stored refresh token is kept, because Moonraker did not reject the token itself.
+     */
+    requireLogin({ commit }): void {
+        Vue.$socket.close()
+        commit('clearAuth')
+        commit('setData', { isTrustedClient: false })
     },
 
     setInitializationStep({ commit }, payload: string | null) {
@@ -178,5 +212,124 @@ export const actions = {
 
     resetInitialization({ commit }) {
         commit('resetInitialization')
+    },
+
+    async login({ commit, dispatch }, payload: MoonrakerAuthLoginRequest) {
+        const response = await Vue.$http.post<MoonrakerAuthLoginResponse, MoonrakerAuthLoginRequest>(
+            '/access/login',
+            payload
+        )
+
+        commit('setAuthTokens', {
+            accessToken: response.data.token,
+            refreshToken: response.data.refresh_token,
+            username: response.data.username,
+            source: response.data.source,
+        })
+
+        Vue.$refreshTokenStorage.set(response.data.refresh_token, {
+            username: response.data.username,
+            source: response.data.source,
+        })
+
+        // the farm can contain the same printer, and it uses the same stored token
+        dispatch('farm/connectWithStoredLogin', undefined, { root: true })
+
+        return response.data
+    },
+
+    async logout({ commit }) {
+        try {
+            await Vue.$http.post<MoonrakerAuthLogoutResponse>('/access/logout')
+        } catch (error) {
+            window.console.error('Logout failed:', error)
+        } finally {
+            commit('clearAuth')
+            Vue.$refreshTokenStorage.remove()
+        }
+    },
+
+    /**
+     * Moonraker ends all sessions of a user at once, so a logout in one tab or device also affects all others.
+     * Reconnecting shows the login dialog, if a login is required. Unlike a page reload, it keeps unsaved changes.
+     */
+    notifyUserLoggedOut({ commit, state }, payload: AccessUserNotification): void {
+        if (state.username !== payload.username) return
+
+        commit('clearAuth')
+        // all tabs share the stored token, so it may belong to another user who logged in later
+        if (Vue.$refreshTokenStorage.get()?.username === payload.username) Vue.$refreshTokenStorage.remove()
+
+        Vue.$socket.reconnect()
+    },
+
+    async refreshAccessToken({ commit, state }) {
+        const refreshToken = state.refreshToken || Vue.$refreshTokenStorage.getRefreshToken()
+        if (!refreshToken) throw new Error('No refresh token available')
+
+        const response = await Vue.$http.post<MoonrakerAuthRefreshJwtResponse, MoonrakerAuthRefreshJwtRequest>(
+            '/access/refresh_jwt',
+            { refresh_token: refreshToken }
+        )
+
+        commit('setAuthTokens', {
+            accessToken: response.data.token,
+            refreshToken,
+            username: response.data.username,
+            source: response.data.source,
+        })
+
+        return response.data
+    },
+
+    /**
+     * Restores the session with the stored refresh token.
+     * Returns false if there is no valid refresh token. Throws if Moonraker could not check the token.
+     */
+    async restoreSession({ commit, dispatch, state }): Promise<boolean> {
+        if (!state.refreshToken && !Vue.$refreshTokenStorage.getRefreshToken()) return false
+
+        try {
+            await dispatch('refreshAccessToken')
+            return true
+        } catch (error) {
+            // let the caller retry
+            if (!isRefreshTokenRejected(error)) throw error
+
+            commit('clearAuth')
+            Vue.$refreshTokenStorage.remove()
+            return false
+        }
+    },
+
+    async fetchAuthInfo({ commit }): Promise<void> {
+        const authInfo = await requestAuthInfo()
+
+        commit('setAuthInfo', {
+            loginRequired: authInfo.login_required,
+            trusted: authInfo.trusted,
+            availableSources: authInfo.available_sources,
+            defaultSource: authInfo.default_source,
+        })
+    },
+
+    async getOneshotToken(): Promise<string> {
+        const response = await Vue.$http.get<string>('/access/oneshot_token')
+
+        return response.data
+    },
+
+    /**
+     * Adds a oneshot token to a Moonraker URL, for requests that can't send an Authorization header.
+     * The token works for one request and expires after 5 seconds, so call this right before the request.
+     * Returns the plain URL if the user is not logged in (trusted client).
+     */
+    async addOneshotToken({ dispatch, state }, url: string): Promise<string> {
+        if (!state.accessToken) return url
+
+        const token: string = await dispatch('getOneshotToken')
+        const separator = url.includes('?') ? '&' : '?'
+
+        return `${url}${separator}token=${encodeURIComponent(token)}`
     },
 } satisfies ActionTree<SocketState, RootState, typeof mutations>

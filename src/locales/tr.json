@@ -161,7 +161,6 @@
         "Connecting": "{host} ile bağlantı kuruluyor",
         "ErrorMessage": "Hata mesajı: {message}",
         "Failed": "Bağlantı başarısız oldu",
-        "Help": "Yardım",
         "Initializing": "Başlatılıyor",
         "TryAgain": "tekrar dene"
     },

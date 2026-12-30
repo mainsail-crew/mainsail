@@ -20,12 +20,20 @@ export const getDefaultState = (): SocketState => {
         isConnected: false,
         isConnecting: false,
         connectingFailed: false,
-        connectionFailedMessage: null,
         loadings: [],
         initializationStep: null,
         initializationProgress: null,
         initializationError: null,
         connection_id: null,
+        accessToken: null,
+        refreshToken: null,
+        username: null,
+        authSource: null,
+        loginRequired: false,
+        isTrustedClient: false,
+        authInfoLoaded: false,
+        availableAuthSources: ['moonraker'],
+        defaultAuthSource: 'moonraker',
     }
 }
 

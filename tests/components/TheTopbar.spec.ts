@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import axios from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 import en from '@/locales/en.json'
 import Vue, { type CreateElement } from 'vue'
 import Vuex, { Store } from 'vuex'
@@ -26,6 +26,8 @@ describe('TheTopbar upload and print', () => {
     let settle: { resolve: (response: unknown) => void; reject: (error: unknown) => void }
     const toast = { success: vi.fn(), error: vi.fn() }
     const push = vi.fn()
+    const post = vi.fn()
+    const http = { post, createCancelToken: () => axios.CancelToken.source(), isCancel: axios.isCancel }
     let showTopbar: { value: boolean }
 
     const input = () => vm.$el.querySelector('input[type=file]') as HTMLInputElement
@@ -44,8 +46,8 @@ describe('TheTopbar upload and print', () => {
         vi.clearAllMocks()
         showTopbar = Vue.observable({ value: true })
         vi.spyOn(window.console, 'error').mockImplementation(() => undefined)
-        vi.spyOn(axios, 'post').mockImplementation(
-            (_url, _data, config) =>
+        post.mockImplementation(
+            (_url: string, _data: FormData, config?: AxiosRequestConfig) =>
                 new Promise((resolve, reject) => {
                     settle = { resolve, reject }
                     config?.cancelToken?.promise.then(reject)
@@ -79,7 +81,7 @@ describe('TheTopbar upload and print', () => {
         const TopbarWithMocks = (TheTopbar as unknown as typeof Vue).extend({
             components: { RouterLink: { render: (h: CreateElement) => h('a') } },
             beforeCreate() {
-                Object.assign(this, { $toast: toast, $route: { fullPath: '/files' }, $router: { push } })
+                Object.assign(this, { $http: http, $toast: toast, $route: { fullPath: '/files' }, $router: { push } })
             },
         })
 
@@ -105,7 +107,7 @@ describe('TheTopbar upload and print', () => {
         expect(isLoading()).toBe(true)
         expect(isSnackbarVisible()).toBe(true)
 
-        const formData = vi.mocked(axios.post).mock.calls[0][1] as FormData
+        const formData = post.mock.calls[0][1] as FormData
         expect((formData.get('file') as File).name).toBe('benchy.gcode')
         expect(formData.get('print')).toBe('true')
 
@@ -167,7 +169,7 @@ describe('TheTopbar upload and print', () => {
         await flush()
 
         await selectFile()
-        expect(axios.post).toHaveBeenCalledTimes(2)
+        expect(post).toHaveBeenCalledTimes(2)
         expect(isLoading()).toBe(true)
     })
 })

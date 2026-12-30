@@ -1,5 +1,6 @@
 import type { GuiState } from '@/store/gui/types'
 import type { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
+import type { MoonrakerAuthInfo } from '@/store/socket/types'
 import type { RPCResult } from '@/types/moonraker'
 import type { GcodeThumbnail } from '@/types/moonraker/FileManagerRPC'
 
@@ -9,6 +10,8 @@ export interface FarmPrinterState {
     /** Printer id, equal to the module namespace in `farm/<id>` */
     id: string
     socket: FarmPrinterStateSocket
+    /** Response of /access/info, null until it was loaded */
+    authInfo: MoonrakerAuthInfo | null
     klippyState: FarmPrinterKlippyState
     /** Subscribed Klipper objects */
     data: FarmPrinterStateData
@@ -30,9 +33,11 @@ export interface FarmPrinterStateSocket {
     protocol: 'ws' | 'wss'
     isConnected: boolean
     isConnecting: boolean
+    /** The user has to log in to this printer before it can connect */
+    loginRequired: boolean
 }
 
-export type FarmPrinterConnectionState = Pick<FarmPrinterStateSocket, 'isConnected' | 'isConnecting'>
+export type FarmPrinterConnectionState = Pick<FarmPrinterStateSocket, 'isConnected' | 'isConnecting' | 'loginRequired'>
 
 export interface FarmPrinterHeater {
     temperature?: number

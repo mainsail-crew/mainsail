@@ -20,6 +20,7 @@ import type { getters as printer } from '@/store/printer/getters'
 import type { getters as printerTempHistory } from '@/store/printer/tempHistory/getters'
 import type { getters as server } from '@/store/server/getters'
 import type { getters as serverAnnouncements } from '@/store/server/announcements/getters'
+import type { getters as serverAuthorization } from '@/store/server/authorization/getters'
 import type { getters as serverHistory } from '@/store/server/history/getters'
 import type { getters as serverJobQueue } from '@/store/server/jobQueue/getters'
 import type { getters as serverPower } from '@/store/server/power/getters'
@@ -60,6 +61,7 @@ export type RootGetters = ModuleGetters<typeof root> &
     ModuleGetters<typeof printerTempHistory, 'printer/tempHistory/'> &
     ModuleGetters<typeof server, 'server/'> &
     ModuleGetters<typeof serverAnnouncements, 'server/announcements/'> &
+    ModuleGetters<typeof serverAuthorization, 'server/authorization/'> &
     ModuleGetters<typeof serverHistory, 'server/history/'> &
     ModuleGetters<typeof serverJobQueue, 'server/jobQueue/'> &
     ModuleGetters<typeof serverPower, 'server/power/'> &

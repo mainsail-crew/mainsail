@@ -160,7 +160,6 @@
         "Connecting": "Conectando a {host}",
         "ErrorMessage": "Mensaje de error: {message}",
         "Failed": "Conexión Fallida",
-        "Help": "Ayuda",
         "Initializing": "Inicializando",
         "TryAgain": "Intentar nuevamente"
     },

@@ -162,7 +162,6 @@
         "Connecting": "Ansluter till {host}",
         "ErrorMessage": "Felmeddelande: {message}",
         "Failed": "Anslutningen misslyckades",
-        "Help": "Hjälp",
         "IdentifyingClient": "Identifierar klienten …",
         "InitComponents": {
             "Announcements": "Aviseringar",

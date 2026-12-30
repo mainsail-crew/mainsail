@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import { ActionTree } from 'vuex'
+import { isAxiosError } from 'axios'
 import { GuiState, GuiStateInitPayload, GuiViewport } from '@/store/gui/types'
 import { RootState } from '@/store/types'
 import { getDefaultState } from './index'
@@ -97,24 +98,19 @@ export const actions = {
         await dispatch('gui/webcams/init', undefined, { root: true })
     },
 
-    async getDefaults({ rootGetters }) {
-        const urlDefaultJson =
-            rootGetters['socket/getUrl'] + '/server/files/config/' + themeDir + '/default.json?time=' + Date.now()
+    async getDefaults(): Promise<Record<string, unknown>> {
+        try {
+            const { data } = await Vue.$http.get(`/server/files/config/${themeDir}/default.json?time=${Date.now()}`)
+            // axios returns invalid JSON as a string
+            if (!isRecord(data)) throw new Error('Failed to load default.json: invalid JSON')
 
-        const response = await fetch(urlDefaultJson)
-        const defaults: Record<string, unknown> & { error?: { code?: number; message?: string } } =
-            await response.json()
+            return data
+        } catch (e) {
+            if (!isAxiosError(e) || e.response?.status !== 404) throw e
 
-        if (defaults.error?.code === 404) {
             logDebug('default.json not found')
             return {}
         }
-
-        if (defaults.error) {
-            throw new Error(`Failed to load default.json: ${defaults.error.message ?? 'Unknown error'}`)
-        }
-
-        return defaults
     },
 
     async restoreValues(_, values: Record<string, unknown>) {

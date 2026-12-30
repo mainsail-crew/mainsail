@@ -11,6 +11,12 @@ vi.mock('@/plugins/i18n', () => ({
     default: { t: (key: string, values?: Record<string, unknown>) => `${key} ${JSON.stringify(values ?? {})}` },
 }))
 
+const downloadUrl = vi.hoisted(() => vi.fn())
+vi.mock('@/plugins/helpers', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/plugins/helpers')>()),
+    downloadUrl,
+}))
+
 Vue.use(Vuex)
 
 type Responder = (params: Record<string, unknown>) => unknown
@@ -35,7 +41,9 @@ const request = vi.fn(async (method: string, params: Record<string, unknown> = {
     return responder(params)
 })
 const toast = { success: vi.fn(), error: vi.fn() }
-const windowStub = { console: { error: vi.fn(), debug: vi.fn() }, open: vi.fn() }
+const windowStub = { console: { error: vi.fn(), debug: vi.fn() } }
+const httpGet = vi.fn()
+const addOneshotToken = vi.fn(async (_: unknown, url: string) => `${url}?token=once`)
 
 const createStore = () =>
     new Store({
@@ -54,8 +62,15 @@ const createStore = () =>
             },
             socket: {
                 namespaced: true,
+                state: { accessToken: null },
                 getters: { getUrl: () => 'http://printer' },
-                actions: { addLoading: vi.fn(), removeLoading: vi.fn() },
+                mutations: { setAccessToken: (state, token) => (state.accessToken = token) },
+                actions: {
+                    addLoading: vi.fn(),
+                    removeLoading: vi.fn(),
+                    addOneshotToken,
+                    refreshAccessToken: () => ({ token: 'fresh' }),
+                },
             },
         },
     })
@@ -73,6 +88,12 @@ describe('files/actions', () => {
         toast.success.mockClear()
         toast.error.mockClear()
         Vue.$socket = { request } as unknown as typeof Vue.$socket
+        // the real HttpClient prefixes relative URLs with the Moonraker URL
+        Vue.$http = {
+            get: httpGet,
+            post: (url: string, data?: unknown, config?: object) => axios.post(`http://printer${url}`, data, config),
+            isCancel: (error: unknown) => axios.isCancel(error),
+        } as unknown as typeof Vue.$http
         Vue.$toast = toast as unknown as typeof Vue.$toast
         vi.stubGlobal('window', windowStub)
 
@@ -356,7 +377,61 @@ describe('files/actions', () => {
             items: ['gcodes/a.gcode'],
             dest: 'config/my files.zip',
         })
-        expect(windowStub.open).toHaveBeenCalledWith('http://printer/server/files/config/my%20files.zip')
+        expect(downloadUrl).toHaveBeenCalledWith(
+            'http://printer/server/files/config/my%20files.zip?token=once',
+            'my files.zip'
+        )
+    })
+
+    it('shows an error if a file cannot be downloaded', async () => {
+        const store = createStore()
+        downloadUrl.mockClear()
+        addOneshotToken.mockRejectedValueOnce(new Error('Unauthorized'))
+
+        await store.dispatch('files/downloadFile', 'logs/klippy.log')
+
+        expect(downloadUrl).not.toHaveBeenCalled()
+        expect(toast.error).toHaveBeenCalledWith('Unauthorized')
+    })
+
+    it('only adds an access token to media urls after a login', async () => {
+        const store = createStore()
+        const url = 'http://printer/server/files/timelapse/a%20b.mp4'
+
+        await expect(store.dispatch('files/getMediaUrl', 'timelapse/a b.mp4')).resolves.toBe(url)
+
+        store.commit('socket/setAccessToken', 'old')
+        await expect(store.dispatch('files/getMediaUrl', 'timelapse/a b.mp4')).resolves.toBe(
+            `${url}?access_token=fresh`
+        )
+    })
+
+    it('loads the theme images that need a login and removes them after a logout', async () => {
+        const revoke = vi.spyOn(URL, 'revokeObjectURL')
+        const store = createStore()
+        const logoUrl = 'http://printer/server/files/config/.theme/sidebar-logo.svg?timestamp=1000'
+        httpGet.mockResolvedValue({ data: new Blob(['<svg/>'], { type: 'image/svg+xml' }) })
+        responders['server.files.get_directory'] = () =>
+            directoryResponse([], [{ filename: 'sidebar-logo.svg' }, { filename: 'main-background.png' }], 'config')
+        await store.dispatch('files/loadDirectory', 'config/.theme')
+
+        expect(store.getters['files/sidebarLogoUrl']).toBe(logoUrl)
+
+        store.commit('socket/setAccessToken', 'access')
+        expect(store.getters['files/sidebarLogoUrl']).toBeNull()
+
+        await Promise.all([store.dispatch('files/loadThemeImages'), store.dispatch('files/loadThemeImages')])
+        const objectUrl = store.getters['files/sidebarLogoUrl']
+        expect(objectUrl).toMatch(/^blob:/)
+        expect(store.getters['files/isSidebarLogoSvg']).toBe(true)
+        expect(store.getters['files/mainBackgroundUrl']).toContain('main-background.png')
+        expect(httpGet).toHaveBeenCalledWith(logoUrl, { responseType: 'blob' })
+        expect(httpGet).not.toHaveBeenCalledWith(expect.stringContaining('.png'), expect.anything())
+
+        store.commit('socket/setAccessToken', null)
+        await store.dispatch('files/loadThemeImages')
+        expect(filesState(store).themeImages).toEqual({})
+        expect(revoke).toHaveBeenCalledWith(objectUrl)
     })
 
     describe('downloadZip with directories', () => {
@@ -366,7 +441,7 @@ describe('files/actions', () => {
         })
 
         beforeEach(() => {
-            windowStub.open.mockClear()
+            downloadUrl.mockClear()
             responders['server.files.get_directory'] = (params) => {
                 switch (params.path) {
                     case 'config/macros':
@@ -403,7 +478,7 @@ describe('files/actions', () => {
                 'config/macros/nested/deep',
                 'config/printer.cfg',
             ])
-            expect(windowStub.open).toHaveBeenCalledTimes(1)
+            expect(downloadUrl).toHaveBeenCalledTimes(1)
         })
 
         it('does not store the listed directories', async () => {
@@ -431,7 +506,7 @@ describe('files/actions', () => {
 
             expect(request).not.toHaveBeenCalledWith('server.files.zip', expect.anything())
             expect(toast.error).toHaveBeenCalledWith('Directory does not exist')
-            expect(windowStub.open).not.toHaveBeenCalled()
+            expect(downloadUrl).not.toHaveBeenCalled()
         })
     })
 

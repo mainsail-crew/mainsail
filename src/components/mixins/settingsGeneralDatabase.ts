@@ -77,40 +77,28 @@ export default class SettingsGeneralDatabase extends BaseMixin {
         let backupableNamespaces: { value: string; label: string | TranslateResult }[] = []
 
         // load DB namespaces from moonraker
-        const urlRequestDbList = this.$store.getters['socket/getUrl'] + '/server/database/list'
-        const availableNamespaces = await fetch(urlRequestDbList)
-            // read json
-            .then((response) => response?.json())
-            // extract result namespaces
-            .then((response) => response?.result?.namespaces ?? [])
-            .catch(() => {
-                window.console.error('Cannot load Moonraker DB namespaces')
+        const availableNamespaces = await this.$socket
+            .request('server.database.list')
+            .then((response) => response.namespaces)
+            .catch((e): string[] => {
+                window.console.error('Cannot load Moonraker DB namespaces', e)
                 return []
             })
 
         // load mainsail keys, if mainsail namespace exists
         if (availableNamespaces.includes('mainsail')) {
-            const urlRequestMainsailNamespace =
-                this.$store.getters['socket/getUrl'] + '/server/database/item?namespace=mainsail'
-            backupableNamespaces = await fetch(urlRequestMainsailNamespace)
-                // read json
-                .then((response) => response?.json())
-                // extract result object
-                .then((response) => response?.result?.value ?? {})
-                // extract keys from mainsail gui object
-                .then((objects) => Object.keys(objects))
-                // filter initVersion
-                .then((keys) => keys.filter((key) => key !== 'initVersion'))
-                // convert to locale
-                .then((keys) =>
-                    keys.map((key) => {
-                        const namespace = this.availableKeys.find((namespace) => namespace.value === key)
-                        if (namespace) return namespace
+            const mainsailKeys = await this.$socket
+                .request('server.database.get_item', { namespace: 'mainsail' })
+                .then((response) => Object.keys(response.value ?? {}))
+                .catch((e): string[] => {
+                    window.console.error('Cannot load the Mainsail DB namespace', e)
+                    return []
+                })
 
-                        // fallback return key name
-                        return { value: key, label: key }
-                    })
-                )
+            backupableNamespaces = mainsailKeys
+                .filter((key) => key !== 'initVersion')
+                // convert to locale, fallback is the key name
+                .map((key) => this.availableKeys.find(({ value }) => value === key) ?? { value: key, label: key })
 
             backupableNamespaces = backupableNamespaces.sort(this.sortNamespaces)
         }
