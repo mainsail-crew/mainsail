@@ -13,6 +13,7 @@ import type { actions as guiMaintenance } from '@/store/gui/maintenance/actions'
 import type { actions as guiMiscellaneous } from '@/store/gui/miscellaneous/actions'
 import type { actions as guiNavigation } from '@/store/gui/navigation/actions'
 import type { actions as guiNotifications } from '@/store/gui/notifications/actions'
+import type { actions as guiPush } from '@/store/gui/push/actions'
 import type { actions as guiPresets } from '@/store/gui/presets/actions'
 import type { actions as guiRemoteprinters } from '@/store/gui/remoteprinters/actions'
 import type { actions as guiWebcams } from '@/store/gui/webcams/actions'
@@ -54,6 +55,7 @@ export type RootActions = ModuleActions<typeof root> &
     ModuleActions<typeof guiNavigation, 'gui/navigation/'> &
     ModuleActions<typeof guiNotifications, 'gui/notifications/'> &
     ModuleActions<typeof guiPresets, 'gui/presets/'> &
+    ModuleActions<typeof guiPush, 'gui/push/'> &
     ModuleActions<typeof guiRemoteprinters, 'gui/remoteprinters/'> &
     ModuleActions<typeof guiWebcams, 'gui/webcams/'> &
     ModuleActions<typeof printer, 'printer/'> &
