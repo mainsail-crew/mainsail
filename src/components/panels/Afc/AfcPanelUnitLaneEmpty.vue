@@ -50,8 +50,7 @@ export default class AfcPanelUnitLaneEmpty extends Mixins(BaseMixin, AfcMixin) {
     ejectLane() {
         const gcode = `LANE_UNLOAD LANE=${this.name}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

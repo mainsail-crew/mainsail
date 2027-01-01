@@ -14,8 +14,8 @@ const DEFAULT_ASPECT_RATIO = 16 / 9
 
 @Component
 export default class HtmlIframe extends Mixins(BaseMixin, WebcamMixin) {
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
 
     get url() {
         return this.convertUrl(this.camSettings?.stream_url, this.printerUrl)

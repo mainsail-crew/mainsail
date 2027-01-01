@@ -22,6 +22,6 @@ import { HistoryStatsValueNames } from '@/store/server/history/types'
     components: { HistoryAllPrintStatusTableItem },
 })
 export default class HistoryAllPrintStatusTable extends Mixins(BaseMixin, HistoryStatsMixin) {
-    @Prop({ type: String, default: 'amount' }) valueName!: HistoryStatsValueNames
+    @Prop({ type: String, default: 'amount' }) readonly valueName!: HistoryStatsValueNames
 }
 </script>

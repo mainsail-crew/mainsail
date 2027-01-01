@@ -71,7 +71,7 @@ import {
 } from '@mdi/js'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { HistoryListPanelCol } from '@/store/server/history/types'
-import { GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
+import { GuiMaintenanceEntry } from '@/store/gui/maintenance/types'
 import HistoryListPanelDetailMaintenance from '@/components/dialogs/HistoryListPanelDetailMaintenance.vue'
 
 @Component({
@@ -90,7 +90,7 @@ export default class HistoryListPanel extends Mixins(BaseMixin) {
     contextMenuX = 0
     contextMenuY = 0
 
-    @Prop({ type: Object, required: true }) readonly item!: GuiMaintenanceStateEntry
+    @Prop({ type: Object, required: true }) readonly item!: GuiMaintenanceEntry
     @Prop({ type: Array, required: true }) readonly tableFields!: HistoryListPanelCol[]
     @Prop({ type: Boolean, required: true }) readonly isSelected!: boolean
 

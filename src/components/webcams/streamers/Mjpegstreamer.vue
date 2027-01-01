@@ -43,9 +43,9 @@ export default class Mjpegstreamer extends Mixins(BaseMixin, WebcamMixin) {
     canvasTransferred = false
     pendingStart = false
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
-    @Prop({ default: true }) readonly showFps!: boolean
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Boolean, default: true }) readonly showFps!: boolean
     @Prop({ type: String, default: null }) readonly page!: string | null
     @Ref() readonly canvas!: HTMLCanvasElement
 

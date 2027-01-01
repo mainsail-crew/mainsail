@@ -109,37 +109,31 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, {
-    FILAMENT_POS_LOADED,
-    GATE_AVAILABLE,
-    GATE_EMPTY,
-    NO_FILAMENT_COLOR,
-    TOOL_GATE_BYPASS,
-} from '@/components/mixins/mmu'
+import MmuMixin, { GATE_EMPTY, NO_FILAMENT_COLOR } from '@/components/mixins/mmu'
 import { filamentTextColor } from '@/plugins/helpers'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component
 export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     GATE_EMPTY = GATE_EMPTY
 
-    @Prop({ default: '#AD8762' }) readonly spoolWheelColor!: string
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ default: false }) readonly showDetails!: boolean
-    @Prop({ default: false }) readonly isSelected!: boolean
-    @Prop({ default: '' }) readonly svgClass!: string
-    @Prop({ default: false }) readonly unhighlightSpools!: boolean
+    @Prop({ type: String, default: '#AD8762' }) readonly spoolWheelColor!: string
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: false }) readonly isSelected!: boolean
+    @Prop({ type: String, default: '' }) readonly svgClass!: string
+    @Prop({ type: Boolean, default: false }) readonly unhighlightSpools!: boolean
 
     get showUnavailableSpoolColor(): boolean {
         return this.$store.state.gui.view.mmu.showUnavailableSpoolColor ?? false
     }
 
     get status() {
-        if (this.gateIndex === TOOL_GATE_BYPASS) {
-            if (this.mmuFilamentPos === FILAMENT_POS_LOADED) return GATE_AVAILABLE
-            return GATE_EMPTY
-        }
-        return this.mmu?.gate_status?.[this.gateIndex] ?? GATE_EMPTY
+        return this.getMmuGateStatus(this.gateIndex)
+    }
+
+    get gateFilament() {
+        return this.getMmuGateFilament(this.gateIndex)
     }
 
     get isNotEmpty() {
@@ -161,30 +155,29 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get spoolId() {
-        return this.mmu?.gate_spool_id?.[this.gateIndex] ?? -1
+        return this.gateFilament.spoolId
     }
 
-    get spool() {
-        const spools = this.$store.state.server.spoolman?.spools ?? []
-        return spools.find((spool: ServerSpoolmanStateSpool) => spool.id === this.spoolId) ?? null
+    get spool(): SpoolmanSpool | null {
+        return this.$store.getters['server/spoolman/getSpool'](this.spoolId)
     }
 
     get spoolName() {
-        const mmuSpoolName = this.mmu?.gate_filament_name?.[this.gateIndex]
-
-        return this.spool?.name || mmuSpoolName || this.$t('Panels.MmuPanel.Unknown').toString()
+        return this.spool?.filament.name || this.gateFilament.name || this.$t('Panels.MmuPanel.Unknown').toString()
     }
 
     get filamentColor() {
-        return this.formColorString(this.mmu?.gate_color?.[this.gateIndex] ?? null)
+        return this.formColorString(this.getMmuGateColor(this.gateIndex))
     }
 
     get filamentMaterial() {
-        return this.mmu?.gate_material?.[this.gateIndex] || this.$t('Panels.MmuPanel.Unknown').toString()
+        return (
+            this.gateFilament.material || this.spool?.filament.material || this.$t('Panels.MmuPanel.Unknown').toString()
+        )
     }
 
     get filamentTemperature() {
-        return this.mmu?.gate_temperature?.[this.gateIndex] ?? -1
+        return this.gateFilament.temperature
     }
 
     get filamentTransformScale1() {

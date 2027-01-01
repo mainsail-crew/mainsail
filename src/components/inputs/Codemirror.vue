@@ -19,6 +19,7 @@ import { klipperConfig, gcode } from '@/plugins/codemirror/lezer'
 import { KlipperDocsTooltip } from '@/plugins/codemirror/KlipperDocsTooltip'
 import { indentLess } from '@codemirror/commands'
 import { json } from '@codemirror/lang-json'
+import { markdown } from '@codemirror/lang-markdown'
 import { css } from '@codemirror/lang-css'
 import { yaml } from '@codemirror/lang-yaml'
 import { insertSmartTab } from '@/plugins/codemirror/insertSmartTab'
@@ -35,19 +36,12 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
     private codemirror: null | EditorView = null
     private cminstance: null | EditorView = null
 
-    @Ref('editor') editor!: HTMLElement
+    @Ref() readonly editor!: HTMLElement
 
-    @Prop({ required: false, default: '' })
-    declare readonly code: string
-
-    @Prop({ required: false, default: '' })
-    declare value: string
-
-    @Prop({ required: false, default: 'codemirror' })
-    declare readonly name: string
-
-    @Prop({ required: false, default: '' })
-    declare readonly fileExtension: string
+    @Prop({ type: String, default: '' }) readonly code!: string
+    @Prop({ type: String, default: '' }) readonly value!: string
+    @Prop({ type: String, default: 'codemirror' }) readonly name!: string
+    @Prop({ type: String, default: '' }) readonly fileExtension!: string
 
     @Watch('value')
     valueChanged(newVal: string) {
@@ -120,6 +114,7 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
             )
         else if (['gcode'].includes(this.fileExtension)) extensions.push(gcode())
         else if (['json'].includes(this.fileExtension)) extensions.push(json())
+        else if (['md'].includes(this.fileExtension)) extensions.push(markdown())
         else if (['yaml', 'yml'].includes(this.fileExtension)) {
             extensions.push(
                 yaml(),

@@ -102,7 +102,7 @@
                     </v-menu>
                     <v-text-field
                         v-model="minFeed"
-                        :rules="[(v) => v > 0 || 'Minimum speed is 1']"
+                        :rules="[ruleMinimumSpeed]"
                         dense
                         hide-details="auto"
                         outlined
@@ -130,7 +130,7 @@
                     </v-menu>
                     <v-text-field
                         v-model="maxFeed"
-                        :rules="[(v) => v > 0 || 'Minimum speed is 1']"
+                        :rules="[ruleMinimumSpeed]"
                         dense
                         hide-details="auto"
                         outlined
@@ -234,6 +234,10 @@ export default class SettingsGCodeViewerTab extends Mixins(BaseMixin) {
 
     set maxFeedColor(newVal: string) {
         this.$store.dispatch('gui/saveSetting', { name: 'gcodeViewer.maxFeedColor', value: newVal })
+    }
+
+    ruleMinimumSpeed(value: number | string) {
+        return Number(value) >= 1 || this.$t('App.NumberInput.GreaterOrEqualError', { min: 1 })
     }
 
     feedBlur(): void {

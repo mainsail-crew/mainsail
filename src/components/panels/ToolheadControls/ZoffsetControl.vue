@@ -1,23 +1,17 @@
 <template>
-    <responsive
-        :breakpoints="{
-            xsmall: (el) => el.width <= 285,
-            medium: (el) => el.width <= 510,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container class="pa-0">
                 <v-row>
                     <v-col class="v-subheader text--secondary pr-0">
-                        <v-icon small class="mr-2">
-                            {{ mdiLayersOutline }}
-                        </v-icon>
+                        <v-icon small class="mr-2">{{ mdiLayersOutline }}</v-icon>
                         <span>{{ $t('Panels.ZoffsetPanel.Headline') }}: {{ zOffset }}</span>
                     </v-col>
                     <v-col class="v-subheader justify-end pl-0">
                         <div class="d-flex align-center">
                             <v-btn
                                 v-if="z_gcode_offset !== 0"
-                                :loading="loadings.includes('babySteppingClear')"
+                                :loading="loadingClearZOffset"
                                 text
                                 small
                                 plain
@@ -91,33 +85,36 @@
                         </v-item-group>
                     </v-col>
                 </v-row>
-
-                <v-dialog v-model="saveOffsetDialog" max-width="290">
-                    <panel
-                        :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
-                        :icon="mdiInformation"
-                        card-class="zoffset-saveinfo-dialog"
-                        :margin-bottom="false">
-                        <v-card-text v-if="printerIsPrinting" class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint') }}
-                        </v-card-text>
-                        <v-card-text v-else class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescription') }}
-                        </v-card-text>
-                        <v-card-actions v-if="printerIsPrinting">
-                            <v-spacer></v-spacer>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Ok') }}</v-btn>
-                        </v-card-actions>
-                        <v-card-actions v-else>
-                            <v-spacer></v-spacer>
+            </v-container>
+            <v-dialog v-model="saveOffsetDialog" max-width="290">
+                <panel
+                    :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
+                    :icon="mdiInformation"
+                    card-class="zoffset-saveinfo-dialog"
+                    :margin-bottom="false">
+                    <v-card-text class="mt-3">
+                        {{
+                            printerIsPrinting
+                                ? $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint')
+                                : $t('Panels.ZoffsetPanel.SaveInfoDescription')
+                        }}
+                    </v-card-text>
+                    <v-card-actions>
+                        <v-spacer />
+                        <v-btn v-if="printerIsPrinting" text @click="saveOffsetDialog = false">
+                            {{ $t('Panels.ZoffsetPanel.Ok') }}
+                        </v-btn>
+                        <template v-else>
                             <v-btn color="primary" text @click="saveConfig">
                                 {{ $t('Panels.ZoffsetPanel.SaveConfig') }}
                             </v-btn>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Later') }}</v-btn>
-                        </v-card-actions>
-                    </panel>
-                </v-dialog>
-            </v-container>
+                            <v-btn text @click="saveOffsetDialog = false">
+                                {{ $t('Panels.ZoffsetPanel.Later') }}
+                            </v-btn>
+                        </template>
+                    </v-card-actions>
+                </panel>
+            </v-dialog>
         </template>
     </responsive>
 </template>
@@ -125,6 +122,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Panel from '@/components/ui/Panel.vue'
 import Responsive from '@/components/ui/Responsive.vue'
 
@@ -137,6 +135,7 @@ import {
     mdiLayersOutline,
 } from '@mdi/js'
 import ZoffsetMixin from '@/components/mixins/zoffset'
+import type { GuiState } from '@/store/gui/types'
 @Component({
     components: { Panel, Responsive },
 })
@@ -148,52 +147,61 @@ export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
     mdiArrowExpandUp = mdiArrowExpandUp
     mdiLayersOutline = mdiLayersOutline
 
-    saveOffsetDialog = false
-
-    get offsetsZ() {
-        return this.$store.state.gui.control.offsetsZ
+    breakpoints: ResponsiveBreakpoints = {
+        xsmall: (el) => el.width <= 285,
+        medium: (el) => el.width <= 510,
     }
 
-    get homed_axis() {
+    saveOffsetDialog = false
+    loadingClearZOffset = false
+
+    get offsetsZ(): number[] {
+        const offsets: number[] = this.$store.state.gui.control.offsetsZ ?? []
+
+        return [...offsets].sort((a, b) => a - b)
+    }
+
+    get homed_axis(): string {
         return this.$store.state.printer.toolhead?.homed_axes ?? ''
     }
 
-    get offsetZSaveOption() {
+    get offsetZSaveOption(): GuiState['control']['offsetZSaveOption'] {
         return this.$store.state.gui.control.offsetZSaveOption ?? null
     }
 
     sendBabyStepDown(offset: number): void {
         const gcode = `SET_GCODE_OFFSET Z_ADJUST=-${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepDown' })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     sendBabyStepUp(offset: number): void {
         const gcode = `SET_GCODE_OFFSET Z_ADJUST=+${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepUp' })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
-    clearZOffset(): void {
+    async clearZOffset(): Promise<void> {
         const gcode = 'SET_GCODE_OFFSET Z=0' + (this.homed_axis === 'xyz' ? ' MOVE=1' : '')
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babySteppingClear' })
+
+        this.loadingClearZOffset = true
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        this.loadingClearZOffset = false
     }
 
     saveZOffset(): void {
         let gcode = this.offsetZSaveOption
         if (gcode === null) gcode = this.autoSaveZOffsetOption
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
         this.saveOffsetDialog = true
     }
 
-    saveConfig(): void {
-        const gcode = 'SAVE_CONFIG'
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'topbarSaveConfig' })
+    async saveConfig(): Promise<void> {
         this.saveOffsetDialog = false
+
+        // the loading state is global, because it is shown at the save config button in the topbar
+        await this.$store.dispatch('socket/addLoading', 'topbarSaveConfig')
+        await this.$store.dispatch('printer/sendGcode', 'SAVE_CONFIG')
+        await this.$store.dispatch('socket/removeLoading', 'topbarSaveConfig')
     }
 }
 </script>

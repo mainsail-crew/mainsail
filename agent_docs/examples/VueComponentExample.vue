@@ -16,9 +16,9 @@
  * 1. @Prop declarations
  * 2. Data fields (class properties)
  * 3. Getters (computed properties)
- * 4. Methods
- * 5. @Watch decorators
- * 6. Lifecycle hooks (mounted, beforeDestroy, etc.)
+ * 4. @Watch decorators
+ * 5. Lifecycle hooks (mounted, beforeDestroy, etc.)
+ * 6. Methods
  */
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'

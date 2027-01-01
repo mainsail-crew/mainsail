@@ -60,7 +60,7 @@ import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiCloseThick, mdiNotebook, mdiPencil } from '@mdi/js'
-import { GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
+import { GuiMaintenanceEntry } from '@/store/gui/maintenance/types'
 import HistoryListPanelDetailMaintenanceHistoryEntry from '@/components/dialogs/HistoryListPanelDetailMaintenanceHistoryEntry.vue'
 import HistoryListPanelPerformMaintenance from '@/components/dialogs/HistoryListPanelPerformMaintenance.vue'
 
@@ -73,7 +73,7 @@ export default class HistoryListPanelDetailMaintenance extends Mixins(BaseMixin)
     mdiPencil = mdiPencil
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, default: false }) readonly item!: GuiMaintenanceStateEntry
+    @Prop({ type: Object, default: false }) readonly item!: GuiMaintenanceEntry
 
     showEditDialog = false
     showPerformDialog = false
@@ -99,9 +99,9 @@ export default class HistoryListPanelDetailMaintenance extends Mixins(BaseMixin)
     get history() {
         const array = []
 
-        let latest_entry_id = this.item.id
+        let latest_entry_id: string | null | undefined = this.item.id
         while (latest_entry_id) {
-            const entry = this.allEntries.find((entry: GuiMaintenanceStateEntry) => entry.id === latest_entry_id)
+            const entry = this.allEntries.find((entry: GuiMaintenanceEntry) => entry.id === latest_entry_id)
             if (!entry) break
             array.push(entry)
             latest_entry_id = entry.last_entry

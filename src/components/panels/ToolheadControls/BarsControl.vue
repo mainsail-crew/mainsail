@@ -15,7 +15,7 @@
                 <v-btn
                     v-if="enableXYHoming"
                     :disabled="['printing'].includes(printer_state)"
-                    :loading="loadings.includes('homeAll')"
+                    :loading="loadings.includes('homeXY')"
                     :color="homedAxes.includes('xy') ? 'primary' : 'warning'"
                     small
                     class="ml-2"

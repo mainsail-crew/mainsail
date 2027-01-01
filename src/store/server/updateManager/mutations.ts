@@ -1,69 +1,38 @@
-import { getDefaultState } from './index'
+import { getDefaultState, getDefaultUpdateResponse } from './index'
 import Vue from 'vue'
 import { MutationTree } from 'vuex'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
+import { appendMessage } from '@/store/server/updateManager/helpers'
+import type { UpdateManagerResponseNotification } from '@/types/moonraker/UpdateManagerRPC'
 
-export const mutations: MutationTree<ServerUpdateManagerState> = {
-    reset(state) {
+export const mutations = {
+    reset(state): void {
         Object.assign(state, getDefaultState())
     },
 
-    resetRepos(state) {
-        Vue.set(state, 'git_repos', [])
-        Vue.set(state, 'web_repos', [])
-        Vue.set(state, 'system', {
-            package_count: 0,
-            package_list: [],
-        })
+    setStatus(state, status: Omit<ServerUpdateManagerState, 'updateResponse'>): void {
+        Object.assign(state, status)
     },
 
-    storeGitRepo(state, payload) {
-        const newGitRepos = [...state.git_repos]
-        newGitRepos.push({ ...payload })
+    addUpdateResponse(state, payload: UpdateManagerResponseNotification): void {
+        const { complete, messages } = state.updateResponse
+        const lastRun = messages[messages.length - 1]?.run ?? 0
+        // Moonraker only runs one update at a time, so the next message after a completed update starts a new run.
+        // The proc_id is not used, because it is a memory address and can be the same for two updates.
+        const run = complete ? lastRun + 1 : lastRun
 
-        Vue.set(state, 'git_repos', newGitRepos)
-    },
-
-    storeWebRepo(state, payload) {
-        const newWebRepos = [...state.web_repos]
-        newWebRepos.push({ ...payload })
-
-        Vue.set(state, 'web_repos', newWebRepos)
-    },
-
-    updateSystem(state, payload) {
-        const newSystem = { ...state.system }
-        newSystem.package_count = payload.package_count
-        newSystem.package_list = payload.package_list
-
-        Vue.set(state, 'system', newSystem)
-    },
-
-    addUpdateResponse(state, payload) {
-        if (state.updateResponse.application !== payload.application)
-            Vue.set(state.updateResponse, 'application', payload.application)
-
-        if (state.updateResponse.complete !== payload.complete)
-            Vue.set(state.updateResponse, 'complete', payload.complete)
-
-        if ('complete' in payload && payload.complete)
-            Vue.$socket.emit(
-                'machine.update.status',
-                { refresh: false },
-                { action: 'server/updateManager/onUpdateStatus' }
-            )
-
-        state.updateResponse.messages.push({
-            date: new Date(),
-            message: payload.message,
-        })
-    },
-
-    resetUpdateResponse(state) {
         Vue.set(state, 'updateResponse', {
-            application: '',
-            complete: true,
-            messages: [],
+            application: payload.application,
+            complete: payload.complete,
+            messages: appendMessage(messages, { run, date: new Date(), message: payload.message }),
         })
     },
-}
+
+    completeUpdateResponse(state): void {
+        Vue.set(state, 'updateResponse', { ...state.updateResponse, complete: true })
+    },
+
+    resetUpdateResponse(state): void {
+        Vue.set(state, 'updateResponse', getDefaultUpdateResponse())
+    },
+} satisfies MutationTree<ServerUpdateManagerState>

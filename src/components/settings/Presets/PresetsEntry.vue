@@ -14,7 +14,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { GuiPresetsStatePreset } from '@/store/gui/presets/types'
+import { GuiPresetsPreset } from '@/store/gui/presets/types'
 import { convertName } from '@/plugins/helpers'
 import { mdiDelete, mdiPencil } from '@mdi/js'
 
@@ -25,7 +25,7 @@ export default class PresetsEntry extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiDelete = mdiDelete
 
-    @Prop({ required: true }) readonly preset!: GuiPresetsStatePreset
+    @Prop({ type: Object, required: true }) readonly preset!: GuiPresetsPreset
 
     get subTitle() {
         const output: string[] = []

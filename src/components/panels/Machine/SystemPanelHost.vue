@@ -1,14 +1,10 @@
-<style scoped>
-.cursor--pointer {
-    cursor: pointer;
-}
-</style>
-
-<template v-if="hostStats">
-    <div>
+<template>
+    <div v-if="hostStats">
         <v-row class="py-0 pr-4">
             <v-col class="pl-6">
-                <strong style="cursor: pointer" @click="hostDetailsDialog = true">Host</strong>
+                <strong style="cursor: pointer" @click="hostDetailsDialog = true">
+                    {{ $t('Machine.SystemPanel.Host') }}
+                </strong>
                 <v-tooltip top>
                     <template #activator="{ on, attrs }">
                         <small v-if="hostStats.cpuName" class="ml-2" v-bind="attrs" v-on="on">({{ cpuName }})</small>
@@ -23,7 +19,7 @@
                     <div v-if="hostStats.os">
                         {{ $t('Machine.SystemPanel.Values.Os', { os: hostStats.os }) }}
                     </div>
-                    <div v-if="releaseName" class="text-no-wrap">
+                    <div v-if="releaseName && hostStats.release_info" class="text-no-wrap">
                         {{
                             $t('Machine.SystemPanel.Values.Distro', {
                                 name: releaseName,
@@ -89,7 +85,7 @@
                         <div v-for="(interfaceStats, interfaceName) in networkInterfaces" :key="interfaceName">
                             <span class="text-no-wrap">
                                 {{ interfaceName }}
-                                <template v-if="'details' in interfaceStats">
+                                <template v-if="interfaceStats.details">
                                     {{ getIpAddress(interfaceStats.details.ip_addresses) }}
                                 </template>
                                 :
@@ -199,10 +195,20 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { formatFilesize } from '@/plugins/helpers'
 import { mdiTextBoxSearchOutline, mdiCloseThick } from '@mdi/js'
+import type { ServerState, ServerStateNetworkInterface } from '@/store/server/types'
+import type { PrinterStateTempSensorReading } from '@/store/printer/types'
+import type { SystemInfo } from '@/types/moonraker/MachineRPC'
+
+/** Returns the theme color of a usage in percent */
+const usageColor = (percent: number | null): string => {
+    if (percent !== null && percent > 95) return 'error'
+    if (percent !== null && percent > 80) return 'warning'
+    return 'primary'
+}
 @Component({
     components: { Panel },
 })
@@ -214,17 +220,59 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     private hostDetailsDialog = false
 
     get hostStats() {
-        return this.$store.getters['server/getHostStats'] ?? null
+        const systemInfo: ServerState['system_info'] = this.$store.state.server?.system_info ?? null
+        if (!systemInfo) return null
+
+        const { cpu_info, distribution } = systemInfo
+        const printer = this.$store.state.printer
+        let version = printer?.software_version ? printer.software_version.split('-').slice(0, 4).join('-') : null
+        if (printer?.app_name) version = printer.app_name + ' ' + version
+
+        const load = Math.round((printer?.system_stats?.sysload ?? 0) * 100) / 100
+        const loadPercent = Math.min(Math.round((load / (cpu_info?.cpu_count ?? 1)) * 100), 100)
+
+        let memoryFormat: string | null = null
+        let memUsage: number | null = null
+        const memAvail = (printer?.system_stats?.memavail ?? 0) * 1024
+        const memTotal = (cpu_info?.total_memory ?? 0) * 1024
+        if (memAvail > 0 && memTotal > 0) {
+            memoryFormat = formatFilesize(memTotal - memAvail) + ' / ' + formatFilesize(memTotal)
+            memUsage = Math.round(((memTotal - memAvail) / memTotal) * 100)
+        } else if (memTotal) {
+            memoryFormat = formatFilesize(memTotal)
+        }
+
+        let tempSensor: PrinterStateTempSensorReading | null = this.$store.getters['printer/hostTempSensor']
+        const cpuTemp: ServerState['cpu_temp'] = this.$store.state.server?.cpu_temp ?? null
+        if (tempSensor === null && typeof cpuTemp === 'number') {
+            tempSensor = { temperature: cpuTemp.toFixed(0), measured_min_temp: null, measured_max_temp: null }
+        }
+
+        return {
+            cpuName: cpu_info?.processor ?? null,
+            cpuDesc: cpu_info?.cpu_desc ?? null,
+            bits: cpu_info?.bits ?? null,
+            version,
+            os: distribution?.name ?? null,
+            release_info: distribution?.release_info ?? null,
+            load,
+            loadPercent,
+            loadProgressColor: usageColor(loadPercent),
+            memoryFormat,
+            memUsage,
+            memUsageColor: usageColor(memUsage),
+            tempSensor,
+        }
     }
 
-    get systemInfo() {
+    get systemInfo(): Partial<SystemInfo> {
         return this.$store.state.server?.system_info ?? {}
     }
 
     get releaseName() {
-        const name = this.hostStats.release_info?.name ?? ''
+        const name = this.hostStats?.release_info?.name ?? ''
 
-        if (name.startsWith('#')) return this.hostStats.release_info?.id ?? null
+        if (name.startsWith('#')) return this.hostStats?.release_info?.id ?? null
         if (name.startsWith('0.')) return null
 
         return name
@@ -238,20 +286,27 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
         return this.directory?.disk_usage ?? { used: 0, free: 0, total: 0 }
     }
 
-    get cpuUsage() {
-        return this.$store.getters['server/getCpuUsage'] ?? null
+    get cpuUsage(): number | null {
+        const cpu = this.$store.state.server?.system_cpu_usage?.cpu
+        return cpu === undefined ? null : Math.round(cpu)
     }
 
-    get cpuUsageColor() {
-        let color = 'primary'
-        if (this.cpuUsage > 95) color = 'error'
-        else if (this.cpuUsage > 80) color = 'warning'
-
-        return color
+    get cpuUsageColor(): string {
+        return usageColor(this.cpuUsage)
     }
 
-    get networkInterfaces() {
-        return this.$store.getters['server/getNetworkInterfaces'] ?? null
+    /** Network interfaces known to the system info and CAN interfaces, without the loopback interface */
+    get networkInterfaces(): Record<string, ServerStateNetworkInterface> {
+        const networkStats: ServerState['network_stats'] = this.$store.state.server?.network_stats ?? {}
+        const systemNetwork = this.$store.state.server?.system_info?.network ?? {}
+        const interfaces: Record<string, ServerStateNetworkInterface> = {}
+        for (const [name, stats] of Object.entries(networkStats)) {
+            const details = systemNetwork[name]
+            if (name === 'lo' || (!details && !name.startsWith('can'))) continue
+            interfaces[name] = { ...stats, details }
+        }
+
+        return interfaces
     }
 
     getIpAddress(ip_addresses: { family: string; address: string }[]) {
@@ -265,19 +320,18 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
     }
 
     get cpuDesc() {
-        const output = this.hostStats.cpuDesc
-
-        return output
+        return this.hostStats?.cpuDesc ?? null
     }
 
     get cpuName() {
-        let output = this.hostStats.cpuName
-
-        if (this.hostStats.bits) {
-            output += `, ${this.hostStats.bits}`
-        }
-
-        return output
+        const { cpuName = null, bits = null } = this.hostStats ?? {}
+        return bits ? `${cpuName}, ${bits}` : cpuName
     }
 }
 </script>
+
+<style scoped>
+.cursor--pointer {
+    cursor: pointer;
+}
+</style>

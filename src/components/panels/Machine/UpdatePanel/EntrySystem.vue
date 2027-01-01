@@ -76,8 +76,12 @@ export default class UpdatePanelEntrySystem extends Mixins(BaseMixin) {
         return this.$t('Machine.UpdatePanel.UpToDate')
     }
 
-    doUpdate() {
-        this.$socket.emit('machine.update.system', {})
+    async doUpdate() {
+        try {
+            await this.$store.dispatch('server/updateManager/upgrade', 'system')
+        } catch (e) {
+            window.console.error('[UpdatePanelEntrySystem] Failed to upgrade the system packages', e)
+        }
     }
 
     closePackagesList() {

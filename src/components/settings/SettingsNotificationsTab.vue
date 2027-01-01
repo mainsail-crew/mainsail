@@ -706,7 +706,9 @@ export default class SettingsNotificationsTab extends Mixins(BaseMixin) {
             if (updated === current) return
 
             await this.writeConfigText('moonraker.conf', updated)
-            this.$socket.emit('server.restart', {})
+            this.$socket
+                .request('server.restart')
+                .catch((error: unknown) => window.console.error('restarting Moonraker failed:', error))
             this.$toast.success(this.$t('Settings.NotificationsTab.NotifierUpdated').toString())
         } catch (error: unknown) {
             window.console.error('updating the notifier config failed:', error)

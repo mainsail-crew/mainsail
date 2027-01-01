@@ -14,11 +14,11 @@
                 <v-row>
                     <v-col>
                         <update-hint-alert
-                            v-for="repo of filteredModules"
-                            :key="repo.name"
-                            :repo="repo.data"
+                            v-for="software of updatableSoftware"
+                            :key="software.name"
+                            :repo="software"
                             :bool-title="true"
-                            @open-commit-history="openCommitHistory(repo.data)" />
+                            @open-commit-history="openCommitHistory(software)" />
                         <div>
                             <v-checkbox
                                 v-model="checkboxUpdateQuestion"
@@ -44,12 +44,14 @@
 <script lang="ts">
 import { Component, Mixins, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerUpdateManagerStateGitRepo, ServerUpdateManagerStateGuiList } from '@/store/server/updateManager/types'
+import type {
+    ServerUpdateManagerStateGitRepo,
+    ServerUpdateManagerStateSoftware,
+} from '@/store/server/updateManager/types'
 import { mdiProgressQuestion, mdiCloseThick } from '@mdi/js'
 import Panel from '@/components/ui/Panel.vue'
 import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
 import UpdateHintAlert from '@/components/panels/Machine/UpdatePanel/UpdateHintAlert.vue'
-import semver from 'semver'
 
 @Component({
     components: { GitCommitsListDay, Panel, UpdateHintAlert },
@@ -64,30 +66,15 @@ export default class UpdateHintAll extends Mixins(BaseMixin) {
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
-    get modules() {
-        return this.$store.getters['server/updateManager/getUpdateManagerList'] ?? []
+    get updatableSoftware(): ServerUpdateManagerStateSoftware[] {
+        return this.$store.getters['server/updateManager/updatableSoftware']
     }
 
-    get filteredModules() {
-        return this.modules.filter((module: ServerUpdateManagerStateGuiList) => {
-            // check git repos for updates
-            if (module.type === 'git' && module.data?.commits_behind?.length) return true
+    openCommitHistory(software: ServerUpdateManagerStateSoftware) {
+        // only git repos have a commit history
+        if (software.configured_type !== 'git_repo') return
 
-            // check client web for updates
-            if (
-                module.type === 'web' &&
-                semver.valid(module.data?.remote_version, { loose: true }) &&
-                semver.valid(module.data?.version, { loose: true }) &&
-                semver.gt(module.data?.remote_version, module.data?.version, { loose: true })
-            )
-                return true
-
-            return false
-        })
-    }
-
-    openCommitHistory(repo: ServerUpdateManagerStateGitRepo) {
-        this.showCommitsRepo = repo
+        this.showCommitsRepo = software
         this.boolShowCommitHistory = true
     }
 
@@ -97,6 +84,10 @@ export default class UpdateHintAll extends Mixins(BaseMixin) {
 
     updateAll() {
         this.$emit('update-all')
+
+        // the risks have to be confirmed again for the next update
+        this.checkboxUpdateQuestion = false
+        this.closeDialog()
     }
 }
 </script>

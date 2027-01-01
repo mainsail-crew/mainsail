@@ -1,9 +1,9 @@
 import { ActionTree } from 'vuex'
-import { RootState } from '../../types'
+import { RootState } from '@/store/types'
 import { GuiPushState } from './types'
 
-export const actions: ActionTree<GuiPushState, RootState> = {
-    saveSetting({ dispatch }, payload) {
+export const actions = {
+    saveSetting({ dispatch }, payload: { name: string; value: unknown }): void {
         dispatch(
             'gui/saveSetting',
             {
@@ -13,4 +13,4 @@ export const actions: ActionTree<GuiPushState, RootState> = {
             { root: true }
         )
     },
-}
+} satisfies ActionTree<GuiPushState, RootState>

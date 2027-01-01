@@ -21,9 +21,10 @@
             <template #buttons>
                 <v-btn
                     v-for="button in filteredToolbarButtons"
-                    :key="button.loadingName"
+                    :key="button.key"
                     :color="button.color"
-                    :loading="loadings.includes(button.loadingName)"
+                    :loading="button.loading"
+                    :aria-label="button.text"
                     icon
                     tile
                     @click="button.click">
@@ -200,13 +201,10 @@ export default class StatusPanel extends Mixins(BaseMixin) {
 
     activeTab = 'files'
     lastFilename = ''
+    loadingClearJob = false
 
-    get jobs() {
-        return this.$store.getters['server/jobQueue/getJobs']
-    }
-
-    get jobsCount() {
-        return this.$store.getters['server/jobQueue/getJobsCount']
+    get jobsCount(): number {
+        return this.$store.getters['server/jobQueue/jobsCount']
     }
 
     get jobQueueBadgeColor() {
@@ -222,7 +220,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get printPercent() {
-        return Math.floor(this.$store.getters['printer/getPrintPercent'] * 100)
+        return Math.floor(this.$store.getters['printer/printPercent'] * 100)
     }
 
     get printerStateOutput() {
@@ -244,12 +242,15 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get toolbarButtons() {
+        // The loading states of the print actions are global, because the requests can take longer than this panel
+        // exists, e.g. if the user leaves the dashboard while the RESUME macro heats the nozzle.
         return [
             {
                 text: this.$t('Panels.StatusPanel.PausePrint'),
                 color: 'warning',
                 icon: mdiPause,
-                loadingName: 'statusPrintPause',
+                key: 'statusPrintPause',
+                loading: this.loadings.includes('statusPrintPause'),
                 status: () => ['printing'].includes(this.printer_state),
                 click: this.btnPauseJob,
             },
@@ -257,7 +258,8 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.ResumePrint'),
                 color: 'success',
                 icon: mdiPlay,
-                loadingName: 'statusPrintResume',
+                key: 'statusPrintResume',
+                loading: this.loadings.includes('statusPrintResume'),
                 status: () => ['paused'].includes(this.printer_state),
                 click: this.btnResumeJob,
             },
@@ -265,7 +267,8 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.CancelPrint'),
                 color: 'error',
                 icon: mdiStop,
-                loadingName: 'statusPrintCancel',
+                key: 'statusPrintCancel',
+                loading: this.loadings.includes('statusPrintCancel'),
                 status: () => {
                     if (this.$store.state.gui.uiSettings.displayCancelPrint)
                         return ['paused', 'printing'].includes(this.printer_state)
@@ -278,7 +281,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject'),
                 color: 'warning',
                 icon: mdiSelectionRemove,
-                loadingName: 'excludeObjectButton',
+                key: 'excludeObjectButton',
                 status: () => {
                     if (this.multiFunctionButton || this.printing_objects.length < 2) return false
 
@@ -290,7 +293,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer'),
                 color: 'warning',
                 icon: mdiLayersPlus,
-                loadingName: 'pauseAtLayer',
+                key: 'pauseAtLayer',
                 status: () => {
                     if (this.multiFunctionButton || !this.displayPauseAtLayerButton) return false
 
@@ -302,7 +305,8 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.ClearPrintStats'),
                 color: 'primary',
                 icon: mdiBroom,
-                loadingName: 'statusPrintClear',
+                key: 'statusPrintClear',
+                loading: this.loadingClearJob,
                 status: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
                 click: this.btnClearJob,
             },
@@ -310,7 +314,8 @@ export default class StatusPanel extends Mixins(BaseMixin) {
                 text: this.$t('Panels.StatusPanel.ReprintJob'),
                 color: 'primary',
                 icon: mdiPrinter,
-                loadingName: 'statusPrintReprint',
+                key: 'statusPrintReprint',
+                loading: this.loadings.includes('statusPrintReprint'),
                 status: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
                 click: this.btnReprintJob,
             },
@@ -341,7 +346,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         return [
             {
                 text: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject'),
-                loadingName: 'excludeObjectButton',
                 icon: mdiSelectionRemove,
                 status: () => this.printing_objects.length > 1,
                 disabled: () => ['paused', 'printing'].includes(this.printer_state),
@@ -349,7 +353,6 @@ export default class StatusPanel extends Mixins(BaseMixin) {
             },
             {
                 text: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer'),
-                loadingName: 'pauseAtLayer',
                 icon: mdiLayersPlus,
                 status: () => this.displayPauseAtLayerButton,
                 disabled: () => ['paused', 'printing'].includes(this.printer_state),
@@ -369,7 +372,7 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros'] ?? []
+        return this.$store.getters['printer/macros'] ?? []
     }
 
     get existsSetPauseAtLayer() {
@@ -411,19 +414,27 @@ export default class StatusPanel extends Mixins(BaseMixin) {
     }
 
     clearDisplayMessage() {
-        this.$socket.emit('printer.gcode.script', { script: 'M117' })
+        this.$store.dispatch('printer/sendGcode', 'M117')
     }
 
     updateShowDialog(newVal: boolean) {
         this.boolShowObjects = newVal
     }
 
-    btnPauseJob() {
-        this.$socket.emit('printer.print.pause', {}, { loading: 'statusPrintPause' })
+    async btnPauseJob() {
+        try {
+            await this.$socket.request('printer.print.pause', undefined, { loading: 'statusPrintPause' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to pause the print', e)
+        }
     }
 
-    btnResumeJob() {
-        this.$socket.emit('printer.print.resume', {}, { loading: 'statusPrintResume' })
+    async btnResumeJob() {
+        try {
+            await this.$socket.request('printer.print.resume', undefined, { loading: 'statusPrintResume' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to resume the print', e)
+        }
     }
 
     btnExcludeObject() {
@@ -444,16 +455,34 @@ export default class StatusPanel extends Mixins(BaseMixin) {
         this.cancelJob()
     }
 
-    cancelJob() {
-        this.$socket.emit('printer.print.cancel', {}, { loading: 'statusPrintCancel' })
+    async cancelJob() {
+        try {
+            await this.$socket.request('printer.print.cancel', undefined, { loading: 'statusPrintCancel' })
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to cancel the print', e)
+        }
     }
 
-    btnClearJob() {
-        this.$socket.emit('printer.gcode.script', { script: 'SDCARD_RESET_FILE' }, { loading: 'statusPrintClear' })
+    async btnClearJob() {
+        this.loadingClearJob = true
+
+        try {
+            await this.$store.dispatch('printer/sendGcode', 'SDCARD_RESET_FILE')
+        } finally {
+            this.loadingClearJob = false
+        }
     }
 
-    btnReprintJob() {
-        this.$socket.emit('printer.print.start', { filename: this.current_filename }, { loading: 'statusPrintReprint' })
+    async btnReprintJob() {
+        try {
+            await this.$socket.request(
+                'printer.print.start',
+                { filename: this.current_filename },
+                { loading: 'statusPrintReprint' }
+            )
+        } catch (e) {
+            window.console.error('[StatusPanel] Failed to reprint the job', e)
+        }
     }
 }
 </script>

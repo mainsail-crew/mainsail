@@ -37,10 +37,14 @@ export default class EmergencyStopDialog extends Mixins(BaseMixin) {
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
-    emergencyStop() {
-        this.$socket.emit('printer.emergency_stop', {}, { loading: 'topbarEmergencyStop' })
-
+    async emergencyStop() {
         this.closePrompt()
+
+        try {
+            await this.$socket.request('printer.emergency_stop', undefined, { loading: 'topbarEmergencyStop' })
+        } catch (e) {
+            window.console.error('[EmergencyStopDialog] Failed to send the emergency stop', e)
+        }
     }
 
     closePrompt() {

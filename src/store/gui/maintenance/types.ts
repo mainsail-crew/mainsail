@@ -1,7 +1,5 @@
 export interface GuiMaintenanceState {
-    entries: {
-        [key: string]: GuiMaintenanceStateEntry
-    }
+    entries: Record<string, GuiMaintenanceStateEntry>
 }
 
 export interface GuiMaintenanceStateEntry {
@@ -37,7 +35,12 @@ export interface GuiMaintenanceStateEntry {
     }
 }
 
-export interface HistoryListRowMaintenance extends GuiMaintenanceStateEntry {
+/** A maintenance entry as the getters return it, the id is the key of the entry in the state */
+export interface GuiMaintenanceEntry extends GuiMaintenanceStateEntry {
+    id: string
+}
+
+export interface HistoryListRowMaintenance extends GuiMaintenanceEntry {
     type: 'maintenance'
     select_id: string
 }
@@ -46,7 +49,7 @@ export interface MaintenanceJson {
     entries: MaintenanceJsonEntry[]
 }
 
-interface MaintenanceJsonEntry {
+export interface MaintenanceJsonEntry {
     name: string
     note?: string
     reminder?: {

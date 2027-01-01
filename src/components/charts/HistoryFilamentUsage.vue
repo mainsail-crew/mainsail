@@ -11,17 +11,17 @@
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins, Ref, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import type { ECharts } from 'echarts/core'
-import type { ECBasicOption, TopLevelFormatterParams } from 'echarts/types/dist/shared.d'
+import type { ECBasicOption, TopLevelFormatterParams } from 'echarts/types/dist/shared'
 import type { EChartRef } from '@/types/echarts'
-import ThemeMixin from '../mixins/theme'
+import ThemeMixin from '@/components/mixins/theme'
 import HistoryMixin from '@/components/mixins/history'
 import { ServerHistoryStateJob } from '@/store/server/history/types'
 
 @Component
 export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin, ThemeMixin) {
-    @Ref('historyFilamentUsage') readonly historyFilamentUsage!: EChartRef | undefined
+    @Ref() readonly historyFilamentUsage!: EChartRef | undefined
 
     formatTooltip(params: TopLevelFormatterParams): string {
         const entry = Array.isArray(params) ? params[0] : params

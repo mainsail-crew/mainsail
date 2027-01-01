@@ -31,7 +31,7 @@ import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiCloseThick, mdiNotebook } from '@mdi/js'
-import { GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
+import { GuiMaintenanceEntry } from '@/store/gui/maintenance/types'
 import HistoryListPanelDetailMaintenanceHistoryEntry from '@/components/dialogs/HistoryListPanelDetailMaintenanceHistoryEntry.vue'
 
 @Component({
@@ -42,7 +42,7 @@ export default class HistoryListPanelPerformMaintenance extends Mixins(BaseMixin
     mdiNotebook = mdiNotebook
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, default: false }) readonly item!: GuiMaintenanceStateEntry
+    @Prop({ type: Object, default: false }) readonly item!: GuiMaintenanceEntry
 
     note: string = ''
 

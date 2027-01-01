@@ -24,10 +24,10 @@
 
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { caseInsensitiveSort } from '@/plugins/helpers'
-import { GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/types'
+import { GuiMiscellaneousLightgroup } from '@/store/gui/miscellaneous/types'
 
 @Component({
     components: {
@@ -35,8 +35,8 @@ import { GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/
     },
 })
 export default class SettingsMiscellaneousTabLightGroupsList extends Mixins(BaseMixin) {
-    @Prop({ type: String, required: true }) declare type: string
-    @Prop({ type: String, required: true }) declare name: string
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
 
     get entry() {
         const entries = this.$store.state.gui.miscellaneous.entries ?? {}
@@ -54,7 +54,7 @@ export default class SettingsMiscellaneousTabLightGroupsList extends Mixins(Base
 
         const lightgroups = this.entry.lightgroups ?? {}
 
-        const groups: GuiMiscellaneousStateEntryLightgroup[] = []
+        const groups: GuiMiscellaneousLightgroup[] = []
         Object.keys(lightgroups).forEach((key) => {
             groups.push({
                 name: lightgroups[key].name,

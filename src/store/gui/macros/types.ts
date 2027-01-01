@@ -1,9 +1,7 @@
 export interface GuiMacrosState {
     mode: 'simple' | 'expert'
     hiddenMacros: string[]
-    macrogroups: {
-        [key: string]: GuiMacrosStateMacrogroup
-    }
+    macrogroups: Record<string, GuiMacrosStateMacrogroup>
 }
 
 export interface GuiMacrosStateMacrogroup {
@@ -15,6 +13,11 @@ export interface GuiMacrosStateMacrogroup {
     showInPrinting: boolean
     showInPause: boolean
     macros?: GuiMacrosStateMacrogroupMacro[]
+}
+
+/** A macrogroup as the getters return it, the id is the key of the macrogroup in the state */
+export interface GuiMacrosMacrogroup extends GuiMacrosStateMacrogroup {
+    id: string
 }
 
 export interface GuiMacrosStateMacrogroupMacro {

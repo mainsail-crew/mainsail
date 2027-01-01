@@ -60,12 +60,7 @@
                     :title="$t('Settings.UiSettingsTab.GcodeThumbnails')"
                     :sub-title="$t('Settings.UiSettingsTab.GcodeThumbnailsDescription')"
                     :dynamic-slot-width="true">
-                    <v-btn
-                        outlined
-                        small
-                        color="primary"
-                        href="https://docs.mainsail.xyz/overview/features/thumbnails"
-                        target="_blank">
+                    <v-btn outlined small color="primary" :href="docsUrlThumbnail" target="_blank">
                         {{ $t('Settings.UiSettingsTab.Guide') }}
                     </v-btn>
                 </settings-row>
@@ -144,9 +139,9 @@
                             class="mt-0"
                             :prepend-icon="mdiTimerOutline"
                             :style="isMobile ? { 'max-width': '140px' } : {}"
-                            label="Timeout"
+                            :label="$t('Settings.UiSettingsTab.Timeout')"
                             type="number"
-                            :rules="[(t) => t >= 0]"
+                            :rules="[ruleZeroOrPositive]"
                             min="0"
                             step="0.5"
                             suffix="s"
@@ -339,10 +334,16 @@ import Component from 'vue-class-component'
 import { Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { defaultLogoColor, defaultPrimaryColor, defaultBigThumbnailBackground, themes } from '@/store/variables'
+import {
+    defaultLogoColor,
+    defaultPrimaryColor,
+    defaultBigThumbnailBackground,
+    themes,
+    docsUrlThumbnail,
+} from '@/store/variables'
 import { Debounce } from 'vue-debounce-decorator'
 import { mdiRestart, mdiTimerOutline } from '@mdi/js'
-import { ServerPowerStateDevice } from '@/store/server/power/types'
+import type { PowerDevice } from '@/types/moonraker/DevicesRPC'
 import ThemeMixin from '@/components/mixins/theme'
 import { clearColorObject, ColorPickerValue } from '@/plugins/helpers'
 
@@ -354,6 +355,7 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     mdiTimerOutline = mdiTimerOutline
 
     defaultBigThumbnailBackground = defaultBigThumbnailBackground
+    docsUrlThumbnail = docsUrlThumbnail
 
     get mode() {
         return this.$store.state.gui.uiSettings.mode
@@ -364,7 +366,7 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     }
 
     get themeName() {
-        return this.$store.getters['gui/theme']
+        return this.$store.getters['gui/getThemeName']
     }
 
     set themeName(newVal: string) {
@@ -508,6 +510,10 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
         this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.lockSlidersDelay', value })
     }
 
+    ruleZeroOrPositive(value: number | string) {
+        return Number(value) >= 0
+    }
+
     get boolWideNavDrawer() {
         return this.$store.state.gui.uiSettings.boolWideNavDrawer ?? false
     }
@@ -566,15 +572,13 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
         this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.boolHideUploadAndPrintButton', value: newVal })
     }
 
-    get powerDevices() {
-        return this.$store.getters['server/power/getDevices'] ?? []
+    get powerDevices(): PowerDevice[] {
+        return this.$store.state.server.power.devices
     }
 
-    get autoPowerDevice() {
-        return (
-            this.powerDevices.find((device: ServerPowerStateDevice) => device.device.toLowerCase() === 'printer')
-                ?.device ?? '--'
-        )
+    get autoPowerDevice(): string {
+        const device: PowerDevice | null = this.$store.getters['server/power/autoPrinterDevice']
+        return device?.device ?? '--'
     }
 
     get powerDeviceName() {
@@ -590,7 +594,7 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
             { text: `Auto (${this.autoPowerDevice})`, value: null },
         ]
 
-        this.powerDevices.forEach((device: ServerPowerStateDevice) => {
+        this.powerDevices.forEach((device: PowerDevice) => {
             items.push({
                 text: `${device.device} (${device.type})`,
                 value: device.device.toString(),

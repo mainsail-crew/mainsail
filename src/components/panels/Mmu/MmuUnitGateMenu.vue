@@ -25,12 +25,8 @@
 <script lang="ts">
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, {
-    MmuMachineUnit,
-    TOOL_GATE_BYPASS,
-    FILAMENT_POS_LOADED,
-    MmuUnitGateContextMenuItem,
-} from '@/components/mixins/mmu'
+import MmuMixin, { TOOL_GATE_BYPASS, FILAMENT_POS_LOADED, MmuUnitGateContextMenuItem } from '@/components/mixins/mmu'
+import type { MmuMachineUnit } from '@/types/klipper/happyHare'
 import { mdiSwapHorizontal, mdiDownloadOutline, mdiEject, mdiAxisArrow, mdiDatabaseEdit } from '@mdi/js'
 import MmuUnitGateMenuItem from '@/components/panels/Mmu/MmuUnitGateMenuItem.vue'
 
@@ -40,7 +36,7 @@ import MmuUnitGateMenuItem from '@/components/panels/Mmu/MmuUnitGateMenuItem.vue
 export default class MmuUnitGateMenu extends Mixins(BaseMixin, MmuMixin) {
     @VModel({ type: Boolean }) showContextMenu!: boolean
     @Prop({ type: Number, required: true }) readonly gateIndex!: number
-    @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit | undefined
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
     @Prop({ type: Number, required: true }) readonly selectedGate!: number
     @Prop({ type: Number, required: true }) readonly menuX!: number
     @Prop({ type: Number, required: true }) readonly menuY!: number

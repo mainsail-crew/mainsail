@@ -2,20 +2,21 @@
     <div>
         <v-row class="my-3">
             <v-col class="pl-6 pr-0 pt-0 pb-0 d-flex flex-column">
-                <v-tooltip top>
+                <v-tooltip :disabled="tooltipDisabled" top>
                     <template #activator="{ on, attr }">
                         <span class="d-flex align-center justify-center" v-bind="attr" v-on="on">
                             <afc-filament-reel
                                 :percent="spoolPercent"
-                                :color="spoolColor"
+                                :colors="spoolColors"
+                                :multi-color-direction="spoolMultiColorDirection"
                                 class="filamentSpool cursor-pointer"
                                 @click-spool="onFilamentClick" />
                         </span>
                     </template>
                     <span>
-                        <div class="font-weight-bold">{{ spoolFilamentHeadline }}</div>
-                        <div>{{ spoolFilamentName }}</div>
-                        <div v-if="spoolMaterial">{{ spoolMaterialDetails }}</div>
+                        <div v-if="spoolFilamentHeadline" class="font-weight-bold">{{ spoolFilamentHeadline }}</div>
+                        <div v-if="spoolFilamentName">{{ spoolFilamentName }}</div>
+                        <div v-if="hasMaterialDetails">{{ spoolMaterialDetails }}</div>
                         <div v-if="spoolWeightsOutput !== undefined">{{ spoolWeightsOutput }}</div>
                     </span>
                 </v-tooltip>
@@ -63,7 +64,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanMultiColorDirection, SpoolmanSpool } from '@/types/spoolman'
 import { afcIconInfintiy } from '@/plugins/afcIcons'
 import AfcUnitLaneInfiniteDialog from '@/components/dialogs/AfcUnitLaneInfiniteDialog.vue'
 import AfcUnitLaneFilamentDialog from '@/components/dialogs/AfcUnitLaneFilamentDialog.vue'
@@ -95,25 +96,51 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
         return Number(this.lane.spool_id || '0')
     }
 
-    get spool(): ServerSpoolmanStateSpool | null {
-        if (this.spoolId === 0) return null
+    get tooltipDisabled(): boolean {
+        if (this.spoolId !== 0) return false
 
-        const spools = this.$store.state.server.spoolman?.spools || []
+        // the weight does not count, because AFC also reports one for lanes without filament data
+        return !this.spoolFilamentVendor && !this.spoolFilamentName && !this.hasMaterialDetails
+    }
 
-        return spools.find((spool: ServerSpoolmanStateSpool) => spool.id === this.spoolId) || null
+    get spool(): SpoolmanSpool | null {
+        return this.getAfcSpool(this.spoolId)
     }
 
     get spoolFilamentHeadline(): string {
-        const array = [`#${this.spoolId}`]
+        const array: string[] = []
+        if (this.spoolId !== 0) array.push(`#${this.spoolId}`)
         if (this.spoolFilamentVendor) array.push(this.spoolFilamentVendor)
 
         return array.join(' | ')
     }
 
-    get spoolColor() {
-        if (this.hasTd && this.showTd1Color) return `#${this.tdColor}`
+    get showTd1Color(): boolean {
+        return this.$store.state.gui.view.afc?.showTd1Color ?? false
+    }
 
-        return this.lane.color || '#000000'
+    get spoolColors(): string[] {
+        // a TD-1 reading is a single measured color, so it replaces the filament colors
+        if (this.hasTd && this.showTd1Color) return [this.getAfcLaneColor(this.name, this.spool)]
+
+        const spoolmanHexes = this.spool?.filament?.multi_color_hexes
+        if (spoolmanHexes) return spoolmanHexes.split(',')
+
+        // a linked spool wins over the lane: the lane's colors only count without one
+        if (!this.spool && this.lane.multi_color_hexes?.length) return this.lane.multi_color_hexes
+
+        return [this.getAfcLaneColor(this.name, this.spool) || '#000000']
+    }
+
+    get spoolMultiColorDirection(): SpoolmanMultiColorDirection | undefined {
+        // take the direction from the same source as the colors
+        if (this.spool?.filament?.multi_color_hexes) return this.spool.filament.multi_color_direction
+
+        // AFC reports the lane's color mode as 'gradient' or 'coaxial'
+        if (this.lane.color_mode === 'coaxial') return 'coaxial'
+        if (this.lane.color_mode === 'gradient') return 'longitudinal'
+
+        return undefined
     }
 
     get spoolRemainingWeight(): number | undefined {
@@ -126,33 +153,16 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
         return `${Math.round(this.spoolRemainingWeight)}g`
     }
 
-    get spoolFullWeight(): number | undefined {
-        return this.spool?.initial_weight ?? this.lane.initial_weight ?? undefined
+    get spoolFullWeight(): number {
+        return this.getAfcLaneFullWeight(this.name, this.spool)
     }
 
     get spoolWeightsOutput(): string | undefined {
-        if (this.spoolRemainingWeight === undefined) return undefined
-
-        const array = [
-            this.$t('Panels.AfcPanel.WeightRemaining', {
-                weight: Math.round(this.spoolRemainingWeight ?? 0),
-            }).toString(),
-        ]
-
-        if (this.spoolUsedWeight !== undefined) {
-            array.push(
-                this.$t('Panels.AfcPanel.WeightUsed', { weight: Math.round(this.spoolUsedWeight ?? 0) }).toString()
-            )
-        }
-
-        return array.join(' | ')
+        return this.buildAfcWeightsOutput(this.spoolRemainingWeight, this.spoolUsedWeight)
     }
 
-    get spoolPercent() {
-        if (this.spoolRemainingWeight === undefined || this.spoolFullWeight === undefined) return 100
-        if (this.spoolFullWeight === 0) return 100
-
-        return Math.round((this.spoolRemainingWeight / this.spoolFullWeight) * 100)
+    get spoolPercent(): number {
+        return this.getAfcSpoolPercent(this.spoolRemainingWeight, this.spoolFullWeight)
     }
 
     get spoolMaterial(): string {
@@ -163,42 +173,36 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
         return this.spoolMaterial || '--'
     }
 
-    get spoolMaterialDetails(): string {
-        const array = [this.spoolMaterialOutput]
-        if (this.spoolExtruderTemp !== undefined) array.push(`${this.spoolExtruderTemp}°C`)
-        if (this.spoolBedTemp !== undefined) array.push(`${this.spoolBedTemp}°C`)
+    get hasMaterialDetails(): boolean {
+        return !!this.spoolMaterial || this.spoolExtruderTemp !== undefined || this.spoolBedTemp !== undefined
+    }
 
-        return array.join(' | ')
+    get spoolMaterialDetails(): string {
+        return this.buildAfcMaterialDetails(this.spoolMaterial, this.spoolExtruderTemp, this.spoolBedTemp)
     }
 
     get spoolFilamentVendor(): string | undefined {
-        return this.spool?.filament?.vendor?.name
+        return this.spool?.filament?.vendor?.name || this.lane.spool_vendor || undefined
     }
 
     get spoolFilamentName(): string {
-        return this.spool?.filament?.name || this.lane.filament_name || 'Unknown'
+        return this.spool?.filament?.name || this.lane.filament_name || ''
     }
 
     get spoolUrl(): string | undefined {
-        if (!this.spoolManagerUrl || !this.spoolId) return undefined
-
-        return `${this.spoolManagerUrl.replace(/\/$/, '')}/spool/show/${this.spoolId}`
+        return this.getAfcSpoolUrl(this.spoolId)
     }
 
     get spoolExtruderTemp(): number | undefined {
-        return this.spool?.filament?.settings_extruder_temp
+        return this.spool?.filament?.settings_extruder_temp ?? this.lane.extruder_temp ?? undefined
     }
 
     get spoolBedTemp(): number | undefined {
-        return this.spool?.filament?.settings_bed_temp
+        return this.spool?.filament?.settings_bed_temp ?? this.lane.bed_temp ?? undefined
     }
 
     get spoolUsedWeight(): number | undefined {
         return this.spool?.used_weight
-    }
-
-    get showTd1Color(): boolean {
-        return this.$store.state.gui.view.afc?.showTd1Color ?? true
     }
 
     get hasTd() {

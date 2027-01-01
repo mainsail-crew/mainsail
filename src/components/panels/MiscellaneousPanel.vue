@@ -18,7 +18,7 @@
                 :pwm="object.pwm"
                 :off_below="object.off_below"
                 :max="object.max_power"
-                :multi="parseInt(object.scale)" />
+                :multi="object.scale" />
         </div>
         <div v-for="(light, index) of lights" :key="'light_' + light.name">
             <v-divider v-if="index || miscellaneous.length" />
@@ -76,19 +76,19 @@ export default class MiscellaneousPanel extends Mixins(BaseMixin, MiscellaneousM
     mdiDipSwitch = mdiDipSwitch
 
     get filamentSensors() {
-        return this.$store.getters['printer/getFilamentSensors'] ?? []
+        return this.$store.getters['printer/filamentSensors'] ?? []
     }
 
     get miscellaneous() {
-        return this.$store.getters['printer/getMiscellaneous'] ?? []
+        return this.$store.getters['printer/miscellaneous'] ?? []
     }
 
     get miscellaneousSensors() {
-        return this.$store.getters['printer/getMiscellaneousSensors'] ?? []
+        return this.$store.getters['printer/miscellaneousSensors'] ?? []
     }
 
-    get moonrakerSensors() {
-        return this.$store.getters['server/sensor/getSensors'] ?? []
+    get moonrakerSensors(): string[] {
+        return this.$store.getters['server/sensor/sensorIds'] ?? []
     }
 
     get showMiscellaneousPanel() {

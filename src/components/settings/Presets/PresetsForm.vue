@@ -22,7 +22,7 @@
                     <settings-row :title="converNameObject(key)">
                         <v-checkbox v-model="value.bool" hide-details class="shrink mt-0" />
                         <v-text-field
-                            v-model="value.value"
+                            v-model.number="value.value"
                             hide-details="auto"
                             :rules="[rules.invalid]"
                             type="number"
@@ -65,7 +65,7 @@ export default class PresetsForm extends Mixins(BaseMixin) {
     mdiPencil = mdiPencil
     mdiDelete = mdiDelete
 
-    @Prop({ required: true }) readonly preset!: GuiPresetsStatePreset
+    @Prop({ type: Object, required: true }) readonly preset!: GuiPresetsStatePreset
 
     valid = false
     boolInvalidMin = false
@@ -152,7 +152,7 @@ export default class PresetsForm extends Mixins(BaseMixin) {
         this.$emit('close')
     }
 
-    savePreset() {
+    async savePreset() {
         let setValues = 0
         Object.keys(this.preset.values).forEach((key: string) => {
             if (this.preset.values[key].bool) setValues++
@@ -165,17 +165,7 @@ export default class PresetsForm extends Mixins(BaseMixin) {
             return
         }
 
-        const values = structuredClone(this.preset)
-
-        // create new preset, if id === null
-        if (this.preset.id === null) {
-            this.$store.dispatch('gui/presets/store', { values })
-            this.closeForm()
-            return
-        }
-
-        // update existing preset
-        this.$store.dispatch('gui/presets/update', { id: this.preset.id, values })
+        await this.$store.dispatch('gui/presets/updateOrCreate', structuredClone(this.preset))
         this.closeForm()
     }
 }

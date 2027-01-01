@@ -30,11 +30,7 @@
                     </v-list-item>
                     <v-divider class="my-2" />
                     <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn
-                            small
-                            class="w-100"
-                            :loading="loadings.includes('mmu_stats')"
-                            @click="doSend('MMU_STATS SHOWCOUNTS=1', 'mmu_stats')">
+                        <v-btn small class="w-100" :loading="loadingStats" @click="printStats">
                             <v-icon left>{{ mdiNoteText }}</v-icon>
                             {{ $t('Panels.MmuPanel.ButtonPrintStats') }}
                         </v-btn>
@@ -42,11 +38,7 @@
                     <v-list-item
                         :disabled="!enabled || mmuSpoolmanSupport === 'off'"
                         :class="{ 'mmu-disabled': !enabled || mmuSpoolmanSupport === 'off' }">
-                        <v-btn
-                            small
-                            class="w-100"
-                            :loading="loadings.includes('mmu_spoolman')"
-                            @click="handleSyncSpoolman()">
+                        <v-btn small class="w-100" :loading="loadingSyncSpoolman" @click="handleSyncSpoolman()">
                             <v-icon left>{{ mdiRefresh }}</v-icon>
                             {{ $t('Panels.MmuPanel.ButtonSyncSpoolman') }}
                         </v-btn>
@@ -56,8 +48,8 @@
                             small
                             class="w-100"
                             :disabled="!canSend"
-                            :loading="loadings.includes('mmu_check_gates')"
-                            @click="doSend('MMU_CHECK_GATES', 'mmu_check_gates')">
+                            :loading="loadingCheckGates"
+                            @click="checkGates">
                             <v-icon left>{{ mdiCheckAll }}</v-icon>
                             {{ $t('Panels.MmuPanel.ButtonCheckAllGates') }}
                         </v-btn>
@@ -90,7 +82,7 @@
             </v-row>
             <v-row>
                 <v-col :cols="col1Size">
-                    <div class="text--disabled body-1">{{ toolchangeText }}</div>
+                    <div class="mmu-toolchange text--disabled text-center">{{ toolchangeText }}</div>
                     <mmu-filament-status />
                     <div v-if="showClogDetection" class="text-center">
                         <mmu-clog-meter v-if="hasMmuEncoder" width="40%" />
@@ -126,7 +118,9 @@
                         <v-icon color="error">{{ mdiInformationOutline }}</v-icon>
                     </v-col>
                     <v-col>
-                        <div class="text--secondary body-1"><strong>Last Error</strong></div>
+                        <div class="text--secondary body-1">
+                            <strong>{{ $t('Panels.MmuPanel.LastError') }}</strong>
+                        </div>
                         <div class="text--disabled body-2">{{ reasonForPause }}</div>
                     </v-col>
                 </v-row>
@@ -178,6 +172,9 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
     showEditTtgMapDialog = false
     showEditGateMapDialog = false
     showMaintenanceDialog = false
+    loadingStats = false
+    loadingSyncSpoolman = false
+    loadingCheckGates = false
     initialEditGate: number | null = null
 
     get showPanel() {
@@ -216,11 +213,11 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
 
     selectGate(gateIndex: number) {
         if (gateIndex === TOOL_GATE_BYPASS) {
-            this.doSend('MMU_SELECT BYPASS=1', 'mmu_select')
+            this.doSend('MMU_SELECT BYPASS=1')
             return
         }
 
-        this.doSend(`MMU_SELECT GATE=${gateIndex}`, 'mmu_select')
+        this.doSend(`MMU_SELECT GATE=${gateIndex}`)
     }
 
     get showStandaloneBypass() {
@@ -272,8 +269,22 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
         return this.$store.state.printer.current_file ?? null
     }
 
-    handleSyncSpoolman() {
-        this.doSend('MMU_SPOOLMAN REFRESH=1 QUIET=1', 'mmu_spoolman')
+    async printStats() {
+        this.loadingStats = true
+        await this.doSend('MMU_STATS SHOWCOUNTS=1')
+        this.loadingStats = false
+    }
+
+    async handleSyncSpoolman() {
+        this.loadingSyncSpoolman = true
+        await this.doSend('MMU_SPOOLMAN REFRESH=1 QUIET=1')
+        this.loadingSyncSpoolman = false
+    }
+
+    async checkGates() {
+        this.loadingCheckGates = true
+        await this.doSend('MMU_CHECK_GATES')
+        this.loadingCheckGates = false
     }
 }
 </script>
@@ -282,5 +293,11 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
 .mmu-disabled {
     pointer-events: none !important;
     opacity: 0.5 !important;
+}
+
+.mmu-toolchange {
+    font-size: 0.8em;
+    min-height: 1em;
+    line-height: 1em;
 }
 </style>

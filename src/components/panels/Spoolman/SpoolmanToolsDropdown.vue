@@ -32,6 +32,6 @@ export default class SpoolmanToolsDropdown extends Mixins(BaseMixin) {
 
     showChangeSpoolDialog = false
 
-    @Prop({ required: false, default: false }) readonly tools!: string[]
+    @Prop({ type: Array, required: true }) readonly tools!: string[]
 }
 </script>

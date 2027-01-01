@@ -122,9 +122,15 @@ export default class TimelapseRenderingsettingsDialog extends Mixins(BaseMixin, 
         ]
     }
 
-    startRender() {
-        this.$socket.emit('machine.timelapse.render', {})
+    async startRender() {
         this.close()
+
+        // the request only resolves after rendering has finished, the progress is shown by the snackbar
+        try {
+            await this.$store.dispatch('server/timelapse/render')
+        } catch (e) {
+            window.console.error('[TimelapseRenderingsettingsDialog] Failed to render the timelapse', e)
+        }
     }
 
     close() {

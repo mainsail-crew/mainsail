@@ -2,6 +2,128 @@
 # Changelog
 All notable changes to Mainsail will be documented in this file.
 
+## [2.20.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.20.0) - 2026-12-20
+### Features
+
+- **Editor**: Markdown edit & preview ([#2691](https://github.com/mainsail-crew/mainsail/pull/2691))
+- **afc**: Show multi-color filaments on lane reel ([#2727](https://github.com/mainsail-crew/mainsail/pull/2727))
+- **afc**: Add auto-map button to start print dialog ([#2711](https://github.com/mainsail-crew/mainsail/pull/2711))
+- **docker**: Add /healthz endpoint in docker image ([#2664](https://github.com/mainsail-crew/mainsail/pull/2664))
+- **editor**: Remember config file position ([#2675](https://github.com/mainsail-crew/mainsail/pull/2675))
+- **macro**: Support HEX colors in macro prompt third parameter ([#2687](https://github.com/mainsail-crew/mainsail/pull/2687))
+- **navigation**: Open navi.json links embedded in the content area ([#2745](https://github.com/mainsail-crew/mainsail/pull/2745))
+
+### Bug Fixes and Improvements
+
+- **AFC**: Spool weight doesn't update in real time, only after a page refresh ([#2668](https://github.com/mainsail-crew/mainsail/pull/2668))
+- **AFC**: Use referenced_tools to detect used tools ([#2766](https://github.com/mainsail-crew/mainsail/pull/2766))
+- **Editor**: Fix tab behavior in the Editor
+- **Editor**: Fix sidebar font color when switching light/dark ([#2653](https://github.com/mainsail-crew/mainsail/pull/2653))
+- **HappyHare**: Show bypass filament metadata since v4.2.0 ([#2763](https://github.com/mainsail-crew/mainsail/pull/2763))
+- **Settings**: Fix the url to the thumbnail docs ([#2758](https://github.com/mainsail-crew/mainsail/pull/2758))
+- **Settings**: Don't mark group macros as deleted while searching ([#2765](https://github.com/mainsail-crew/mainsail/pull/2765))
+- **StatusPanel**: Show thumbnail for gcode files in subfolders on dashboard ([#2649](https://github.com/mainsail-crew/mainsail/pull/2649))
+- **TempChart**: Fix position of the tooltip from the TempChart ([#2716](https://github.com/mainsail-crew/mainsail/pull/2716))
+- **TemperatureInput**: Restore missing TempTooHigh/Low locales ([#2715](https://github.com/mainsail-crew/mainsail/pull/2715))
+- **Temperatures**: Fix names for monitors with a spaces ([#2718](https://github.com/mainsail-crew/mainsail/pull/2718))
+- **docker**: Prevent unprivileged from overwriting latest tag ([#2656](https://github.com/mainsail-crew/mainsail/pull/2656))
+- **editor**: Add a visual divider between editor and sidebar ([#2648](https://github.com/mainsail-crew/mainsail/pull/2648))
+- **editor**: Lazy load markdown preview"
+- **files**: Match JSON-RPC -32601 for missing gcode metadata
+- **gcodefiles**: Use extruder_colors from PrusaSlicer for colors ([#2657](https://github.com/mainsail-crew/mainsail/pull/2657))
+- **locale**: Complete Swedish translations ([#2767](https://github.com/mainsail-crew/mainsail/pull/2767))
+- **locales**: Rename GrayScale key to Grayscale in sl, tr and zh_TW
+- **logfiles**: Fix button with in Safari browser
+- **maintenance**: Parse entries array from maintenance.json defaults
+- **select-printer**: Show initialization errors in remote-printer mode
+- **select-printer**: Move validation rules out of template
+- **socket**: Reset isConnected when reconnecting manually
+- **store**: Review fixes for the reworked gui and files stores
+- **temp-history**: Keep source empty when temperature_store_size is 0
+- **webcam**: Prevent orphaned WebRTC streams in MediaMTX/go2rtc ([#2769](https://github.com/mainsail-crew/mainsail/pull/2769))
+- **webcam**: Update aspect ratio on video resize ([#2762](https://github.com/mainsail-crew/mainsail/pull/2762))
+- **webcam**: Fix native HLS playback and clean up HLS/JMuxer streams ([#2773](https://github.com/mainsail-crew/mainsail/pull/2773))
+- **webcam**: Allow unmuting go2rtc audio with a mute button and autoplay fallback ([#2764](https://github.com/mainsail-crew/mainsail/pull/2764))
+- **websocket**: Automatically reconnect after connection loss ([#2673](https://github.com/mainsail-crew/mainsail/pull/2673))
+- Restrict service worker scope to Mainsail routes ([#2524](https://github.com/mainsail-crew/mainsail/pull/2524))
+
+### Refactor
+
+- **AFC**: Creating common method for easy reuse in other places ([#2702](https://github.com/mainsail-crew/mainsail/pull/2702))
+- **Editor**: Move all plugins in plugins/codemirror ([#2646](https://github.com/mainsail-crew/mainsail/pull/2646))
+- **build**: Make vite config compatible with native config loader
+- **logfiles**: Move rollover dialog into panel to remove wrapper div
+- **socket**: Replace emit() with request()
+- **store**: Rework gui store
+- **store**: Refactor the gui/console and gui/gcodehistory stores
+- **store**: Refactor the gui/heightmap store ([#2496](https://github.com/mainsail-crew/mainsail/pull/2496))
+- **store**: Refactor the gui/maintenance store ([#2500](https://github.com/mainsail-crew/mainsail/pull/2500))
+- **store**: Refactor the gui/macros store ([#2497](https://github.com/mainsail-crew/mainsail/pull/2497))
+- **store**: Refactor the gui/miscellaneous store ([#2501](https://github.com/mainsail-crew/mainsail/pull/2501))
+- **store**: Refactor the gui/navigation store ([#2502](https://github.com/mainsail-crew/mainsail/pull/2502))
+- **store**: Refactor the gui/notifications store ([#2593](https://github.com/mainsail-crew/mainsail/pull/2593))
+- **store**: Refactor the gui/presets store ([#2633](https://github.com/mainsail-crew/mainsail/pull/2633))
+- **store**: Remove unused gui/reminders store ([#2634](https://github.com/mainsail-crew/mainsail/pull/2634))
+- **store**: Refactor the gui/remoteprinters store ([#2636](https://github.com/mainsail-crew/mainsail/pull/2636))
+- **store**: Refactor the gui/webcams store ([#2640](https://github.com/mainsail-crew/mainsail/pull/2640))
+- **store**: Refactor the editor store ([#2712](https://github.com/mainsail-crew/mainsail/pull/2712))
+- **store**: Refactor farm store ([#2725](https://github.com/mainsail-crew/mainsail/pull/2725))
+- **store**: Files store & add generic FileBrowser ([#2728](https://github.com/mainsail-crew/mainsail/pull/2728))
+- **store**: Refactor gcodeviewer store ([#2729](https://github.com/mainsail-crew/mainsail/pull/2729))
+- **store**: Refactor the server/announcements store ([#2730](https://github.com/mainsail-crew/mainsail/pull/2730))
+- **store**: Refactor server/history store ([#2731](https://github.com/mainsail-crew/mainsail/pull/2731))
+- **store**: Refactor server/jobqueue store ([#2732](https://github.com/mainsail-crew/mainsail/pull/2732))
+- **store**: Refactor the server/power store ([#2733](https://github.com/mainsail-crew/mainsail/pull/2733))
+- **store**: Refactor the server/sensor store ([#2734](https://github.com/mainsail-crew/mainsail/pull/2734))
+- **store**: Refactor the server/spoolman store ([#2735](https://github.com/mainsail-crew/mainsail/pull/2735))
+- **store**: Refactor the server/timelapse store ([#2736](https://github.com/mainsail-crew/mainsail/pull/2736))
+- **store**: Refactor the server/updateManager store ([#2738](https://github.com/mainsail-crew/mainsail/pull/2738))
+- **store**: Refactor the printer/tempHistory store ([#2740](https://github.com/mainsail-crew/mainsail/pull/2740))
+- **store**: Refactor the printer store ([#2742](https://github.com/mainsail-crew/mainsail/pull/2742))
+- **store**: Refactor the server store ([#2743](https://github.com/mainsail-crew/mainsail/pull/2743))
+- Rework the server init process to display current step ([#2326](https://github.com/mainsail-crew/mainsail/pull/2326))
+
+### Localization
+
+- **fr**: Update French translate file
+- **pl**: Update Polish translate file
+- **ru**: Update Russian translate file
+- **tr**: Update Turkish translate file
+
+### Other
+
+- **deps**: Bump @vitest/mocker and vitest ([#2662](https://github.com/mainsail-crew/mainsail/pull/2662))
+- **deps**: Bump nanoid from 3.3.16 to 3.3.19 ([#2671](https://github.com/mainsail-crew/mainsail/pull/2671))
+- **deps**: Bump markdown-it from 14.2.0 to 14.3.2 ([#2676](https://github.com/mainsail-crew/mainsail/pull/2676))
+- **deps**: Bump dompurify from 3.4.13 to 3.4.16 ([#2678](https://github.com/mainsail-crew/mainsail/pull/2678))
+- **deps**: Bump axios from 1.18.1 to 1.20.0 ([#2677](https://github.com/mainsail-crew/mainsail/pull/2677))
+- **deps**: Bump brace-expansion ([#2679](https://github.com/mainsail-crew/mainsail/pull/2679))
+- **deps**: Bump source-map-js from 1.2.1 to 1.2.2 ([#2684](https://github.com/mainsail-crew/mainsail/pull/2684))
+- **deps**: Bump postcss-selector-parser from 7.1.4 to 7.1.6 ([#2683](https://github.com/mainsail-crew/mainsail/pull/2683))
+- **deps**: Bump follow-redirects from 1.16.0 to 1.16.1
+- **deps**: Bump dompurify from 3.4.16 to 3.4.17 ([#2700](https://github.com/mainsail-crew/mainsail/pull/2700))
+- **deps**: Bump @vitest/mocker and vitest ([#2706](https://github.com/mainsail-crew/mainsail/pull/2706))
+- **deps**: Bump follow-redirects from 1.16.1 to 1.16.2 ([#2703](https://github.com/mainsail-crew/mainsail/pull/2703))
+- **deps**: Bump markdown-it from 14.3.2 to 14.3.3 ([#2697](https://github.com/mainsail-crew/mainsail/pull/2697))
+- **deps**: Bump dompurify from 3.4.17 to 3.5.0 ([#2747](https://github.com/mainsail-crew/mainsail/pull/2747))
+- **deps**: Bump terser from 5.48.0 to 5.51.4 ([#2748](https://github.com/mainsail-crew/mainsail/pull/2748))
+- **deps**: Bump semver ([#2770](https://github.com/mainsail-crew/mainsail/pull/2770))
+- **deps-dev**: Bump fast-uri from 3.1.5 to 3.1.7 ([#2650](https://github.com/mainsail-crew/mainsail/pull/2650))
+- **deps-dev**: Bump browserslist from 4.28.4 to 4.28.8 ([#2651](https://github.com/mainsail-crew/mainsail/pull/2651))
+- **deps-dev**: Bump joi from 18.2.3 to 18.2.8 ([#2661](https://github.com/mainsail-crew/mainsail/pull/2661))
+- **deps-dev**: Bump js-yaml from 4.3.1 to 4.3.2 ([#2663](https://github.com/mainsail-crew/mainsail/pull/2663))
+- **deps-dev**: Bump joi from 18.2.8 to 18.2.9 ([#2685](https://github.com/mainsail-crew/mainsail/pull/2685))
+- **deps-dev**: Bump fast-uri from 3.1.7 to 3.1.9 ([#2701](https://github.com/mainsail-crew/mainsail/pull/2701))
+- **deps-dev**: Bump systeminformation from 5.31.11 to 5.33.19 ([#2707](https://github.com/mainsail-crew/mainsail/pull/2707))
+- **deps-dev**: Bump qs from 6.15.3 to 6.17.1 ([#2705](https://github.com/mainsail-crew/mainsail/pull/2705))
+- **deps-dev**: Bump serialize-javascript from 7.0.7 to 7.1.4 ([#2704](https://github.com/mainsail-crew/mainsail/pull/2704))
+- **deps-dev**: Bump vite from 8.1.2 to 8.3.5
+- **deps-dev**: Add sass-embedded for faster sass compilation
+- **deps-dev**: Bump cross-spawn from 7.0.6 to 7.1.2 ([#2746](https://github.com/mainsail-crew/mainsail/pull/2746))
+- **deps-dev**: Bump vite from 8.3.5 to 8.4.4 ([#2772](https://github.com/mainsail-crew/mainsail/pull/2772))
+- **vite**: Add file extension to paths import for native config loader
+- Add npm run dev script as alias for dev server
+
 ## [2.19.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.19.0) - 2026-08-27
 ### Features
 
@@ -1111,32 +1233,227 @@ All notable changes to Mainsail will be documented in this file.
 - Update gcodeviewer from v3.2.0 to v3.2.2 ([#1303](https://github.com/mainsail-crew/mainsail/pull/1303))
 
 ## [2.4.1](https://github.com/mainsail-crew/mainsail/releases/tag/v2.4.1) - 2022-12-10
+### Bug Fixes and Improvements
+
+- **ExtruderPanel**: Wrong calculation for estimated extrusion length ([#1157](https://github.com/mainsail-crew/mainsail/pull/1157))
+- **Heightmap**: Save z scale setting ([#1175](https://github.com/mainsail-crew/mainsail/pull/1175))
+- Display layer count with older klipper versions ([#1161](https://github.com/mainsail-crew/mainsail/pull/1161))
+- Display can interfaces in system panel ([#1159](https://github.com/mainsail-crew/mainsail/pull/1159))
+- Fix relative webcam urls on multi instances ([#1162](https://github.com/mainsail-crew/mainsail/pull/1162))
+- Fix handling issues with number-inputs ([#1168](https://github.com/mainsail-crew/mainsail/pull/1168))
+- Fix neopixel settings if name is uppercase ([#1169](https://github.com/mainsail-crew/mainsail/pull/1169))
+- Fix dashboard interface settings ([#1176](https://github.com/mainsail-crew/mainsail/pull/1176))
+- Add theming for find/search panel Search panel ([#1174](https://github.com/mainsail-crew/mainsail/pull/1174))
+- Disable circle control while printing or not homed ([#1171](https://github.com/mainsail-crew/mainsail/pull/1171))
+- Add more space between the rows in manual probe window ([#1189](https://github.com/mainsail-crew/mainsail/pull/1189))
+
+### Refactor
+
+- Rename variance to range in heightmap ([#1166](https://github.com/mainsail-crew/mainsail/pull/1166))
+- Replace emergency stop icon ([#1170](https://github.com/mainsail-crew/mainsail/pull/1170))
+
 ### Localization
 
+- **da**: Update Danish localization ([#1179](https://github.com/mainsail-crew/mainsail/pull/1179))
 - **nl**: Update NL localization ([#1191](https://github.com/mainsail-crew/mainsail/pull/1191))
+- **tr**: Update Turkish localization ([#1188](https://github.com/mainsail-crew/mainsail/pull/1188))
+- **zh**: Update Chinese localization ([#1142](https://github.com/mainsail-crew/mainsail/pull/1142))
+
+### Documentation
+
+- Add BIGTREETECH to repo README as official sponsor ([#1178](https://github.com/mainsail-crew/mainsail/pull/1178))
 
 ### Other
 
+- Add release workflow ([#1185](https://github.com/mainsail-crew/mainsail/pull/1185))
 - Fix release workflow ([#1190](https://github.com/mainsail-crew/mainsail/pull/1190))
 
-## [2.3.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.3.0) - 2022-09-09
+## [2.4.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.4.0) - 2022-11-14
+### Features
+
+- Add manual_probe helper dialog ([#1077](https://github.com/mainsail-crew/mainsail/pull/1077))
+- Add SET_PRINT_STATS_INFO command support ([#1034](https://github.com/mainsail-crew/mainsail/pull/1034))
+- Add z_thermal_adjust to temperatures panel ([#1113](https://github.com/mainsail-crew/mainsail/pull/1113))
+- Add option to change date & time format in settings ([#1069](https://github.com/mainsail-crew/mainsail/pull/1069))
+- Add LED / Neopixel support ([#1050](https://github.com/mainsail-crew/mainsail/pull/1050))
+- Add bed_screws helper dialog ([#1115](https://github.com/mainsail-crew/mainsail/pull/1115))
+- Multi column for many inputs in gcode macro ([#1153](https://github.com/mainsail-crew/mainsail/pull/1153))
+
 ### Bug Fixes and Improvements
 
-- Max_power setting in miscellaneous panel ([#953](https://github.com/mainsail-crew/mainsail/pull/953))
+- **Heightmap**: Flat for bed mesh not displayed if only one probe count set ([#1146](https://github.com/mainsail-crew/mainsail/pull/1146))
+- **UI**: Missing bottom border radius in status panel ([#1106](https://github.com/mainsail-crew/mainsail/pull/1106))
+- **UI**: Tweak font sizes ([#1107](https://github.com/mainsail-crew/mainsail/pull/1107))
+- Set init values in TheManualProbeDialog.vue ([#1092](https://github.com/mainsail-crew/mainsail/pull/1092))
+- Broken link in readme ([#1104](https://github.com/mainsail-crew/mainsail/pull/1104))
+- Fix relative webcam urls with port ([#1147](https://github.com/mainsail-crew/mainsail/pull/1147))
+- Cannot upload GCODE files on iOS ([#1152](https://github.com/mainsail-crew/mainsail/pull/1152))
 
-## [2.2.1](https://github.com/mainsail-crew/mainsail/releases/tag/v2.2.1) - 2022-06-21
+### Refactor
+
+- **KlippyStatePanel**: Display buttons as outlined text buttons ([#1134](https://github.com/mainsail-crew/mainsail/pull/1134))
+- **editor**: Use the config reference link of a translated version if it exists ([#1120](https://github.com/mainsail-crew/mainsail/pull/1120))
+- Display bit version of OS ([#1101](https://github.com/mainsail-crew/mainsail/pull/1101))
+- Fix lint issues ([#1111](https://github.com/mainsail-crew/mainsail/pull/1111))
+- Improve webcam settings logic and layout ([#1114](https://github.com/mainsail-crew/mainsail/pull/1114))
+- Rework of the KlippyState panel ([#1118](https://github.com/mainsail-crew/mainsail/pull/1118))
+
 ### Localization
 
+- **ja**: Update Japanese localization ([#1131](https://github.com/mainsail-crew/mainsail/pull/1131))
+- **ko-kr**: Update Korean localization ([#1098](https://github.com/mainsail-crew/mainsail/pull/1098))
+- **uk**: Update Ukrainian localization ([#1094](https://github.com/mainsail-crew/mainsail/pull/1094))
+- **zh**: Update Chinese localization ([#1089](https://github.com/mainsail-crew/mainsail/pull/1089))
+
+### Other
+
+- **build**: Update compiler target to support import.meta ([#1112](https://github.com/mainsail-crew/mainsail/pull/1112))
+- **deps**: Update dependencies ([#1103](https://github.com/mainsail-crew/mainsail/pull/1103))
+- **locales**: Rename locales as per ISO 639 ([#1108](https://github.com/mainsail-crew/mainsail/pull/1108))
+- **locales**: Remove all unused keys ([#1109](https://github.com/mainsail-crew/mainsail/pull/1109))
+- Rename and clean up AboutModal ([#1090](https://github.com/mainsail-crew/mainsail/pull/1090))
+- Remove LGTM workflow ([#1091](https://github.com/mainsail-crew/mainsail/pull/1091))
+- Update gcode viewer to V3.1.4 ([#1119](https://github.com/mainsail-crew/mainsail/pull/1119))
+
+## [2.3.1](https://github.com/mainsail-crew/mainsail/releases/tag/v2.3.1) - 2022-09-16
+### Bug Fixes and Improvements
+
+- Use background to fix border issues between the elements ([#1068](https://github.com/mainsail-crew/mainsail/pull/1068))
+- Load instances from localStore if instance store is browser ([#1086](https://github.com/mainsail-crew/mainsail/pull/1086))
+- Add input validation in filemanagers to prevent overwriting existing files ([#1087](https://github.com/mainsail-crew/mainsail/pull/1087))
+
+### Refactor
+
+- Extend css editor support to .scss and .sass files ([#1083](https://github.com/mainsail-crew/mainsail/pull/1083))
+
+### Localization
+
+- **fr**: Update fr locale ([#1072](https://github.com/mainsail-crew/mainsail/pull/1072))
+- **uk**: Update Ukrainian localization ([#1067](https://github.com/mainsail-crew/mainsail/pull/1067))
+
+### Other
+
+- Update broken link to DCO ([#1084](https://github.com/mainsail-crew/mainsail/pull/1084))
+- Lint:fix locales ([#1088](https://github.com/mainsail-crew/mainsail/pull/1088))
+
+## [2.3.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.3.0) - 2022-09-09
+### Features
+
+- **editor**: Add .css language support ([#936](https://github.com/mainsail-crew/mainsail/pull/936))
+- Allow collapsing of config file panel ([#943](https://github.com/mainsail-crew/mainsail/pull/943))
+- Init interface before display panels ([#961](https://github.com/mainsail-crew/mainsail/pull/961))
+- Allow for more decimal places in move-to-input ([#976](https://github.com/mainsail-crew/mainsail/pull/976))
+- Rotate webcam in Mjpegstreamer-adaptive mode ([#923](https://github.com/mainsail-crew/mainsail/pull/923))
+- Improve load/unload filament button logic in Extruder panel ([#989](https://github.com/mainsail-crew/mainsail/pull/989))
+- Download button for crowsnest.log and sonar.log ([#991](https://github.com/mainsail-crew/mainsail/pull/991))
+- Show current bed mesh profile name in toolhead panel ([#1000](https://github.com/mainsail-crew/mainsail/pull/1000))
+- Add defaultLocale in config.json ([#1010](https://github.com/mainsail-crew/mainsail/pull/1010))
+- Add option to switch print progress calculation ([#1013](https://github.com/mainsail-crew/mainsail/pull/1013))
+- Add temperatures to gcode files list ([#1017](https://github.com/mainsail-crew/mainsail/pull/1017))
+- Add warnings if gcodes/config root dirs don't exists ([#1018](https://github.com/mainsail-crew/mainsail/pull/1018))
+- Add exclude objects in G-Code Viewer ([#1028](https://github.com/mainsail-crew/mainsail/pull/1028))
+- Add button to edit crowsnest.conf in webcam settings ([#1037](https://github.com/mainsail-crew/mainsail/pull/1037))
+- Add multiselect to timelapse file manager ([#1039](https://github.com/mainsail-crew/mainsail/pull/1039))
+- Add Turkish localization ([#1049](https://github.com/mainsail-crew/mainsail/pull/1049))
+- Show nozzle size in estimated extrusion info ([#1048](https://github.com/mainsail-crew/mainsail/pull/1048))
+- Export only selected jobs from print history ([#1055](https://github.com/mainsail-crew/mainsail/pull/1055))
+
+### Bug Fixes and Improvements
+
+- **Heightmap**: Improve input validation for rename profile dialog ([#1002](https://github.com/mainsail-crew/mainsail/pull/1002))
+- **editor**: Partial improvement of config syntax highlighting ([#612](https://github.com/mainsail-crew/mainsail/pull/612))
+- **timelapse**: Renaming a .zip file caused extension to become .mp4 ([#992](https://github.com/mainsail-crew/mainsail/pull/992))
+- Create folders with spaces in the name ([#942](https://github.com/mainsail-crew/mainsail/pull/942))
+- Add fallback for gcode files without thumbnail ([#959](https://github.com/mainsail-crew/mainsail/pull/959))
+- Match mcu temp sensor of additional mcus ([#957](https://github.com/mainsail-crew/mainsail/pull/957))
+- Remove js scrollbars in body & editor ([#962](https://github.com/mainsail-crew/mainsail/pull/962))
+- Fix output with number groupings & add slicer in csv header ([#967](https://github.com/mainsail-crew/mainsail/pull/967))
+- Reset webcam store on printer switch ([#996](https://github.com/mainsail-crew/mainsail/pull/996))
+- Hide TemperaturePanel if no sensors would be shown ([#982](https://github.com/mainsail-crew/mainsail/pull/982))
+- Divider in temperature presets is transparent ([#1004](https://github.com/mainsail-crew/mainsail/pull/1004))
+- Distro output for armbian in SystemPanel ([#1021](https://github.com/mainsail-crew/mainsail/pull/1021))
+- Webcam name input alignment ([#1019](https://github.com/mainsail-crew/mainsail/pull/1019))
+- Global form validation error misalignment ([#1020](https://github.com/mainsail-crew/mainsail/pull/1020))
+- Add missing locale to factory restart options ([#1023](https://github.com/mainsail-crew/mainsail/pull/1023))
+- Fix type issue in releaseName parsing ([#1043](https://github.com/mainsail-crew/mainsail/pull/1043))
+- Fix progress above 100% with filament based calculation ([#1042](https://github.com/mainsail-crew/mainsail/pull/1042))
+- Combine small entries in history pie chart ([#1056](https://github.com/mainsail-crew/mainsail/pull/1056))
+- Use correct unit for pressure advance ([#1053](https://github.com/mainsail-crew/mainsail/pull/1053))
+- Fix dep loading issue after update vite ([#1058](https://github.com/mainsail-crew/mainsail/pull/1058))
+- Remove scrollbar on init load of status panel ([#1059](https://github.com/mainsail-crew/mainsail/pull/1059))
+- Max_power setting in miscellaneous panel ([#953](https://github.com/mainsail-crew/mainsail/pull/953))
+
+### Refactor
+
+- Refactor code in Gcodefiles.vue ([#910](https://github.com/mainsail-crew/mainsail/pull/910))
+- Reverse order of negative offset values in inline z-offset value layout ([#987](https://github.com/mainsail-crew/mainsail/pull/987))
+- Change remoteMode to instancesDB in config.json ([#997](https://github.com/mainsail-crew/mainsail/pull/997))
+- Move firmware retraction settings to Extruder panel ([#1003](https://github.com/mainsail-crew/mainsail/pull/1003))
+- Remove input validation from MoveToInput ([#1022](https://github.com/mainsail-crew/mainsail/pull/1022))
+
+### Localization
+
+- **da**: Update Danish localization ([#1026](https://github.com/mainsail-crew/mainsail/pull/1026))
+- **de**: Update German localization ([#1015](https://github.com/mainsail-crew/mainsail/pull/1015))
+- **hu**: Update Hungarian localization ([#986](https://github.com/mainsail-crew/mainsail/pull/986))
+- **ja**: Update Japanese localization ([#1030](https://github.com/mainsail-crew/mainsail/pull/1030))
+- **ja**: Update Japanese localization ([#1064](https://github.com/mainsail-crew/mainsail/pull/1064))
+- **ko-kr**: Update Korean localization ([#926](https://github.com/mainsail-crew/mainsail/pull/926))
+- **nl**: Update Dutch localization ([#1065](https://github.com/mainsail-crew/mainsail/pull/1065))
+- **uk**: Add Ukrainian localization ([#1061](https://github.com/mainsail-crew/mainsail/pull/1061))
+- **zh**: Update Chinese localization ([#938](https://github.com/mainsail-crew/mainsail/pull/938))
+
+### Other
+
+- **docker**: Add linux/arm/v7 architecture to Docker builds ([#949](https://github.com/mainsail-crew/mainsail/pull/949))
+- Update CONTRIBUTING.md ([#902](https://github.com/mainsail-crew/mainsail/pull/902))
+- Update develop branch with master bugfixes ([#965](https://github.com/mainsail-crew/mainsail/pull/965))
+- Add workflow to answer on issues with specified labels ([#969](https://github.com/mainsail-crew/mainsail/pull/969))
+- Update codemirror to v6 ([#795](https://github.com/mainsail-crew/mainsail/pull/795))
+- Update codemirror to v6 ([#975](https://github.com/mainsail-crew/mainsail/pull/975))
+- Change workflow action to dessant/label-actions ([#1005](https://github.com/mainsail-crew/mainsail/pull/1005))
+- Add LGTM action ([#1008](https://github.com/mainsail-crew/mainsail/pull/1008))
+- Switch to new stale workflow ([#1007](https://github.com/mainsail-crew/mainsail/pull/1007))
+- Add auto-analyze.yml action ([#1009](https://github.com/mainsail-crew/mainsail/pull/1009))
+- Add github_token to auto-analyze.yml ([#1029](https://github.com/mainsail-crew/mainsail/pull/1029))
+- Fix issues with auto analyze workflow ([#1031](https://github.com/mainsail-crew/mainsail/pull/1031))
+- Change cron interval stale action ([#1062](https://github.com/mainsail-crew/mainsail/pull/1062))
+
+## [2.2.1](https://github.com/mainsail-crew/mainsail/releases/tag/v2.2.1) - 2022-06-21
+### Bug Fixes and Improvements
+
+- Macro buttons with single char attribute ([#903](https://github.com/mainsail-crew/mainsail/pull/903))
+- Display status tab on dashboard as default while printing ([#907](https://github.com/mainsail-crew/mainsail/pull/907))
+- Fix typo in adding new heaters/temperature_fans to chart dataset ([#918](https://github.com/mainsail-crew/mainsail/pull/918))
+- Editor safe & restart with multi instances ([#925](https://github.com/mainsail-crew/mainsail/pull/925))
+
+### Localization
+
+- **en**: Remove unused keys in EN locale ([#913](https://github.com/mainsail-crew/mainsail/pull/913))
+- **en**: Fix typos in English localization ([#924](https://github.com/mainsail-crew/mainsail/pull/924))
+- **ko-kr**: Fix Korean localization ([#890](https://github.com/mainsail-crew/mainsail/pull/890))
+- **ko-kr**: Update Korean localization ([#894](https://github.com/mainsail-crew/mainsail/pull/894))
+- **ko-kr**: Update Korean localization ([#914](https://github.com/mainsail-crew/mainsail/pull/914))
 - **ko-kr**: Fix Korean localization ([#890](https://github.com/mainsail-crew/mainsail/pull/890))
 - **ko-kr**: Update Korean localization ([#894](https://github.com/mainsail-crew/mainsail/pull/894))
 - **ru**: Update ru.json ([#889](https://github.com/mainsail-crew/mainsail/pull/889))
+- **ru**: Update ru.json ([#889](https://github.com/mainsail-crew/mainsail/pull/889))
 - **zh**: Update Chinese localization ([#896](https://github.com/mainsail-crew/mainsail/pull/896))
+- **zh**: Update Chinese localization ([#906](https://github.com/mainsail-crew/mainsail/pull/906))
+- **zh**: Update Chinese localization ([#896](https://github.com/mainsail-crew/mainsail/pull/896))
+- Fix locale keys ([#916](https://github.com/mainsail-crew/mainsail/pull/916))
+- Fix Editor placeholder for download/upload snackbar ([#919](https://github.com/mainsail-crew/mainsail/pull/919))
 
-## [2.1.2](https://github.com/mainsail-crew/mainsail/releases/tag/v2.1.2) - 2022-02-14
+### Other
+
+- **bug_report.yml**: Extend issue template ([#911](https://github.com/mainsail-crew/mainsail/pull/911))
+- Add workflow to close issues with 'User Input' labels after 7 days ([#912](https://github.com/mainsail-crew/mainsail/pull/912))
+- Add workflow to check locale files in pull requests ([#917](https://github.com/mainsail-crew/mainsail/pull/917))
+
+## [2.2.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.2.0) - 2022-06-11
 ### Features
 
 - **console**: Add the ability to clear the console ([#672](https://github.com/mainsail-crew/mainsail/pull/672))
-- **editor**: Add .css language support ([#936](https://github.com/mainsail-crew/mainsail/pull/936))
 - **pwa**: Add PWA support for https based instances ([#654](https://github.com/mainsail-crew/mainsail/pull/654))
 - Add custom number input component ([#638](https://github.com/mainsail-crew/mainsail/pull/638))
 - Multiselect in history jobs ([#509](https://github.com/mainsail-crew/mainsail/pull/509))
@@ -1168,46 +1485,14 @@ All notable changes to Mainsail will be documented in this file.
 - Add arm64 docker image support ([#787](https://github.com/mainsail-crew/mainsail/pull/787))
 - Add multi select for config files ([#790](https://github.com/mainsail-crew/mainsail/pull/790))
 - Always show scrollbar in the editor ([#791](https://github.com/mainsail-crew/mainsail/pull/791))
-- Allow collapsing of config file panel ([#943](https://github.com/mainsail-crew/mainsail/pull/943))
-- Init interface before display panels ([#961](https://github.com/mainsail-crew/mainsail/pull/961))
-- Allow for more decimal places in move-to-input ([#976](https://github.com/mainsail-crew/mainsail/pull/976))
-- Rotate webcam in Mjpegstreamer-adaptive mode ([#923](https://github.com/mainsail-crew/mainsail/pull/923))
-- Improve load/unload filament button logic in Extruder panel ([#989](https://github.com/mainsail-crew/mainsail/pull/989))
-- Download button for crowsnest.log and sonar.log ([#991](https://github.com/mainsail-crew/mainsail/pull/991))
-- Show current bed mesh profile name in toolhead panel ([#1000](https://github.com/mainsail-crew/mainsail/pull/1000))
-- Add defaultLocale in config.json ([#1010](https://github.com/mainsail-crew/mainsail/pull/1010))
-- Add option to switch print progress calculation ([#1013](https://github.com/mainsail-crew/mainsail/pull/1013))
-- Add temperatures to gcode files list ([#1017](https://github.com/mainsail-crew/mainsail/pull/1017))
-- Add warnings if gcodes/config root dirs don't exists ([#1018](https://github.com/mainsail-crew/mainsail/pull/1018))
-- Add exclude objects in G-Code Viewer ([#1028](https://github.com/mainsail-crew/mainsail/pull/1028))
-- Add button to edit crowsnest.conf in webcam settings ([#1037](https://github.com/mainsail-crew/mainsail/pull/1037))
-- Add multiselect to timelapse file manager ([#1039](https://github.com/mainsail-crew/mainsail/pull/1039))
-- Add Turkish localization ([#1049](https://github.com/mainsail-crew/mainsail/pull/1049))
-- Show nozzle size in estimated extrusion info ([#1048](https://github.com/mainsail-crew/mainsail/pull/1048))
-- Export only selected jobs from print history ([#1055](https://github.com/mainsail-crew/mainsail/pull/1055))
-- Add manual_probe helper dialog ([#1077](https://github.com/mainsail-crew/mainsail/pull/1077))
-- Add SET_PRINT_STATS_INFO command support ([#1034](https://github.com/mainsail-crew/mainsail/pull/1034))
-- Add z_thermal_adjust to temperatures panel ([#1113](https://github.com/mainsail-crew/mainsail/pull/1113))
-- Add option to change date & time format in settings ([#1069](https://github.com/mainsail-crew/mainsail/pull/1069))
-- Add LED / Neopixel support ([#1050](https://github.com/mainsail-crew/mainsail/pull/1050))
-- Add bed_screws helper dialog ([#1115](https://github.com/mainsail-crew/mainsail/pull/1115))
-- Multi column for many inputs in gcode macro ([#1153](https://github.com/mainsail-crew/mainsail/pull/1153))
 
 ### Bug Fixes and Improvements
 
 - **ConfigFilesPanel**: Change delete button color ([#779](https://github.com/mainsail-crew/mainsail/pull/779))
 - **CrossControl**: Step size was not applied correctly ([#805](https://github.com/mainsail-crew/mainsail/pull/805))
-- **ExtruderPanel**: Wrong calculation for estimated extrusion length ([#1157](https://github.com/mainsail-crew/mainsail/pull/1157))
-- **Heightmap**: Improve input validation for rename profile dialog ([#1002](https://github.com/mainsail-crew/mainsail/pull/1002))
-- **Heightmap**: Flat for bed mesh not displayed if only one probe count set ([#1146](https://github.com/mainsail-crew/mainsail/pull/1146))
-- **Heightmap**: Save z scale setting ([#1175](https://github.com/mainsail-crew/mainsail/pull/1175))
 - **SettingsPresetTab**: Improve form validation for heater preset ([#749](https://github.com/mainsail-crew/mainsail/pull/749))
 - **TemperaturePanel.vue**: Remove hover effect ([#785](https://github.com/mainsail-crew/mainsail/pull/785))
-- **UI**: Missing bottom border radius in status panel ([#1106](https://github.com/mainsail-crew/mainsail/pull/1106))
-- **UI**: Tweak font sizes ([#1107](https://github.com/mainsail-crew/mainsail/pull/1107))
-- **editor**: Partial improvement of config syntax highlighting ([#612](https://github.com/mainsail-crew/mainsail/pull/612))
 - **env**: Parse environment variable as string ([#632](https://github.com/mainsail-crew/mainsail/pull/632))
-- **timelapse**: Renaming a .zip file caused extension to become .mp4 ([#992](https://github.com/mainsail-crew/mainsail/pull/992))
 - Video and download link in timelapse video dialog ([#611](https://github.com/mainsail-crew/mainsail/pull/611))
 - Console error regarding touch directive ([#633](https://github.com/mainsail-crew/mainsail/pull/633))
 - Import bugfixes from release v2.1.2 ([#639](https://github.com/mainsail-crew/mainsail/pull/639))
@@ -1270,44 +1555,6 @@ All notable changes to Mainsail will be documented in this file.
 - Unable to submit coordinate values ([#878](https://github.com/mainsail-crew/mainsail/pull/878))
 - CommandHelpModal mobile fullscreen size ([#882](https://github.com/mainsail-crew/mainsail/pull/882))
 - Fix some gui issues ([#880](https://github.com/mainsail-crew/mainsail/pull/880))
-- Macro buttons with single char attribute ([#903](https://github.com/mainsail-crew/mainsail/pull/903))
-- Display status tab on dashboard as default while printing ([#907](https://github.com/mainsail-crew/mainsail/pull/907))
-- Fix typo in adding new heaters/temperature_fans to chart dataset ([#918](https://github.com/mainsail-crew/mainsail/pull/918))
-- Editor safe & restart with multi instances ([#925](https://github.com/mainsail-crew/mainsail/pull/925))
-- Create folders with spaces in the name ([#942](https://github.com/mainsail-crew/mainsail/pull/942))
-- Add fallback for gcode files without thumbnail ([#959](https://github.com/mainsail-crew/mainsail/pull/959))
-- Match mcu temp sensor of additional mcus ([#957](https://github.com/mainsail-crew/mainsail/pull/957))
-- Remove js scrollbars in body & editor ([#962](https://github.com/mainsail-crew/mainsail/pull/962))
-- Fix output with number groupings & add slicer in csv header ([#967](https://github.com/mainsail-crew/mainsail/pull/967))
-- Reset webcam store on printer switch ([#996](https://github.com/mainsail-crew/mainsail/pull/996))
-- Hide TemperaturePanel if no sensors would be shown ([#982](https://github.com/mainsail-crew/mainsail/pull/982))
-- Divider in temperature presets is transparent ([#1004](https://github.com/mainsail-crew/mainsail/pull/1004))
-- Distro output for armbian in SystemPanel ([#1021](https://github.com/mainsail-crew/mainsail/pull/1021))
-- Webcam name input alignment ([#1019](https://github.com/mainsail-crew/mainsail/pull/1019))
-- Global form validation error misalignment ([#1020](https://github.com/mainsail-crew/mainsail/pull/1020))
-- Add missing locale to factory restart options ([#1023](https://github.com/mainsail-crew/mainsail/pull/1023))
-- Fix type issue in releaseName parsing ([#1043](https://github.com/mainsail-crew/mainsail/pull/1043))
-- Fix progress above 100% with filament based calculation ([#1042](https://github.com/mainsail-crew/mainsail/pull/1042))
-- Combine small entries in history pie chart ([#1056](https://github.com/mainsail-crew/mainsail/pull/1056))
-- Use correct unit for pressure advance ([#1053](https://github.com/mainsail-crew/mainsail/pull/1053))
-- Fix dep loading issue after update vite ([#1058](https://github.com/mainsail-crew/mainsail/pull/1058))
-- Remove scrollbar on init load of status panel ([#1059](https://github.com/mainsail-crew/mainsail/pull/1059))
-- Use background to fix border issues between the elements ([#1068](https://github.com/mainsail-crew/mainsail/pull/1068))
-- Load instances from localStore if instance store is browser ([#1086](https://github.com/mainsail-crew/mainsail/pull/1086))
-- Add input validation in filemanagers to prevent overwriting existing files ([#1087](https://github.com/mainsail-crew/mainsail/pull/1087))
-- Set init values in TheManualProbeDialog.vue ([#1092](https://github.com/mainsail-crew/mainsail/pull/1092))
-- Broken link in readme ([#1104](https://github.com/mainsail-crew/mainsail/pull/1104))
-- Fix relative webcam urls with port ([#1147](https://github.com/mainsail-crew/mainsail/pull/1147))
-- Cannot upload GCODE files on iOS ([#1152](https://github.com/mainsail-crew/mainsail/pull/1152))
-- Display layer count with older klipper versions ([#1161](https://github.com/mainsail-crew/mainsail/pull/1161))
-- Display can interfaces in system panel ([#1159](https://github.com/mainsail-crew/mainsail/pull/1159))
-- Fix relative webcam urls on multi instances ([#1162](https://github.com/mainsail-crew/mainsail/pull/1162))
-- Fix handling issues with number-inputs ([#1168](https://github.com/mainsail-crew/mainsail/pull/1168))
-- Fix neopixel settings if name is uppercase ([#1169](https://github.com/mainsail-crew/mainsail/pull/1169))
-- Fix dashboard interface settings ([#1176](https://github.com/mainsail-crew/mainsail/pull/1176))
-- Add theming for find/search panel Search panel ([#1174](https://github.com/mainsail-crew/mainsail/pull/1174))
-- Disable circle control while printing or not homed ([#1171](https://github.com/mainsail-crew/mainsail/pull/1171))
-- Add more space between the rows in manual probe window ([#1189](https://github.com/mainsail-crew/mainsail/pull/1189))
 
 ### Performance
 
@@ -1316,9 +1563,7 @@ All notable changes to Mainsail will be documented in this file.
 
 ### Refactor
 
-- **KlippyStatePanel**: Display buttons as outlined text buttons ([#1134](https://github.com/mainsail-crew/mainsail/pull/1134))
 - **MachineSettingsPanel.vue**: Tweak visual appearance ([#784](https://github.com/mainsail-crew/mainsail/pull/784))
-- **editor**: Use the config reference link of a translated version if it exists ([#1120](https://github.com/mainsail-crew/mainsail/pull/1120))
 - Migrate `longpress.js` to `longpress.ts` ([#619](https://github.com/mainsail-crew/mainsail/pull/619))
 - Replace 'vue-headful' with 'vue-meta' ([#620](https://github.com/mainsail-crew/mainsail/pull/620))
 - Make sure that port '80' and '443' are correctly passed through ([#631](https://github.com/mainsail-crew/mainsail/pull/631))
@@ -1337,18 +1582,6 @@ All notable changes to Mainsail will be documented in this file.
 - Hide PA input fields if extruder_stepper is configured ([#846](https://github.com/mainsail-crew/mainsail/pull/846))
 - Update GCode Viewer to 3.1.0 ([#847](https://github.com/mainsail-crew/mainsail/pull/847))
 - Replace drag handle icons ([#879](https://github.com/mainsail-crew/mainsail/pull/879))
-- Refactor code in Gcodefiles.vue ([#910](https://github.com/mainsail-crew/mainsail/pull/910))
-- Reverse order of negative offset values in inline z-offset value layout ([#987](https://github.com/mainsail-crew/mainsail/pull/987))
-- Change remoteMode to instancesDB in config.json ([#997](https://github.com/mainsail-crew/mainsail/pull/997))
-- Move firmware retraction settings to Extruder panel ([#1003](https://github.com/mainsail-crew/mainsail/pull/1003))
-- Remove input validation from MoveToInput ([#1022](https://github.com/mainsail-crew/mainsail/pull/1022))
-- Extend css editor support to .scss and .sass files ([#1083](https://github.com/mainsail-crew/mainsail/pull/1083))
-- Display bit version of OS ([#1101](https://github.com/mainsail-crew/mainsail/pull/1101))
-- Fix lint issues ([#1111](https://github.com/mainsail-crew/mainsail/pull/1111))
-- Improve webcam settings logic and layout ([#1114](https://github.com/mainsail-crew/mainsail/pull/1114))
-- Rework of the KlippyState panel ([#1118](https://github.com/mainsail-crew/mainsail/pull/1118))
-- Rename variance to range in heightmap ([#1166](https://github.com/mainsail-crew/mainsail/pull/1166))
-- Replace emergency stop icon ([#1170](https://github.com/mainsail-crew/mainsail/pull/1170))
 
 ### Styling
 
@@ -1364,53 +1597,25 @@ All notable changes to Mainsail will be documented in this file.
 
 - **da**: Update da.json ([#596](https://github.com/mainsail-crew/mainsail/pull/596))
 - **da**: Updated ([#718](https://github.com/mainsail-crew/mainsail/pull/718))
-- **da**: Update Danish localization ([#1026](https://github.com/mainsail-crew/mainsail/pull/1026))
-- **da**: Update Danish localization ([#1179](https://github.com/mainsail-crew/mainsail/pull/1179))
 - **de**: Update German locale ([#871](https://github.com/mainsail-crew/mainsail/pull/871))
-- **de**: Update German localization ([#1015](https://github.com/mainsail-crew/mainsail/pull/1015))
 - **en**: Fix typo in GreaterOrEqualError ([#854](https://github.com/mainsail-crew/mainsail/pull/854))
-- **en**: Remove unused keys in EN locale ([#913](https://github.com/mainsail-crew/mainsail/pull/913))
-- **en**: Fix typos in English localization ([#924](https://github.com/mainsail-crew/mainsail/pull/924))
 - **es**: Typos/grammar review ([#689](https://github.com/mainsail-crew/mainsail/pull/689))
 - **es**: Update spanish localization ([#862](https://github.com/mainsail-crew/mainsail/pull/862))
 - **fr**: Update French localization ([#844](https://github.com/mainsail-crew/mainsail/pull/844))
 - **fr**: Update locale file ([#856](https://github.com/mainsail-crew/mainsail/pull/856))
-- **fr**: Update fr locale ([#1072](https://github.com/mainsail-crew/mainsail/pull/1072))
-- **hu**: Update Hungarian localization ([#986](https://github.com/mainsail-crew/mainsail/pull/986))
 - **ja**: Add Japanese translation ([#774](https://github.com/mainsail-crew/mainsail/pull/774))
 - **ja**: Update Japanese localization ([#824](https://github.com/mainsail-crew/mainsail/pull/824))
 - **ja**: Update Japanese localization ([#850](https://github.com/mainsail-crew/mainsail/pull/850))
 - **ja**: Update Japanese localization ([#864](https://github.com/mainsail-crew/mainsail/pull/864))
-- **ja**: Update Japanese localization ([#1030](https://github.com/mainsail-crew/mainsail/pull/1030))
-- **ja**: Update Japanese localization ([#1064](https://github.com/mainsail-crew/mainsail/pull/1064))
-- **ja**: Update Japanese localization ([#1131](https://github.com/mainsail-crew/mainsail/pull/1131))
 - **ko-kr**: Add new lanquage pack such that south korean users ([#874](https://github.com/mainsail-crew/mainsail/pull/874))
-- **ko-kr**: Fix Korean localization ([#890](https://github.com/mainsail-crew/mainsail/pull/890))
-- **ko-kr**: Update Korean localization ([#894](https://github.com/mainsail-crew/mainsail/pull/894))
-- **ko-kr**: Update Korean localization ([#914](https://github.com/mainsail-crew/mainsail/pull/914))
-- **ko-kr**: Update Korean localization ([#926](https://github.com/mainsail-crew/mainsail/pull/926))
-- **ko-kr**: Update Korean localization ([#1098](https://github.com/mainsail-crew/mainsail/pull/1098))
 - **nl**: Update dutch localization ([#861](https://github.com/mainsail-crew/mainsail/pull/861))
-- **nl**: Update Dutch localization ([#1065](https://github.com/mainsail-crew/mainsail/pull/1065))
 - **pl**: Bugfix 29/01/2022 ([#598](https://github.com/mainsail-crew/mainsail/pull/598))
 - **pl**: Update 03.02.2022 ([#606](https://github.com/mainsail-crew/mainsail/pull/606))
 - **pl**: Update Polish locale ([#884](https://github.com/mainsail-crew/mainsail/pull/884))
 - **ru**: Update Russian locale ([#836](https://github.com/mainsail-crew/mainsail/pull/836))
-- **ru**: Update ru.json ([#889](https://github.com/mainsail-crew/mainsail/pull/889))
 - **se-SV**: Add swedish localization ([#762](https://github.com/mainsail-crew/mainsail/pull/762))
-- **tr**: Update Turkish localization ([#1188](https://github.com/mainsail-crew/mainsail/pull/1188))
-- **uk**: Add Ukrainian localization ([#1061](https://github.com/mainsail-crew/mainsail/pull/1061))
-- **uk**: Update Ukrainian localization ([#1067](https://github.com/mainsail-crew/mainsail/pull/1067))
-- **uk**: Update Ukrainian localization ([#1094](https://github.com/mainsail-crew/mainsail/pull/1094))
-- **zh**: Update Chinese localization ([#896](https://github.com/mainsail-crew/mainsail/pull/896))
-- **zh**: Update Chinese localization ([#906](https://github.com/mainsail-crew/mainsail/pull/906))
-- **zh**: Update Chinese localization ([#938](https://github.com/mainsail-crew/mainsail/pull/938))
-- **zh**: Update Chinese localization ([#1089](https://github.com/mainsail-crew/mainsail/pull/1089))
-- **zh**: Update Chinese localization ([#1142](https://github.com/mainsail-crew/mainsail/pull/1142))
 - **zh-tw**: Update zh-tw.json ([#627](https://github.com/mainsail-crew/mainsail/pull/627))
 - Cleanup locale files ([#841](https://github.com/mainsail-crew/mainsail/pull/841))
-- Fix locale keys ([#916](https://github.com/mainsail-crew/mainsail/pull/916))
-- Fix Editor placeholder for download/upload snackbar ([#919](https://github.com/mainsail-crew/mainsail/pull/919))
 
 ### Documentation
 
@@ -1418,20 +1623,13 @@ All notable changes to Mainsail will be documented in this file.
 - Cleanup assets folder ([#601](https://github.com/mainsail-crew/mainsail/pull/601))
 - Update credits ([#602](https://github.com/mainsail-crew/mainsail/pull/602))
 - Improve README.md ([#709](https://github.com/mainsail-crew/mainsail/pull/709))
-- Add BIGTREETECH to repo README as official sponsor ([#1178](https://github.com/mainsail-crew/mainsail/pull/1178))
 
 ### Other
 
-- **bug_report.yml**: Extend issue template ([#911](https://github.com/mainsail-crew/mainsail/pull/911))
-- **build**: Update compiler target to support import.meta ([#1112](https://github.com/mainsail-crew/mainsail/pull/1112))
 - **deps**: Regenerate lockfile because of indent change ([#652](https://github.com/mainsail-crew/mainsail/pull/652))
 - **deps**: Update dependencies ([#681](https://github.com/mainsail-crew/mainsail/pull/681))
 - **deps**: Update dependencies ([#717](https://github.com/mainsail-crew/mainsail/pull/717))
-- **deps**: Update dependencies ([#1103](https://github.com/mainsail-crew/mainsail/pull/1103))
 - **docker**: Windows compatible, without docker-compose wrapper ([#613](https://github.com/mainsail-crew/mainsail/pull/613))
-- **docker**: Add linux/arm/v7 architecture to Docker builds ([#949](https://github.com/mainsail-crew/mainsail/pull/949))
-- **locales**: Rename locales as per ISO 639 ([#1108](https://github.com/mainsail-crew/mainsail/pull/1108))
-- **locales**: Remove all unused keys ([#1109](https://github.com/mainsail-crew/mainsail/pull/1109))
 - Add .editorconfig ([#582](https://github.com/mainsail-crew/mainsail/pull/582))
 - Fix initial development environment ([#593](https://github.com/mainsail-crew/mainsail/pull/593))
 - Add cypress for e2e testing ([#655](https://github.com/mainsail-crew/mainsail/pull/655))
@@ -1444,27 +1642,8 @@ All notable changes to Mainsail will be documented in this file.
 - Some toolhead panel tweaks ([#781](https://github.com/mainsail-crew/mainsail/pull/781))
 - Exclude .DS_Store files in build.zip ([#886](https://github.com/mainsail-crew/mainsail/pull/886))
 - Exclude .DS_Store files in build.zip ([#887](https://github.com/mainsail-crew/mainsail/pull/887))
-- Add workflow to close issues with 'User Input' labels after 7 days ([#912](https://github.com/mainsail-crew/mainsail/pull/912))
-- Add workflow to check locale files in pull requests ([#917](https://github.com/mainsail-crew/mainsail/pull/917))
-- Update CONTRIBUTING.md ([#902](https://github.com/mainsail-crew/mainsail/pull/902))
-- Update develop branch with master bugfixes ([#965](https://github.com/mainsail-crew/mainsail/pull/965))
-- Add workflow to answer on issues with specified labels ([#969](https://github.com/mainsail-crew/mainsail/pull/969))
-- Update codemirror to v6 ([#795](https://github.com/mainsail-crew/mainsail/pull/795))
-- Update codemirror to v6 ([#975](https://github.com/mainsail-crew/mainsail/pull/975))
-- Change workflow action to dessant/label-actions ([#1005](https://github.com/mainsail-crew/mainsail/pull/1005))
-- Add LGTM action ([#1008](https://github.com/mainsail-crew/mainsail/pull/1008))
-- Switch to new stale workflow ([#1007](https://github.com/mainsail-crew/mainsail/pull/1007))
-- Add auto-analyze.yml action ([#1009](https://github.com/mainsail-crew/mainsail/pull/1009))
-- Add github_token to auto-analyze.yml ([#1029](https://github.com/mainsail-crew/mainsail/pull/1029))
-- Fix issues with auto analyze workflow ([#1031](https://github.com/mainsail-crew/mainsail/pull/1031))
-- Change cron interval stale action ([#1062](https://github.com/mainsail-crew/mainsail/pull/1062))
-- Update broken link to DCO ([#1084](https://github.com/mainsail-crew/mainsail/pull/1084))
-- Lint:fix locales ([#1088](https://github.com/mainsail-crew/mainsail/pull/1088))
-- Rename and clean up AboutModal ([#1090](https://github.com/mainsail-crew/mainsail/pull/1090))
-- Remove LGTM workflow ([#1091](https://github.com/mainsail-crew/mainsail/pull/1091))
-- Update gcode viewer to V3.1.4 ([#1119](https://github.com/mainsail-crew/mainsail/pull/1119))
-- Add release workflow ([#1185](https://github.com/mainsail-crew/mainsail/pull/1185))
 
+## [2.1.2](https://github.com/mainsail-crew/mainsail/releases/tag/v2.1.2) - 2022-02-14
 ### Release
 
 - Release v2.1.2 ([#639](https://github.com/mainsail-crew/mainsail/pull/639))
@@ -1483,6 +1662,7 @@ All notable changes to Mainsail will be documented in this file.
 ### Localization
 
 - **da**: Danish - minor updates, missing tags and removed "deceleration" ([#578](https://github.com/mainsail-crew/mainsail/pull/578))
+- **it**: IT translation update ([#553](https://github.com/mainsail-crew/mainsail/pull/553))
 - **pl**: Polish translation ([#581](https://github.com/mainsail-crew/mainsail/pull/581))
 - **pl**: Fix polish translation ([#589](https://github.com/mainsail-crew/mainsail/pull/589))
 - **pl**: Additional fix for polish language ([#592](https://github.com/mainsail-crew/mainsail/pull/592))
@@ -1490,15 +1670,21 @@ All notable changes to Mainsail will be documented in this file.
 
 ### Documentation
 
+- Additions to the readme/index for 2.1 ([#543](https://github.com/mainsail-crew/mainsail/pull/543))
+- Review Themes  Chapter in Documentation ([#486](https://github.com/mainsail-crew/mainsail/pull/486))
+- Fix macro link
+- Update prepare themes page with review feedback ([#554](https://github.com/mainsail-crew/mainsail/pull/554))
 - Fix some broken links ([#580](https://github.com/mainsail-crew/mainsail/pull/580))
 
 ### Other
 
 - **build**: Sets Node engine to version 16 ([#569](https://github.com/mainsail-crew/mainsail/pull/569))
+- Use node 16 for base docker image ([#568](https://github.com/mainsail-crew/mainsail/pull/568))
 
 ## [2.1.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.1.0) - 2022-01-19
 ### Features
 
+- **console**: Autofocus input field after click on a command
 - **editor**: Add webcam.conf as webcamd config
 - **panel**: Disable text select for panel headline
 - Add backup and restore gcode viewer state
@@ -1810,7 +1996,6 @@ All notable changes to Mainsail will be documented in this file.
 - **it**: Update translation file ([#455](https://github.com/mainsail-crew/mainsail/pull/455))
 - **it**: Remove unused keys
 - **it**: Update IT to beta6 ([#483](https://github.com/mainsail-crew/mainsail/pull/483))
-- **it**: IT translation update ([#553](https://github.com/mainsail-crew/mainsail/pull/553))
 - **nl**: NL translations for 2.1-beta ([#453](https://github.com/mainsail-crew/mainsail/pull/453))
 - **nl**: Remove unused keys
 - **nl**: Add last 2.1-beta strings ([#499](https://github.com/mainsail-crew/mainsail/pull/499))
@@ -1834,6 +2019,8 @@ All notable changes to Mainsail will be documented in this file.
 
 ### Documentation
 
+- Update screenshot to v2.0.0
+- Multi webcam documentation ([#343](https://github.com/mainsail-crew/mainsail/pull/343))
 - Fix typo in CONTRIBUTING.md
 - Major docs update by tomlawesome ([#358](https://github.com/mainsail-crew/mainsail/pull/358))
 - Remove sudo for editing printer.cfg
@@ -1865,15 +2052,22 @@ All notable changes to Mainsail will be documented in this file.
 - Add redirect dor configuration
 - Update Quicktips ([#518](https://github.com/mainsail-crew/mainsail/pull/518))
 - Update screenshot to v2.1.0
-- Additions to the readme/index for 2.1 ([#543](https://github.com/mainsail-crew/mainsail/pull/543))
-- Review Themes  Chapter in Documentation ([#486](https://github.com/mainsail-crew/mainsail/pull/486))
-- Fix macro link
-- Update prepare themes page with review feedback ([#554](https://github.com/mainsail-crew/mainsail/pull/554))
 
 ### Other
 
+- **App**: Fix build warnings
+- **build**: Change sass version as workaround for vuetify sass warnings
 - **build**: Lint errors ([#381](https://github.com/mainsail-crew/mainsail/pull/381))
 - **deps**: Bump nokogiri from 1.12.3 to 1.12.5 in /docs ([#363](https://github.com/mainsail-crew/mainsail/pull/363))
+- **editor**: Update gcodeviewer
+- **eslint**: Config and fix eslint rules ([#340](https://github.com/mainsail-crew/mainsail/pull/340))
+- **gcodeviewr**: Convert to TS
+- **gcodeviewr**: Fix some types
+- **github**: Add build workflow for test builds
+- **github**: Add build workflow for test builds
+- Increment version number to 2.1.0-alpha
+- Fix some eslint warnings
+- Fix eslint rules and update from develop
 - Merge master in develop
 - Update gcodeviewer to v2.1.10
 - Update gcodeviewer to v2.1.11
@@ -1889,28 +2083,16 @@ All notable changes to Mainsail will be documented in this file.
 - Update vuetify package ([#456](https://github.com/mainsail-crew/mainsail/pull/456))
 - Update echarts packages
 - Update gcode-viewer to v2.1.17
-- Use node 16 for base docker image ([#568](https://github.com/mainsail-crew/mainsail/pull/568))
 - Update package-lock.json
 
 ## [2.0.1](https://github.com/mainsail-crew/mainsail/releases/tag/v2.0.1) - 2021-09-08
 ### Features
 
-- **console**: Autofocus input field after click on a command
 - Gcodeviewer ([#322](https://github.com/mainsail-crew/mainsail/pull/322))
-
-### Documentation
-
-- Update screenshot to v2.0.0
-- Multi webcam documentation ([#343](https://github.com/mainsail-crew/mainsail/pull/343))
 
 ### Other
 
-- **editor**: Update gcodeviewer
-- **eslint**: Config and fix eslint rules ([#340](https://github.com/mainsail-crew/mainsail/pull/340))
-- **gcodeviewr**: Convert to TS
-- **gcodeviewr**: Fix some types
 - **type**: Fix type for build
-- Fix eslint rules and update from develop
 - Increment version number to V2.0.1
 
 ## [2.0.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.0.0) - 2021-08-26
@@ -1971,20 +2153,26 @@ Signed-off-by: Stefan Dej <meteyou@gmail.com>
 
 ### Other
 
-- **App**: Fix build warnings
-- **build**: Change sass version as workaround for vuetify sass warnings
 - **docs**: Update gem packages
-- **github**: Add build workflow for test builds
-- **github**: Add build workflow for test builds
 - Increment version number
 - Increment version number to 2.0.0-rc.2
 - Increment version number to V2.0.0
-- Increment version number to 2.1.0-alpha
-- Fix some eslint warnings
 
 ## [1.6.0](https://github.com/mainsail-crew/mainsail/releases/tag/v1.6.0) - 2021-05-18
 ### Features
 
+- Delete directory with content in g-code files
+- Delete directory with content in config files panel
+- Feature: limit requested_speed wiht current max_velocity
+cleanup StatusPanel.vue
+
+Signed-off-by: Stefan Dej <meteyou@gmail.com>
+- Display printername in SelectPrinterDialog.vue
+- Display filament weight metadata in gcode-files list
+- Store webcam settings in printer farm
+- Multiple custom console filters
+- Rename directory in ConfigFilesPanel.vue
+- Add FR to i18n
 - Add filament_motion_sensors
 - Add UV4L-MJPEG webcam support
 
@@ -1996,6 +2184,13 @@ Signed-off-by: Stefan Dej <meteyou@gmail.com>
 ## [1.5.0](https://github.com/mainsail-crew/mainsail/releases/tag/v1.5.0) - 2021-04-13
 ### Features
 
+- Add probe to endstop status panel
+- Add option to display ZOffsetPanel in Standby ([#230](https://github.com/mainsail-crew/mainsail/pull/230))
+- Add restart webcamd button in top corner menu, when webcam is enabled in sidebar or dashboard
+- Show/hide printed files in gcode files
+- Add tooltip with object height on layer counter
+- Add ETA to page title
+- Add ETA to page title
 - New editor ([#243](https://github.com/mainsail-crew/mainsail/pull/243))
 - Add days to ETA (status panel + tab title)
 - Add ip cam to webcams
@@ -2012,18 +2207,6 @@ Signed-off-by: Stefan Dej <meteyou@gmail.com>
 - Send an api e-stop instead of M112 gcode
 - Display full version number of up-to-date components in the update manager
 - Add state avg to heaters and temperature_fans in ToolsPanel.vue
-- Delete directory with content in g-code files
-- Delete directory with content in config files panel
-- Feature: limit requested_speed wiht current max_velocity
-cleanup StatusPanel.vue
-
-Signed-off-by: Stefan Dej <meteyou@gmail.com>
-- Display printername in SelectPrinterDialog.vue
-- Display filament weight metadata in gcode-files list
-- Store webcam settings in printer farm
-- Multiple custom console filters
-- Rename directory in ConfigFilesPanel.vue
-- Add FR to i18n
 
 ### Documentation
 
@@ -2031,17 +2214,6 @@ Signed-off-by: Stefan Dej <meteyou@gmail.com>
 - Add Localization to development docs
 - Fix localization guide
 - Add credits ([#263](https://github.com/mainsail-crew/mainsail/pull/263))
-
-## [1.2.1](https://github.com/mainsail-crew/mainsail/releases/tag/v1.2.1) - 2021-02-12
-### Features
-
-- Add probe to endstop status panel
-- Add option to display ZOffsetPanel in Standby ([#230](https://github.com/mainsail-crew/mainsail/pull/230))
-- Add restart webcamd button in top corner menu, when webcam is enabled in sidebar or dashboard
-- Show/hide printed files in gcode files
-- Add tooltip with object height on layer counter
-- Add ETA to page title
-- Add ETA to page title
 
 ## [1.4.0](https://github.com/mainsail-crew/mainsail/releases/tag/v1.4.0) - 2021-03-09
 ### Features

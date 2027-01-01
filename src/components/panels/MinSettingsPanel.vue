@@ -52,15 +52,15 @@ export default class MinSettingsPanel extends Mixins(BaseMixin) {
     mdiInformation = mdiInformation
 
     get existsPrinterConfig() {
-        return this.$store.getters['printer/existPrinterConfig'] ?? false
+        return this.$store.getters['printer/hasPrinterConfig'] ?? false
     }
 
     get missingConfigs() {
-        return this.$store.getters['printer/checkNecessaryConfig'] ?? []
+        return this.$store.getters['printer/missingConfigSections'] ?? []
     }
 
     get mainsailCfgExists() {
-        return this.$store.getters['files/checkConfigFile']('mainsail.cfg') ?? false
+        return this.$store.getters['files/hasConfigFile']('mainsail.cfg')
     }
 }
 </script>

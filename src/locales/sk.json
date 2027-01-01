@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} je zastarané a nie sú plne podporované. Aktuálna verzia je {verzia}, ale Mainsail vyžaduje verziu {minVersion} alebo vyšší.",
+                "Description": "{name} je zastarané a nie sú plne podporované. Aktuálna verzia je {version}, ale Mainsail vyžaduje verziu {minVersion} alebo vyšší.",
                 "Headline": "Zastaralý prehliadač"
             },
-            "DependencyDescription": "Aktuálna verzia {name} nepodporuje všetky funkcie Mainsail. Aktualizovať {name} aspoň {needVersion}.",
+            "DependencyDescription": "Aktuálna verzia {name} nepodporuje všetky funkcie Mainsail. Aktualizovať {name} aspoň {neededVersion}.",
             "DependencyName": "V závislosti od: {name}",
             "DismissAll": "Zrušiť všetko",
             "KlipperWarnings": {
@@ -20,8 +20,8 @@
             "MaintenanceReminderText": "Údržba \"{name}\" je z dôvodu.",
             "MoonrakerWarnings": {
                 "MoonrakerComponent": "Moonraker: {component}",
-                "MoonrakerFailedComponentDescription": "Chyba bola detekovaná pri načítaní moonraker komponentu '{komponent}'. Skontrolujte log súbor a opravte problém.",
-                "MoonrakerFailedInitComponentDescription": "Chyba bola detekovaná počas inicializácie moonraker komponentu '{komponent}'. Skontrolujte log súbor a opravte problém.",
+                "MoonrakerFailedComponentDescription": "Chyba bola detekovaná pri načítaní moonraker komponentu '{component}'. Skontrolujte log súbor a opravte problém.",
+                "MoonrakerFailedInitComponentDescription": "Chyba bola detekovaná počas inicializácie moonraker komponentu '{component}'. Skontrolujte log súbor a opravte problém.",
                 "MoonrakerInitComponent": "Moonraker: {component}",
                 "MoonrakerWarning": "Moonraker varovanie"
             }

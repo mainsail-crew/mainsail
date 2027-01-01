@@ -1,5 +1,5 @@
 <template>
-    <responsive :breakpoints="{ large: (el) => el.width >= 640 }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <v-container>
                 <v-row>
@@ -66,7 +66,7 @@
                             <template #activator="{ on }">
                                 <div class="mb-4" v-on="on">
                                     <v-btn
-                                        :loading="loadings.includes('btnRetract')"
+                                        :loading="loadingRetract"
                                         :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
                                         small
                                         class="_btn-extruder-cmd"
@@ -93,7 +93,7 @@
                             <template #activator="{ on }">
                                 <div v-on="on">
                                     <v-btn
-                                        :loading="loadings.includes('btnExtrude')"
+                                        :loading="loadingExtrude"
                                         :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
                                         small
                                         class="_btn-extruder-cmd"
@@ -127,7 +127,7 @@
                                     <template #activator="{ on }">
                                         <div class="pt-1 pb-2 px-3" v-on="on">
                                             <v-btn
-                                                :loading="loadings.includes('btnRetract')"
+                                                :loading="loadingRetract"
                                                 :disabled="
                                                     !extrudePossible || tooLargeExtrusion || printerIsPrintingOnly
                                                 "
@@ -157,7 +157,7 @@
                                     <template #activator="{ on }">
                                         <div class="pt-1 pb-2 px-3" v-on="on">
                                             <v-btn
-                                                :loading="loadings.includes('btnExtrude')"
+                                                :loading="loadingExtrude"
                                                 :disabled="
                                                     !extrudePossible || tooLargeExtrusion || printerIsPrintingOnly
                                                 "
@@ -197,6 +197,7 @@
 import { mdiArrowDownBold, mdiArrowUpBold, mdiPrinter3dNozzle } from '@mdi/js'
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
 import ToolSlider from '@/components/inputs/ToolSlider.vue'
@@ -214,6 +215,13 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
     mdiArrowDownBold = mdiArrowDownBold
     mdiArrowUpBold = mdiArrowUpBold
     mdiPrinter3dNozzle = mdiPrinter3dNozzle
+
+    breakpoints: ResponsiveBreakpoints = {
+        large: (el) => el.width >= 640,
+    }
+
+    loadingRetract = false
+    loadingExtrude = false
 
     get feedamounts(): number[] {
         return this.$store.state.gui.control.extruder?.feedamounts ?? []
@@ -269,15 +277,19 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
         }
     }
 
-    sendRetract(): void {
-        this.sendCommand(this.feedamount * -1, 'btnRetract')
+    async sendRetract(): Promise<void> {
+        this.loadingRetract = true
+        await this.sendCommand(this.feedamount * -1)
+        this.loadingRetract = false
     }
 
-    sendExtrude(): void {
-        this.sendCommand(this.feedamount, 'btnExtrude')
+    async sendExtrude(): Promise<void> {
+        this.loadingExtrude = true
+        await this.sendCommand(this.feedamount)
+        this.loadingExtrude = false
     }
 
-    sendCommand(length: number, loading: string): void {
+    async sendCommand(length: number): Promise<void> {
         let gcode =
             `SAVE_GCODE_STATE NAME=_ui_extrude\n` +
             `M83\n` +
@@ -288,8 +300,7 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
             gcode = `_CLIENT_LINEAR_MOVE E=${length} F=${this.feedrate * 60}`
         }
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading })
+        await this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

@@ -32,10 +32,10 @@ import MmuMixin, { TOOL_GATE_BYPASS, TOOL_GATE_UNKNOWN } from '@/components/mixi
 
 @Component
 export default class MmuEditTtgMapDialogTool extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gate!: number
-    @Prop({ required: true }) readonly tool!: number
-    @Prop({ default: false }) readonly isSelected!: boolean
-    @Prop({ default: false }) readonly isDisabled!: boolean
+    @Prop({ type: Number, required: true }) readonly gate!: number
+    @Prop({ type: Number, required: true }) readonly tool!: number
+    @Prop({ type: Boolean, default: false }) readonly isSelected!: boolean
+    @Prop({ type: Boolean, default: false }) readonly isDisabled!: boolean
 
     get title() {
         if (this.tool === TOOL_GATE_BYPASS) return this.$t('Panels.MmuPanel.Bypass')

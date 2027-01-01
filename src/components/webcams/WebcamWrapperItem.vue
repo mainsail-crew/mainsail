@@ -30,7 +30,11 @@
             :cam-settings="webcam"
             :printer-url="printerUrl"
             :page="page" />
-        <webrtc-go2rtc-async v-else-if="service === 'webrtc-go2rtc'" :cam-settings="webcam" :printer-url="printerUrl" />
+        <webrtc-go2rtc-async
+            v-else-if="service === 'webrtc-go2rtc'"
+            :cam-settings="webcam"
+            :printer-url="printerUrl"
+            :page="page" />
         <p v-else class="text-center py-3 font-italic">{{ $t('Panels.WebcamPanel.UnknownWebcamService') }}</p>
     </div>
 </template>
@@ -58,10 +62,10 @@ import { DynamicCamLoader } from '@/components/webcams/streamers/DynamicCamLoade
     },
 })
 export default class WebcamWrapperItem extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) webcam!: GuiWebcamStateWebcam
-    @Prop({ type: Boolean, default: true }) showFps!: boolean
-    @Prop({ default: null }) printerUrl!: string | null
-    @Prop({ type: String, default: null }) page!: string | null
+    @Prop({ type: Object, required: true }) readonly webcam!: GuiWebcamStateWebcam
+    @Prop({ type: Boolean, default: true }) readonly showFps!: boolean
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
 
     get service() {
         return this.webcam?.service ?? 'unknown'

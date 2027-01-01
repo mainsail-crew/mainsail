@@ -1,11 +1,11 @@
 <template>
     <div>
-        <v-snackbar v-model="boolShowDialogRunning" :timeout="-1" :value="true" fixed right bottom>
+        <v-snackbar v-model="boolShowDialogRunning" :timeout="-1" fixed right bottom>
             <div>{{ $t('Timelapse.TimelapseRendering') }}...</div>
             <v-progress-linear v-if="progress > 0" class="mt-2" :value="progress" indeterminate />
             <v-progress-linear v-if="progress === 0" class="mt-2" indeterminate />
         </v-snackbar>
-        <v-snackbar v-model="boolShowDialogSuccess" :timeout="5000" :value="true" fixed right bottom>
+        <v-snackbar v-model="boolShowDialogSuccess" :timeout="5000" fixed right bottom>
             <div>
                 {{ $t('Timelapse.TimelapseRenderingSuccessful') }}
                 <br />
@@ -24,8 +24,8 @@ import BaseMixin from '@/components/mixins/base'
     components: {},
 })
 export default class TheTimelapseRenderingSnackbar extends Mixins(BaseMixin) {
-    get boolShowDialogRunning() {
-        return this.status === 'running'
+    get boolShowDialogRunning(): boolean {
+        return this.$store.getters['server/timelapse/isRendering']
     }
 
     get boolShowDialogSuccess() {
@@ -33,7 +33,7 @@ export default class TheTimelapseRenderingSnackbar extends Mixins(BaseMixin) {
     }
 
     set boolShowDialogSuccess(newVal) {
-        if (!newVal) this.$store.dispatch('server/timelapse/resetSnackbar')
+        if (!newVal) this.$store.dispatch('server/timelapse/resetRendering')
     }
 
     get status() {

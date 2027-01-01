@@ -29,6 +29,7 @@ import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import AfcMixin from '@/components/mixins/afc'
 import { convertName } from '@/plugins/helpers'
+import type { AfcHubStatus } from '@/types/klipper/afc'
 
 @Component({
     components: { Panel },
@@ -43,8 +44,7 @@ export default class AfcSettingsDialogHub extends Mixins(BaseMixin, AfcMixin) {
     }
 
     doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     get afcSettingsHub() {
@@ -58,11 +58,8 @@ export default class AfcSettingsDialogHub extends Mixins(BaseMixin, AfcMixin) {
         return this.afcSettingsHub.afc_bowden_length || 0
     }
 
-    get printerObject() {
-        const printer = this.$store.state.printer ?? {}
-        const key = `AFC_hub ${this.name}`
-
-        return printer[key] ?? {}
+    get printerObject(): Partial<AfcHubStatus> {
+        return this.$store.state.printer[`AFC_hub ${this.name}`] ?? {}
     }
 
     get currentLength() {

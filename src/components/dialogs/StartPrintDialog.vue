@@ -19,6 +19,21 @@
             <start-print-dialog-timelapse v-if="existsTimelapse" />
             <v-divider v-if="showDivider" class="my-0" />
             <v-card-actions>
+                <v-tooltip v-if="afcExists" top>
+                    <template #activator="{ on, attrs }">
+                        <v-btn
+                            icon
+                            color="primary"
+                            :aria-label="$t('Dialogs.StartPrint.Afc.AutoMap')"
+                            :disabled="afcAutoMapDisabled"
+                            v-bind="attrs"
+                            @click="afcAutoMap(file)"
+                            v-on="on">
+                            <v-icon>{{ mdiAutoFix }}</v-icon>
+                        </v-btn>
+                    </template>
+                    <span>{{ $t('Dialogs.StartPrint.Afc.AutoMap') }}</span>
+                </v-tooltip>
                 <v-spacer />
                 <v-btn text @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
                 <v-btn
@@ -38,8 +53,8 @@ import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile } from '@/store/files/types'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiPrinter3d } from '@mdi/js'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { mdiAutoFix, mdiPrinter3d } from '@mdi/js'
+import { SpoolmanSpool } from '@/types/spoolman'
 import AfcMixin from '@/components/mixins/afc'
 
 @Component({
@@ -47,10 +62,11 @@ import AfcMixin from '@/components/mixins/afc'
 })
 export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
     mdiPrinter3d = mdiPrinter3d
+    mdiAutoFix = mdiAutoFix
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true, default: '' }) readonly currentPath!: string
-    @Prop({ required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: String, required: true }) readonly currentPath!: string
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
 
     get existsMmu() {
         return this.$store.state.printer.mmu?.enabled && this.$store.state.printer.mmu?.gate !== -2
@@ -68,7 +84,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.afcExists || this.existsSpoolman || this.existsTimelapse
     }
 
-    get active_spool(): ServerSpoolmanStateSpool | null {
+    get afcAutoMapDisabled() {
+        if (this.printerIsPrinting || !this.klipperReadyForGui) return true
+
+        return !this.afcGetUsedTools(this.file).length
+    }
+
+    get active_spool(): SpoolmanSpool | null {
         return this.$store.state.server.spoolman.active_spool ?? null
     }
 
@@ -81,7 +103,7 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         return this.$t('Dialogs.StartPrint.DoYouWantToStartFilename', { filename: this.file?.filename ?? 'unknown' })
     }
 
-    startPrint(filename = '') {
+    async startPrint(filename = '') {
         if (!filename.includes('/')) {
             filename = `${this.currentPath}/${filename}`
         }
@@ -91,7 +113,13 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
         }
 
         this.closeDialog()
-        this.$socket.emit('printer.print.start', { filename }, { action: 'switchToDashboard' })
+
+        try {
+            await this.$socket.request('printer.print.start', { filename })
+            await this.$store.dispatch('switchToDashboard')
+        } catch (e) {
+            window.console.error(`[StartPrintDialog] Failed to start the print "${filename}"`, e)
+        }
     }
 
     closeDialog() {
@@ -100,12 +128,9 @@ export default class StartPrintDialog extends Mixins(BaseMixin, AfcMixin) {
 
     @Watch('showDialog')
     onShowDialogChanged(newVal: boolean) {
-        if (!newVal || !this.file || this.file.metadataPulled || this.file.metadataRequested) return
+        if (!newVal || !this.file || this.file.hasMetadata) return
 
-        const fullPath = ['gcodes']
-        if (this.currentPath) fullPath.push(this.currentPath.replace(/^\/+/, ''))
-        fullPath.push(this.file.filename)
-        this.$store.dispatch('files/requestMetadata', [{ filename: fullPath.join('/') }])
+        this.$store.dispatch('files/fetchMetadata', this.file.full_filename)
     }
 }
 </script>

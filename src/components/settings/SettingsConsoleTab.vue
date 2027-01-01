@@ -132,7 +132,7 @@
 
 <script lang="ts">
 import { Component, Mixins, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { Debounce } from 'vue-debounce-decorator'
 import { mdiFilter, mdiPencil, mdiFilterOff, mdiDelete, mdiConsoleLine } from '@mdi/js'
@@ -166,15 +166,17 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
         id: null,
     }
 
-    private rules = {
-        required: (value: string) => value !== '' || 'required',
-        unique: (value: string) => !this.existsPresetName(value) || 'Name already exists',
-    }
-
     private consoleHeightTmp = 300
 
     mounted() {
         this.consoleHeightTmp = this.consoleHeight
+    }
+
+    get rules() {
+        return {
+            required: (value: string) => value !== '' || this.$t('Files.InvalidNameEmpty'),
+            unique: (value: string) => !this.existsPresetName(value) || this.$t('Files.InvalidNameAlreadyExists'),
+        }
     }
 
     get consoleFilters() {
@@ -269,13 +271,13 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
     }
 
     toggleFilter(filter: ConsoleFilter) {
-        const values = {
+        const value = {
             name: filter.name,
             bool: !filter.bool,
             regex: filter.regex,
         }
 
-        this.$store.dispatch('gui/console/filterUpdate', { id: filter.id, values })
+        this.$store.dispatch('gui/console/filterUpdate', { id: filter.id, value })
     }
 
     createFilter() {
@@ -299,8 +301,8 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
                 regex: this.form.regex,
             }
 
-            if (this.form.id) this.$store.dispatch('gui/console/filterUpdate', { id: this.form.id, values: filter })
-            else this.$store.dispatch('gui/console/filterStore', { values: filter })
+            if (this.form.id) this.$store.dispatch('gui/console/filterUpdate', { id: this.form.id, value: filter })
+            else this.$store.dispatch('gui/console/filterStore', { value: filter })
 
             this.clearForm()
         }

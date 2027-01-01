@@ -43,7 +43,7 @@ import type { LibcameraDevice } from '@/types/moonraker/MachineRPC'
     components: { TextfieldWithCopy },
 })
 export default class DevicesDialogVideoDeviceLibcamera extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: LibcameraDevice
+    @Prop({ type: Object, required: true }) readonly device!: LibcameraDevice
 
     get identicalResolutions() {
         const resolutions = this.device.modes.map((mode) => mode.resolutions.sort(sortResolutions).join(','))

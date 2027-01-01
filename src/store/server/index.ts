@@ -18,10 +18,9 @@ import { RootState } from '@/store/types'
 // create getDefaultState
 export const getDefaultState = (): ServerState => {
     return {
+        connection_id: null,
         klippy_connected: false,
-        klippy_connected_timer: null,
         klippy_state: '',
-        klippy_state_timer: null,
         klippy_message: '',
         components: [],
         failed_components: [],
@@ -32,10 +31,11 @@ export const getDefaultState = (): ServerState => {
         config: {
             config: {},
             orig: {},
+            files: [],
         },
         system_info: null,
         system_boot_at: null,
-        cpu_temp: 0,
+        cpu_temp: null,
         moonraker_stats: null,
         throttled_state: {
             bits: 0,
@@ -44,8 +44,11 @@ export const getDefaultState = (): ServerState => {
         network_stats: {},
         system_cpu_usage: {},
         dbNamespaces: [],
+        api_version: [0, 0, 0],
+        api_version_string: '',
         websocket_count: 0,
         moonraker_version: '',
+        console_cleared_this_session: false,
     }
 }
 

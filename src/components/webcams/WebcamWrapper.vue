@@ -32,10 +32,10 @@ import WebcamWrapperItem from '@/components/webcams/WebcamWrapperItem.vue'
     },
 })
 export default class WebcamWrapper extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) webcam!: GuiWebcamStateWebcam
-    @Prop({ type: Boolean, default: true }) showFps!: boolean
-    @Prop({ type: String, default: null }) printerUrl!: string | null
-    @Prop({ type: String, default: null }) page!: string | null
+    @Prop({ type: Object, required: true }) readonly webcam!: GuiWebcamStateWebcam
+    @Prop({ type: Boolean, default: true }) readonly showFps!: boolean
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
+    @Prop({ type: String, default: null }) readonly page!: string | null
 
     get webcams(): GuiWebcamStateWebcam[] {
         return this.$store.getters['gui/webcams/getWebcams']

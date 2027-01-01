@@ -105,7 +105,7 @@ export default class MiniconsolePanel extends Mixins(BaseMixin, ConsoleMixin) {
     mdiConsoleLine = mdiConsoleLine
     mdiCog = mdiCog
 
-    @Ref() readonly miniConsoleScroll?: OverlayScrollbarsComponent
+    @Ref() readonly miniConsoleScroll!: OverlayScrollbarsComponent | undefined
     @Ref() readonly gcodeCommandField!: ConsoleTextarea
 
     autoscrollTimer: number | null = null

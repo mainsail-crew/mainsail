@@ -119,6 +119,9 @@ export default class TheManualProbeDialog extends Mixins(BaseMixin) {
     mdiChevronTripleRight = mdiChevronTripleRight
     mdiCloseThick = mdiCloseThick
 
+    loadingAbort = false
+    loadingAccept = false
+
     get showDialog() {
         if (!this.boolManualProbeDialog) return false
 
@@ -153,30 +156,21 @@ export default class TheManualProbeDialog extends Mixins(BaseMixin) {
         return value.toFixed(3)
     }
 
-    get loadingAbort() {
-        return this.loadings.includes('manualProbeAbort')
-    }
-
-    get loadingAccept() {
-        return this.loadings.includes('manualProbeAccept')
-    }
-
     sendTestZ(offset: string) {
         const gcode = `TESTZ Z=${offset}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
-    sendAbort() {
-        const gcode = `ABORT`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAbort' })
+    async sendAbort() {
+        this.loadingAbort = true
+        await this.$store.dispatch('printer/sendGcode', 'ABORT')
+        this.loadingAbort = false
     }
 
-    sendAccept() {
-        const gcode = `ACCEPT`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAccept' })
+    async sendAccept() {
+        this.loadingAccept = true
+        await this.$store.dispatch('printer/sendGcode', 'ACCEPT')
+        this.loadingAccept = false
     }
 }
 </script>

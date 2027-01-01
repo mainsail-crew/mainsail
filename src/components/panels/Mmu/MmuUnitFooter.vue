@@ -16,34 +16,39 @@
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { MmuMachineUnit } from '@/components/mixins/mmu'
+import MmuMixin from '@/components/mixins/mmu'
+import type { MmuMachineUnit } from '@/types/klipper/happyHare'
 import MmuUnitFooterClimate from '@/components/panels/Mmu/MmuUnitFooterClimate.vue'
 import {
+    mmuIcon3DChameleon,
     mmuIcon3MS,
     mmuIconAngryBeaver,
     mmuIconBoxTurtle,
     mmuIconEmu,
     mmuIconErcf,
     mmuIconHappyHare,
+    mmuIconHtlf,
     mmuIconKms,
     mmuIconMmx,
     mmuIconNightOwl,
+    mmuIconPicoMmu,
+    mmuIconQidi,
     mmuIconQuattroBox,
     mmuIconTradrack,
     mmuIconVvd,
     mmuThemeIcons,
 } from '@/plugins/mmuIcons'
 
-const squareLogoVendors = ['3MS', 'AngryBeaver', 'EMU', 'ERCF', 'KMS']
+const squareLogoVendors = ['3DChameleon', '3MS', 'AngryBeaver', 'EMU', 'ERCF', 'HTLF', 'KMS', 'PicoMMU', 'QIDI']
 
 @Component({
     components: { MmuUnitFooterClimate },
 })
 export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly unitIndex!: number
-    @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit
-    @Prop({ default: true }) readonly showDetails!: boolean
-    @Prop({ default: true }) readonly showFooter!: boolean
+    @Prop({ type: Number, required: true }) readonly unitIndex!: number
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
+    @Prop({ type: Boolean, default: true }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: true }) readonly showFooter!: boolean
 
     get unitDisplayName(): string {
         const name = this.mmuMachineUnit?.name
@@ -93,6 +98,9 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
 
     private getBaseIcon(vendor: string) {
         switch (vendor) {
+            case '3DChameleon':
+                return mmuIcon3DChameleon
+
             case '3MS':
                 return mmuIcon3MS
 
@@ -108,6 +116,9 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
             case 'ERCF':
                 return mmuIconErcf
 
+            case 'HTLF':
+                return mmuIconHtlf
+
             case 'KMS':
                 return mmuIconKms
 
@@ -116,6 +127,12 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
 
             case 'NightOwl':
                 return mmuIconNightOwl
+
+            case 'PicoMMU':
+                return mmuIconPicoMmu
+
+            case 'QIDI':
+                return mmuIconQidi
 
             case 'QuattroBox':
                 return mmuIconQuattroBox

@@ -5,37 +5,51 @@ on:
     types: [synchronize, opened, reopened]
 
 jobs:
-  code-style:
-    name: Code style check
+  code-checks:
+    name: Code checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
+      # run all checks, even if one of them fails
       - name: Run ESLint
-        run: npx eslint --max-warnings 0 .
+        run: npm run lint
 
       - name: Run Prettier
-        run: npx prettier --check .
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+
+      # vue-tsc needs components.d.ts, which the build generates
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+
+      - name: Run vue-tsc
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run type-check
 
   check-translations:
     name: Check translations
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@v47.0.1
+        uses: tj-actions/changed-files@v47.0.6
         with:
           files: 'src/locales/*.json'
 
@@ -45,9 +59,10 @@ jobs:
 
       - name: Install node
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
         if: steps.changed-files.outputs.any_changed == 'true'
@@ -88,7 +103,7 @@ jobs:
 
       - name: Upload translation report
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: translation-report
           path: translation-report.md
@@ -98,13 +113,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           path: pr
 
       - name: Check package files changed
         id: changed-files
-        uses: tj-actions/changed-files@v47.0.1
+        uses: tj-actions/changed-files@v47.0.6
         with:
           path: pr
           files: |
@@ -113,16 +128,20 @@ jobs:
 
       - name: Checkout base branch
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.base_ref }}
           path: base
 
       - name: Install node
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: pr/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            pr/package-lock.json
+            base/package-lock.json
 
       - name: Build base branch
         if: steps.changed-files.outputs.any_changed == 'true'
@@ -144,7 +163,7 @@ jobs:
 
       - name: Upload bundle report
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: bundle-report
           path: bundle-report.md

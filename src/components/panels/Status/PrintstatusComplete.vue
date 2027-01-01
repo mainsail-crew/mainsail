@@ -15,7 +15,7 @@
                     <strong>{{ $t('Panels.StatusPanel.Slicer') }}</strong>
                     <br />
                     <span class="text-no-wrap">
-                        {{ 'estimated_time' in current_file ? formatTime(current_file.estimated_time) : '--' }}
+                        {{ current_file.estimated_time !== undefined ? formatTime(current_file.estimated_time) : '--' }}
                     </span>
                 </v-col>
                 <v-col class="col-3 pa-0">
@@ -39,12 +39,13 @@
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
 
 @Component({
     components: {},
 })
 export default class StatusPanelPrintstatusComplete extends Mixins(BaseMixin) {
-    get current_file() {
+    get current_file(): Partial<GcodeMetadata> {
         return this.$store.state.printer.current_file ?? {}
     }
 

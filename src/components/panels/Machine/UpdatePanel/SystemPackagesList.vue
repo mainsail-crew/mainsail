@@ -40,7 +40,7 @@ export default class SystemPackagesList extends Mixins(BaseMixin) {
     mdiPackageVariantClosed = mdiPackageVariantClosed
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly packagesList!: string[]
+    @Prop({ type: Array, required: true }) readonly packagesList!: string[]
 
     closeDialog() {
         this.showDialog = false

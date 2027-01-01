@@ -19,17 +19,19 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { SpoolmanSpool } from '@/types/spoolman'
 
 @Component({})
 export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ default: false }) readonly compact!: boolean
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly compact!: boolean
 
     get gateStatus() {
-        const status = this.mmu?.gate_status ?? []
+        return this.getMmuGateStatus(this.gateIndex)
+    }
 
-        return status[this.gateIndex] ?? 0
+    get gateFilament() {
+        return this.getMmuGateFilament(this.gateIndex)
     }
 
     get lines() {
@@ -48,9 +50,7 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get name() {
-        const names = this.mmu?.gate_filament_name ?? []
-
-        return names[this.gateIndex] || this.$t('Panels.MmuPanel.Unknown')
+        return this.gateFilament.name || this.spoolmanSpool?.filament?.name || this.$t('Panels.MmuPanel.Unknown')
     }
 
     get subtitle() {
@@ -62,9 +62,10 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get extra() {
-        if (!this.spoolmanSpool) return 'No spool ID'
+        if (this.gateSpoolId < 0) return this.$t('Panels.MmuPanel.ToolTip.NoSpoolId')
 
-        const output = [`Spool ID: #${this.gateSpoolId}`]
+        // weight and length are only available, when the Spoolman spool is loaded
+        const output = [`${this.$t('Panels.MmuPanel.ToolTip.SpoolId')}: #${this.gateSpoolId}`]
         if (this.weightText) output.push(this.weightText)
         if (this.lengthText) output.push(this.lengthText)
 
@@ -72,15 +73,13 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get gateMaterial() {
-        const materials = this.mmu?.gate_material ?? []
-
-        return materials[this.gateIndex] || this.$t('Panels.MmuPanel.Unknown')
+        return (
+            this.gateFilament.material || this.spoolmanSpool?.filament?.material || this.$t('Panels.MmuPanel.Unknown')
+        )
     }
 
     get gateTemperature() {
-        const temperatures = this.mmu?.gate_temperature ?? []
-
-        return temperatures[this.gateIndex] || -1
+        return this.gateFilament.temperature
     }
 
     get gateSpeedOverride() {
@@ -90,21 +89,19 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get gateSpoolId() {
-        const spoolIds = this.mmu?.gate_spool_id ?? []
-
-        return spoolIds[this.gateIndex] || -1
+        return this.gateFilament.spoolId
     }
 
     // Only available with Spoolman...
 
-    get spoolmanSpool() {
-        const spools = this.$store.state.server.spoolman.spools ?? []
-
-        return spools.find((s: ServerSpoolmanStateSpool) => s.id === this.gateSpoolId) ?? null
+    get spoolmanSpool(): SpoolmanSpool | null {
+        return this.$store.getters['server/spoolman/getSpool'](this.gateSpoolId)
     }
 
     get vendorText() {
-        return this.spoolmanSpool?.filament?.vendor?.name ?? this.$t('Panels.MmuPanel.Unknown')
+        return (
+            this.spoolmanSpool?.filament?.vendor?.name || this.gateFilament.vendor || this.$t('Panels.MmuPanel.Unknown')
+        )
     }
 
     get weightText() {

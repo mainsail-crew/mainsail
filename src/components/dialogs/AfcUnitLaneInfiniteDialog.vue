@@ -62,7 +62,7 @@ export default class AfcUnitLaneInfiniteDialog extends Mixins(BaseMixin, AfcMixi
 
     get laneList() {
         const allLanes = this.afc.lanes ?? []
-        let output = []
+        const output: string[] = []
 
         for (const laneName of allLanes) {
             if (laneName === this.name) continue
@@ -71,13 +71,10 @@ export default class AfcUnitLaneInfiniteDialog extends Mixins(BaseMixin, AfcMixi
             const prep = lane.prep ?? false
             const load = lane.load ?? false
 
-            if (prep && load) output.push(lane.name)
+            if (prep && load) output.push(laneName)
         }
 
-        output = output.sort((a, b) => a.localeCompare(b))
-        output.unshift('NONE')
-
-        return output
+        return ['NONE', ...output.sort((a, b) => a.localeCompare(b))]
     }
 
     setRunout(newLane: string) {
@@ -87,8 +84,7 @@ export default class AfcUnitLaneInfiniteDialog extends Mixins(BaseMixin, AfcMixi
     }
 
     doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 
     closeDialog() {

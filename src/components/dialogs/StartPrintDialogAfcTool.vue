@@ -44,7 +44,7 @@ import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile } from '@/store/files/types'
 import AfcMixin from '@/components/mixins/afc'
 import { mdiAlert, mdiCheckCircle, mdiChevronDown } from '@mdi/js'
-import { convertStringToArray, filamentWeightFormat } from '@/plugins/helpers'
+import { convertStringToArray, filamentWeightFormat, getFileFilamentColors } from '@/plugins/helpers'
 
 @Component
 export default class StartPrintDialogAfc extends Mixins(BaseMixin, AfcMixin) {
@@ -52,16 +52,16 @@ export default class StartPrintDialogAfc extends Mixins(BaseMixin, AfcMixin) {
     mdiCheckCircle = mdiCheckCircle
     mdiChevronDown = mdiChevronDown
 
-    @Prop({ required: true }) declare readonly file: FileStateGcodefile
-    @Prop({ required: true }) declare readonly toolIndex: number
-    @Prop({ required: false, default: false }) declare readonly borderTop: boolean
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: Number, required: true }) readonly toolIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly borderTop!: boolean
 
     get toolName() {
         return `T${this.toolIndex}`
     }
 
     get fileFilament() {
-        const fileColors = this.file.filament_colors ?? []
+        const fileColors = getFileFilamentColors(this.file)
         const fileNames = convertStringToArray(this.file.filament_name ?? '')
         const fileTypes = convertStringToArray(this.file.filament_type ?? '')
         const fileWeights = this.file.filament_weights ?? []
@@ -134,8 +134,7 @@ export default class StartPrintDialogAfc extends Mixins(BaseMixin, AfcMixin) {
     changeToolMapping(lane: string) {
         const gcode = `SET_MAP LANE=${lane} MAP=${this.toolName}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

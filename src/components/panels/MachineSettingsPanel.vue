@@ -5,11 +5,7 @@
         :title="$t('Panels.MachineSettingsPanel.Headline')"
         :collapsible="true"
         card-class="machine-settings-panel">
-        <responsive
-            :breakpoints="{
-                small: (el) => el.width < 375,
-                medium: (el) => el.width >= 375,
-            }">
+        <responsive :breakpoints="breakpoints">
             <template #default="{ el }">
                 <v-card-text class="pt-5">
                     <v-row>
@@ -104,11 +100,14 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import Panel from '@/components/ui/Panel.vue'
 import { mdiEngine } from '@mdi/js'
 import { Debounce } from 'vue-debounce-decorator'
 import NumberInput from '@/components/inputs/NumberInput.vue'
 import Responsive from '@/components/ui/Responsive.vue'
+import type { ToolheadStatus } from '@/types/klipper/status'
+import type { PrinterSettings } from '@/types/klipper/settings'
 
 @Component({
     components: {
@@ -120,12 +119,17 @@ import Responsive from '@/components/ui/Responsive.vue'
 export default class MachineSettingsPanel extends Mixins(BaseMixin) {
     mdiEngine = mdiEngine
 
-    get toolhead() {
-        return this.$store.state.printer?.toolhead ?? {}
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width < 375,
+        medium: (el) => el.width >= 375,
     }
 
-    get configPrinter() {
-        return this.$store.state.printer?.configfile?.settings?.printer ?? {}
+    get toolhead(): Partial<ToolheadStatus> {
+        return this.$store.state.printer.toolhead ?? {}
+    }
+
+    get configPrinter(): Partial<PrinterSettings> {
+        return this.$store.state.printer.configfile?.settings?.printer ?? {}
     }
 
     get velocity(): number {
@@ -186,8 +190,7 @@ export default class MachineSettingsPanel extends Mixins(BaseMixin) {
     sendCmd(params: { name: string; value: number }): void {
         const gcode = `SET_VELOCITY_LIMIT ${params.name}=${params.value}`
 
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

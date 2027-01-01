@@ -1,19 +1,23 @@
 import Vue from 'vue'
 import { Component } from 'vue-property-decorator'
 import { parseNumber } from '@/plugins/helpers'
-import { ExtruderConfigSettings, PrinterStateExtruder } from '@/store/printer/types'
+import { PrinterStateExtruder } from '@/store/printer/types'
+import type { ExtruderKey } from '@/types/klipper/status'
+import type { ExtruderSettings } from '@/types/klipper/settings'
 
 @Component
 export default class ExtruderMixin extends Vue {
     get extruders(): PrinterStateExtruder[] {
-        return this.$store.getters['printer/getExtruders']
+        return this.$store.getters['printer/extruders']
     }
 
-    get activeExtruder(): string {
-        return this.$store.state.printer.toolhead?.extruder
+    get activeExtruder(): '' | ExtruderKey {
+        return this.$store.state.printer.toolhead?.extruder ?? ''
     }
 
-    get activeExtruderSettings(): ExtruderConfigSettings | undefined {
+    get activeExtruderSettings(): ExtruderSettings | undefined {
+        if (this.activeExtruder === '') return undefined
+
         return this.$store.state.printer.configfile?.settings?.[this.activeExtruder]
     }
 
@@ -26,11 +30,11 @@ export default class ExtruderMixin extends Vue {
     }
 
     get feedamount(): number {
-        return parseFloat(this.$store.state.gui.control.extruder.feedamount)
+        return Number(this.$store.state.gui.control.extruder.feedamount)
     }
 
     get feedrate(): number {
-        return parseFloat(this.$store.state.gui.control.extruder.feedrate)
+        return Number(this.$store.state.gui.control.extruder.feedrate)
     }
 
     get extrudeFactor() {
@@ -38,7 +42,7 @@ export default class ExtruderMixin extends Vue {
     }
 
     get extrudePossible(): boolean {
-        return this.$store.getters['printer/getExtrudePossible']
+        return this.$store.getters['printer/isExtrudePossible']
     }
 
     get minExtrudeTemp(): number {

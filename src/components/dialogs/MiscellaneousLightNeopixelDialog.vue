@@ -115,6 +115,8 @@ import { IroColor } from '@irojs/iro-core'
 import { Debounce } from 'vue-debounce-decorator'
 import { GuiMiscellaneousStateEntry } from '@/store/gui/miscellaneous/types'
 import MiscellaneousLightNeopixelDialogPreset from '@/components/dialogs/MiscellaneousLightNeopixelDialogPreset.vue'
+import type { LedStatus } from '@/types/klipper/status'
+import type { LedSettings } from '@/types/klipper/settings'
 
 interface ColorData {
     red: number
@@ -133,30 +135,26 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
     mdiLightbulbOutline = mdiLightbulbOutline
 
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) type!: string
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: false }) group!: GuiMiscellaneousStateEntry
-    @Prop({ type: Number, default: 1 }) index!: number
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, default: null }) readonly group!: GuiMiscellaneousStateEntry | null
+    @Prop({ type: Number, default: 1 }) readonly index!: number
 
     get outputName() {
         return convertName(this.name)
     }
 
-    get settings() {
-        const settings = this.$store.state.printer.configfile.settings ?? {}
-
+    get settings(): Partial<LedSettings> {
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
-    get guiEntry() {
-        const entries = (this.$store.state.gui.miscellaneous.entries ?? {}) as GuiMiscellaneousStateEntry[]
+    get guiEntry(): GuiMiscellaneousStateEntry | null {
+        const entries = Object.values(this.$store.state.gui.miscellaneous.entries ?? {})
 
-        const result = Object.entries(entries).find(([, value]) => {
-            return value.type === this.type && value.name === this.name
-        })
-
-        return result ? result[1] : null
+        return entries.find((value) => value.type === this.type && value.name === this.name) ?? null
     }
 
     get presets() {
@@ -217,10 +215,8 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
         return Math.round((this.current.white ?? 0) * 255)
     }
 
-    get printerObject() {
-        const printer = this.$store.state.printer ?? {}
-
-        return printer[`${this.type} ${this.name}`] ?? {}
+    get printerObject(): Partial<LedStatus> {
+        return (this.$store.state.printer[`${this.type} ${this.name}`] as Partial<LedStatus> | undefined) ?? {}
     }
 
     get colorData() {

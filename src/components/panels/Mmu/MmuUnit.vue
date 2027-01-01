@@ -39,13 +39,13 @@ import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
 export default class MmuUnit extends Mixins(BaseMixin, MmuMixin) {
     TOOL_GATE_BYPASS = TOOL_GATE_BYPASS
 
-    @Prop({ required: true }) readonly selectedGate!: number
-    @Prop({ required: true }) readonly unitIndex!: number
-    @Prop({ default: false }) readonly showDetails!: boolean
-    @Prop({ default: true }) readonly showContextMenu!: boolean
-    @Prop({ default: true }) readonly showFooter!: boolean
-    @Prop({ default: false }) readonly hideBypass!: boolean
-    @Prop({ default: false }) readonly unhighlightSpools!: boolean
+    @Prop({ type: Number, required: true }) readonly selectedGate!: number
+    @Prop({ type: Number, required: true }) readonly unitIndex!: number
+    @Prop({ type: Boolean, default: false }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: true }) readonly showContextMenu!: boolean
+    @Prop({ type: Boolean, default: true }) readonly showFooter!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hideBypass!: boolean
+    @Prop({ type: Boolean, default: false }) readonly unhighlightSpools!: boolean
 
     get mmuUnitClass() {
         return this.unitIndex < 0 ? 'mmu-unit-clear' : ''

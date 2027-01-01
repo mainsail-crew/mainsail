@@ -40,13 +40,13 @@ export default class PathNavigation extends Mixins(BaseMixin) {
     /**
      * Current path to be displayed in the breadcrumbs.
      */
-    @Prop({ default: false }) declare readonly path: string
+    @Prop({ type: String, required: true }) readonly path!: string
     /**
      * Display label for the first directory in the path passed in absolute format
      * (a path starting with `/` character). Useful for local paths, where
      * the navigator deals with routes in some context (eg. all paths in the `/gcodes` directory).
      */
-    @Prop({ default: false }) declare readonly baseDirectoryLabel: string
+    @Prop({ type: String, required: true }) readonly baseDirectoryLabel!: string
     /**
      * Event handler triggered on breadcrumb segment interaction.
      *
@@ -54,7 +54,7 @@ export default class PathNavigation extends Mixins(BaseMixin) {
      * eg. for path `/foo/bar/baz`, when `bar` has been selected, `location` is equal to
      * `/foo/bar`.
      */
-    @Prop({ default: false }) declare readonly onSegmentClick: (segment: { location: string }) => void
+    @Prop({ type: Function, required: true }) readonly onSegmentClick!: (segment: { location: string }) => void
 
     private readonly segmentSeparator = '/'
 

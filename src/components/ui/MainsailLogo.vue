@@ -24,15 +24,14 @@
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins, Prop, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import { defaultLogoColor } from '@/store/variables'
 
 @Component
 export default class MainsailLogo extends Mixins(BaseMixin) {
     private internalColor = defaultLogoColor
 
-    @Prop({ required: false, default: '' })
-    declare readonly color: string
+    @Prop({ type: String, default: '' }) readonly color!: string
 
     @Watch('color')
     colorChanged(newVal: string) {

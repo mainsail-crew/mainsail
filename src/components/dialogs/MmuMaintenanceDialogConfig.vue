@@ -1,6 +1,6 @@
 <template>
     <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
+        <h3 class="text-subtitle-1 font-weight-medium mb-1">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
 
         <settings-row
             :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColor')"
@@ -19,8 +19,10 @@ import MmuMixin from '@/components/mixins/mmu'
 
 @Component
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
-    get configTMacroColor() {
-        return this.mmuSettings?.t_macro_color ?? 'slicer'
+    get configTMacroColor(): string {
+        const color = this.mmuSettings?.t_macro_color
+
+        return typeof color === 'string' ? color : 'slicer'
     }
 
     set configTMacroColor(newVal: string) {

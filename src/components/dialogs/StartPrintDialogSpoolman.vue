@@ -28,15 +28,12 @@ import { convertStringToArray } from '@/plugins/helpers'
     components: { SpoolmanPanelActiveSpool },
 })
 export default class StartPrintDialogSpoolman extends Mixins(BaseMixin) {
-    @Prop({ required: true }) readonly file!: FileStateGcodefile
+    @Prop({ type: Object, required: true }) readonly file!: FileStateGcodefile
 
     showChangeSpoolDialog = false
 
-    get activeSpoolId() {
-        let spoolId = this.$store.state.server.spoolman?.active_spool_id ?? null
-        if (spoolId === 0) spoolId = null
-
-        return spoolId
+    get activeSpoolId(): number | null {
+        return this.$store.state.server.spoolman?.active_spool_id ?? null
     }
 
     get activeSpool() {

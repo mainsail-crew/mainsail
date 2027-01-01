@@ -18,12 +18,12 @@ import MmuMixin, {
 
 @Component
 export default class MmuTtgMapLine extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly groupNumber!: number
-    @Prop({ required: true }) readonly group!: number[]
-    @Prop({ required: true }) readonly index!: number
-    @Prop({ required: true }) readonly gateX!: number
-    @Prop({ required: true }) readonly groupX!: number
-    @Prop({ default: -1 }) readonly currentGroup!: number
+    @Prop({ type: Number, required: true }) readonly groupNumber!: number
+    @Prop({ type: Array, required: true }) readonly group!: number[]
+    @Prop({ type: Number, required: true }) readonly index!: number
+    @Prop({ type: Number, required: true }) readonly gateX!: number
+    @Prop({ type: Number, required: true }) readonly groupX!: number
+    @Prop({ type: Number, default: -1 }) readonly currentGroup!: number
 
     get textPositionX() {
         return this.groupX + this.index * MmuTtgMap_GROUP_SPACING

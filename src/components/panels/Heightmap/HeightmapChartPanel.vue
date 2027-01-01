@@ -10,7 +10,7 @@
                 :loading="loadings.includes('homeAll')"
                 :title="$t('Heightmap.TitleHomeAll')"
                 :ripple="true"
-                @click="homePrinter">
+                @click="doHome">
                 <v-icon>{{ mdiHome }}</v-icon>
             </v-btn>
             <v-btn
@@ -18,7 +18,7 @@
                 text
                 tile
                 class="d-none d-sm-flex"
-                :loading="loadings.includes('bedMeshClear')"
+                :loading="loadingClearBedMesh"
                 :title="$t('Heightmap.TitleClear')"
                 @click="clearBedMesh">
                 {{ $t('Heightmap.Clear') }}
@@ -27,7 +27,7 @@
                 text
                 tile
                 class="d-none d-sm-flex"
-                :loading="loadings.includes('bedMeshCalibrate')"
+                :loading="loadingCalibrateMesh"
                 :disabled="printerIsPrinting"
                 :title="$t('Heightmap.TitleCalibrate')"
                 @click="calibrateDialog = true">
@@ -44,7 +44,7 @@
                     :color="homedAxes.includes('xyz') ? 'primary' : 'warning'"
                     :loading="loadings.includes('homeAll')"
                     :title="$t('Heightmap.TitleHomeAll')"
-                    @click="homePrinter">
+                    @click="doHome">
                     <v-icon :color="homedAxes.includes('xyz') ? 'primary' : 'warning'" small>
                         {{ mdiHome }}
                     </v-icon>
@@ -55,7 +55,7 @@
                     small
                     class="px-2 minwidth-0"
                     color="primary"
-                    :loading="loadings.includes('bedMeshClear')"
+                    :loading="loadingClearBedMesh"
                     :title="$t('Heightmap.TitleClear')"
                     @click="clearBedMesh">
                     {{ $t('Heightmap.Clear') }}
@@ -65,7 +65,7 @@
                     small
                     class="px-2 minwidth-0"
                     color="primary"
-                    :loading="loadings.includes('bedMeshCalibrate')"
+                    :loading="loadingCalibrateMesh"
                     :disabled="printerIsPrinting"
                     :title="$t('Heightmap.TitleCalibrate')"
                     @click="calibrateDialog = true">
@@ -128,7 +128,7 @@
                 </v-row>
             </v-card-text>
         </template>
-        <heightmap-calibrate-mesh-dialog v-model="calibrateDialog" />
+        <heightmap-calibrate-mesh-dialog v-model="calibrateDialog" @calibrate="calibrateMesh" />
     </panel>
 </template>
 <script lang="ts">
@@ -147,6 +147,8 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
     mdiHome = mdiHome
 
     calibrateDialog = false
+    loadingClearBedMesh = false
+    loadingCalibrateMesh = false
 
     get showProbed(): boolean {
         return this.$store.state.gui.view.heightmap.probed ?? true
@@ -203,18 +205,16 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return [minRange, maxRange]
     }
 
-    homePrinter(): void {
-        const gcode = 'G28'
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'homeAll' })
+    async clearBedMesh(): Promise<void> {
+        this.loadingClearBedMesh = true
+        await this.$store.dispatch('printer/sendGcode', 'BED_MESH_CLEAR')
+        this.loadingClearBedMesh = false
     }
 
-    clearBedMesh(): void {
-        const gcode = 'BED_MESH_CLEAR'
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshClear' })
+    async calibrateMesh(name: string): Promise<void> {
+        this.loadingCalibrateMesh = true
+        await this.$store.dispatch('printer/sendGcode', `BED_MESH_CALIBRATE PROFILE="${name}"`)
+        this.loadingCalibrateMesh = false
     }
 }
 </script>

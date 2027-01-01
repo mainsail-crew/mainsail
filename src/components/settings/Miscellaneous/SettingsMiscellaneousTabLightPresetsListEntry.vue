@@ -15,7 +15,8 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiDelete, mdiPencil } from '@mdi/js'
-import { GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/types'
+import { GuiMiscellaneousPreset } from '@/store/gui/miscellaneous/types'
+import type { LedSettings } from '@/types/klipper/settings'
 
 @Component({
     components: { SettingsRow },
@@ -24,15 +25,17 @@ export default class SettingsMiscellaneousTabLightPresetsListEntry extends Mixin
     mdiDelete = mdiDelete
     mdiPencil = mdiPencil
 
-    @Prop({ type: String, required: true }) declare type: string
-    @Prop({ type: String, required: true }) declare name: string
-    @Prop({ type: Object, required: true }) declare preset: GuiMiscellaneousStateEntryPreset
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly preset!: GuiMiscellaneousPreset
 
-    get settings() {
-        if (!this.type || !this.name) return null
+    get settings(): Partial<LedSettings> {
+        if (!this.type || !this.name) return {}
 
         const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return this.$store.state.printer?.configfile?.settings[key] ?? {}
+        const settings = this.$store.state.printer.configfile?.settings?.[key]
+
+        return (settings as Partial<LedSettings> | undefined) ?? {}
     }
 
     get colorOrder() {

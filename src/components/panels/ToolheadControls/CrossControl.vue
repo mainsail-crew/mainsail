@@ -1,14 +1,5 @@
-<style scoped>
-.btnMinWidthAuto {
-    min-width: auto !important;
-}
-</style>
-
 <template>
-    <responsive
-        :breakpoints="{
-            small: (el) => el.width <= 300,
-        }">
+    <responsive :breakpoints="breakpoints">
         <template #default="{ el }">
             <div>
                 <v-row>
@@ -187,7 +178,7 @@
                                 <v-col v-else cols="6" class="flex-grow-1">
                                     <v-btn
                                         :disabled="['printing'].includes(printer_state)"
-                                        :loading="loadings.includes('homeY')"
+                                        :loading="loadings.includes('homeXY')"
                                         :color="homedAxes.includes('xy') ? 'primary' : 'warning'"
                                         tile
                                         height="30"
@@ -299,7 +290,7 @@
                                 <v-col v-else cols="6" class="flex-grow-1">
                                     <v-btn
                                         :disabled="['printing'].includes(printer_state)"
-                                        :loading="loadings.includes('homeY')"
+                                        :loading="loadings.includes('homeXY')"
                                         :color="homedAxes.includes('xy') ? 'primary' : 'warning'"
                                         tile
                                         height="30"
@@ -361,6 +352,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ResponsiveBreakpoints } from '@/components/mixins/responsive'
 import ControlMixin from '@/components/mixins/control'
 import Responsive from '@/components/ui/Responsive.vue'
 import { mdiChevronUp, mdiChevronLeft, mdiChevronRight, mdiChevronDown, mdiEngineOff, mdiHome } from '@mdi/js'
@@ -376,6 +368,10 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     mdiEngineOff = mdiEngineOff
     mdiHome = mdiHome
 
+    breakpoints: ResponsiveBreakpoints = {
+        small: (el) => el.width <= 300,
+    }
+
     /**
      * Step size selection
      */
@@ -388,6 +384,9 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     }
 
     get stepSize(): number {
+        // the move buttons are disabled without a selected step
+        if (this.selectedCrossStep === null) return 0
+
         return this.stepsReversed[this.selectedCrossStep]
     }
 
@@ -415,3 +414,9 @@ export default class CrossControl extends Mixins(BaseMixin, ControlMixin) {
     }
 }
 </script>
+
+<style scoped>
+.btnMinWidthAuto {
+    min-width: auto !important;
+}
+</style>

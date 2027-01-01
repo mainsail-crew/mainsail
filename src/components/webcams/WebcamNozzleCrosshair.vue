@@ -15,7 +15,7 @@ import { Debounce } from 'vue-debounce-decorator'
 
 @Component
 export default class WebcamWrapper extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) webcam!: GuiWebcamStateWebcam
+    @Prop({ type: Object, required: true }) readonly webcam!: GuiWebcamStateWebcam
     @Ref() readonly container!: HTMLDivElement
 
     clientHeight = 0

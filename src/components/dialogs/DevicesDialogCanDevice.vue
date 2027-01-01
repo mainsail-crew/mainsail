@@ -27,6 +27,6 @@ import type { CanDevice } from '@/types/moonraker/MachineRPC'
     components: { TextfieldWithCopy },
 })
 export default class DevicesDialogCanDevice extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: CanDevice
+    @Prop({ type: Object, required: true }) readonly device!: CanDevice
 }
 </script>

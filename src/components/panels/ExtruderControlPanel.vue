@@ -132,7 +132,7 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
     }
 
     get macros() {
-        return this.$store.getters['printer/getMacros']
+        return this.$store.getters['printer/macros']
     }
 
     get loadFilamentMacro(): PrinterStateMacro | undefined {

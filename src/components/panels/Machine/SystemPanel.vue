@@ -16,7 +16,7 @@
                 <v-divider v-if="index" class="my-2" />
                 <system-panel-mcu :mcu="mcu" />
             </div>
-            <div v-if="hostStats">
+            <div v-if="hasSystemInfo">
                 <v-divider v-if="mcus.length" class="my-2" />
                 <system-panel-host />
             </div>
@@ -27,7 +27,7 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { mdiCloseThick, mdiMemory, mdiUsb } from '@mdi/js'
@@ -46,17 +46,17 @@ export default class SystemPanel extends Mixins(BaseMixin) {
     get mcus() {
         if (!this.klipperReadyForGui) return []
 
-        const mcus = this.$store.getters['printer/getMcus'] ?? []
+        const mcus = this.$store.getters['printer/mcus'] ?? []
 
         return caseInsensitiveSort(mcus, 'name')
     }
 
-    get hostStats() {
-        return this.$store.getters['server/getHostStats'] ?? null
+    get hasSystemInfo(): boolean {
+        return (this.$store.state.server?.system_info ?? null) !== null
     }
 
     get showPanel() {
-        return this.mcus.length > 0 || this.hostStats
+        return this.mcus.length > 0 || this.hasSystemInfo
     }
 }
 </script>

@@ -105,15 +105,13 @@ export default class TemperaturePanelPresets extends Mixins(BaseMixin) {
                 // build gcode
                 const gcode = `${command} ${commandAttribute}=${printerObjectName} TARGET=${attributes.value}`
 
-                this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-                this.$socket.emit('printer.gcode.script', { script: gcode })
+                this.$store.dispatch('printer/sendGcode', gcode)
             }
         }
 
         if (preset.gcode !== '') {
             setTimeout(() => {
-                this.$store.dispatch('server/addEvent', { message: preset.gcode, type: 'command' })
-                this.$socket.emit('printer.gcode.script', { script: preset.gcode })
+                this.$store.dispatch('printer/sendGcode', preset.gcode)
             }, 100)
         }
     }
@@ -128,8 +126,7 @@ export default class TemperaturePanelPresets extends Mixins(BaseMixin) {
     }
 
     cooldown(): void {
-        this.$store.dispatch('server/addEvent', { message: this.cooldownGcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: this.cooldownGcode })
+        this.$store.dispatch('printer/sendGcode', this.cooldownGcode)
     }
 }
 </script>

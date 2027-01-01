@@ -50,7 +50,7 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
     @VModel({ type: Boolean }) showDialog!: boolean
     @Prop({ type: String, required: true }) readonly objectName!: string
     @Prop({ type: String, required: true }) readonly name!: string
-    @Prop({ required: true }) readonly additionalSensorName!: string | null
+    @Prop({ type: String, default: null }) readonly additionalSensorName!: string | null
     @Prop({ type: String, required: true }) readonly formatName!: string
     @Prop({ type: String, required: true }) readonly icon!: string
     @Prop({ type: String, required: true }) readonly color!: string
@@ -59,10 +59,10 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
         return this.$store.getters['printer/tempHistory/getSerieNames'](this.objectName) ?? []
     }
 
-    get printerObjectAdditionalSensor() {
-        if (this.additionalSensorName === null || !(this.additionalSensorName in this.$store.state.printer)) return {}
+    get printerObjectAdditionalSensor(): Record<string, unknown> {
+        if (this.additionalSensorName === null) return {}
 
-        return this.$store.state.printer[this.additionalSensorName]
+        return (this.$store.state.printer[this.additionalSensorName] as Record<string, unknown> | undefined) ?? {}
     }
 
     get additionalValues() {
@@ -76,12 +76,13 @@ export default class TemperaturePanelListItemEdit extends Mixins(BaseMixin) {
     setChartColor(value: string | { hex: string }): void {
         if (typeof value === 'object' && 'hex' in value) value = value.hex
 
-        this.$store.dispatch('gui/setChartColor', {
+        this.$store.dispatch('gui/setChartData', {
             objectName: this.objectName,
+            dataset: 'color',
             value,
         })
 
-        this.$store.dispatch('printer/tempHistory/setColor', { name: this.objectName, value })
+        this.$store.dispatch('printer/tempHistory/setColor', { name: this.objectName, color: value })
     }
 
     closeDialog() {

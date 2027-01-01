@@ -22,7 +22,7 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import Panel from '@/components/ui/Panel.vue'
 import MacroButton from '@/components/inputs/MacroButton.vue'
 import { mdiCodeTags } from '@mdi/js'
@@ -38,7 +38,7 @@ export default class MacrosPanel extends Mixins(BaseMixin) {
     }
 
     get macros() {
-        const macros = this.$store.getters['printer/getMacros']
+        const macros = this.$store.getters['printer/macros']
 
         return macros.filter((macro: PrinterStateMacro) => !this.hiddenMacros.includes(macro.name.toLowerCase()))
     }

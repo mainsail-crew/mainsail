@@ -16,6 +16,7 @@ import Responsive from '@/components/ui/Responsive.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiRotateLeft, mdiRotateRight, mdiCloseThick } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
+import type { ScrewsTiltAdjustSettings } from '@/types/klipper/settings'
 interface ScrewsTiltAdjustResult {
     z: number
     sign?: string
@@ -29,16 +30,16 @@ export default class TheScrewsTiltAdjustDialogEntry extends Mixins(BaseMixin, Co
     mdiRotateLeft = mdiRotateLeft
     mdiCloseThick = mdiCloseThick
     mdiRotateRight = mdiRotateRight
-    @Prop({ required: true }) declare readonly name: string
-    @Prop({ required: true }) declare readonly result: ScrewsTiltAdjustResult
-    get settings() {
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly result!: ScrewsTiltAdjustResult
+    get settings(): Partial<ScrewsTiltAdjustSettings> {
         return this.$store.state.printer.configfile?.settings?.screws_tilt_adjust ?? {}
     }
-    get outputName() {
-        return this.settings[this.name + '_name'] ?? 'Unknown'
+    get outputName(): string {
+        return this.settings[`${this.name}_name` as `screw${number}_name`] ?? 'Unknown'
     }
-    get coordinates() {
-        return this.settings[this.name] ?? [0, 0]
+    get coordinates(): [number, number] {
+        return this.settings[this.name as `screw${number}`] ?? [0, 0]
     }
     get x() {
         return this.coordinates[0] ?? 0

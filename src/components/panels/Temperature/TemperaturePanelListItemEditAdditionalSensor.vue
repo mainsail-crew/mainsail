@@ -10,6 +10,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import { convertName } from '@/plugins/helpers.ts'
 
 @Component
 export default class TemperaturePanelListItemEditAdditionalSensor extends Mixins(BaseMixin) {
@@ -17,14 +18,14 @@ export default class TemperaturePanelListItemEditAdditionalSensor extends Mixins
     @Prop({ type: String, required: true }) readonly additionalSensor!: string
 
     get value() {
-        return this.$store.getters['gui/getDatasetAdditionalSensorValue']({
+        return this.$store.getters['gui/getChartDataAdditionalSensorValue']({
             name: this.objectName,
-            type: this.additionalSensor,
+            sensor: this.additionalSensor,
         })
     }
 
     set value(newVal) {
-        this.$store.dispatch('gui/setDatasetAdditionalSensorStatus', {
+        this.$store.dispatch('gui/setChartDataAdditionalSensorStatus', {
             objectName: this.objectName,
             dataset: this.additionalSensor,
             value: newVal,
@@ -33,7 +34,7 @@ export default class TemperaturePanelListItemEditAdditionalSensor extends Mixins
 
     get label() {
         return this.$t('Panels.TemperaturePanel.ShowNameInList', {
-            name: this.additionalSensor,
+            name: convertName(this.additionalSensor),
         })
     }
 }

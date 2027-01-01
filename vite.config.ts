@@ -9,17 +9,25 @@ import { checker } from 'vite-plugin-checker'
 import path from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
-import buildVersion from './src/plugins/build-version'
-import buildReleaseInfo from './src/plugins/build-release_info'
-import { VitePWA, VitePWAOptions } from 'vite-plugin-pwa'
+import buildVersion from './src/plugins/build-version.ts'
+import buildReleaseInfo from './src/plugins/build-release_info.ts'
+import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import postcssNesting from 'postcss-nesting'
+import { ROUTE_PATHS } from './src/routes/paths.ts'
+
+const routeSegments = Object.values(ROUTE_PATHS)
+    // strip dynamic segments (e.g. /embed/:slug -> /embed); subpaths are matched by the regex below
+    .map((routePath) => routePath.replace(/\/:.*$/, ''))
+    .filter((routePath) => routePath !== '/' && routePath !== '')
+    .map((routePath) => routePath.replace(/^\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+const navigateFallbackRegex = new RegExp(`^\\/((${routeSegments.join('|')})(\\/[^?]*)?)?(\\?.*)?$`)
 
 // Workbox keeps importScripts targets out of the precache manifest, so the push
 // handlers get no revision of their own. Hashing their content into the URL is
 // what makes an edit to them produce a new sw.js and reach existing clients.
 const pushWorkerFile = 'push-sw.js'
 const pushWorkerHash = createHash('sha256')
-    .update(fs.readFileSync(path.resolve(__dirname, 'public', pushWorkerFile)))
+    .update(fs.readFileSync(path.resolve(import.meta.dirname, 'public', pushWorkerFile)))
     .digest('hex')
     .slice(0, 8)
 
@@ -63,6 +71,7 @@ const PWAConfig: Partial<VitePWAOptions> = {
         globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
         // adds the push/notificationclick handlers to the generated worker
         importScripts: [`${pushWorkerFile}?v=${pushWorkerHash}`],
+        navigateFallbackAllowlist: [navigateFallbackRegex],
         navigateFallbackDenylist: [/^\/(access|api|printer|server|websocket)/, /^\/webcam[2-4]?/],
         runtimeCaching: [
             {
@@ -73,6 +82,13 @@ const PWAConfig: Partial<VitePWAOptions> = {
                     cacheableResponse: {
                         statuses: [0, 200],
                     },
+                    plugins: [
+                        {
+                            cacheWillUpdate: async ({ response }) => {
+                                return response && !response.redirected ? response : null
+                            },
+                        },
+                    ],
                 },
             },
         ],
@@ -96,7 +112,7 @@ export default defineConfig({
         version(),
         checker({
             typescript: {
-                root: path.resolve(__dirname),
+                root: path.resolve(import.meta.dirname),
                 buildMode: false,
             },
         }),
@@ -144,7 +160,7 @@ export default defineConfig({
     envPrefix: 'VUE_',
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, './src'),
+            '@': path.resolve(import.meta.dirname, './src'),
             stream: 'stream-browserify',
             events: 'events',
         },
@@ -175,6 +191,7 @@ export default defineConfig({
 
     test: {
         environment: 'node',
-        include: ['tests/**/*.spec.ts'],
+        include: ['tests/**/*.spec.{ts,mjs}'],
+        setupFiles: ['tests/setup.ts'],
     },
 })

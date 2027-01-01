@@ -4,26 +4,39 @@
         "module": "esnext",
         "strict": true,
         "jsx": "preserve",
-        "importHelpers": true,
         "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "esModuleInterop": true,
+        "allowImportingTsExtensions": true,
         "allowSyntheticDefaultImports": true,
         "experimentalDecorators": true,
+        "useDefineForClassFields": false,
+        "noEmit": true,
         "sourceMap": true,
         "skipLibCheck": true,
-        "types": ["cypress", "vite/client"],
+        "types": ["vite/client"],
         "paths": {
             "@/*": ["./src/*"],
-            "vuex": ["./node_modules/vuex/types/index.d.ts"],
+            "typed_janus_js": ["./node_modules/typed_janus_js/dist/index.d.ts"],
+            "vuex": ["./src/types/vuex/index.d.ts"],
             "unplugin-vue-components/vite": ["./node_modules/unplugin-vue-components/dist/vite.d.ts"],
             "unplugin-vue-components/resolvers": ["./node_modules/unplugin-vue-components/dist/resolvers.d.ts"]
         },
         "lib": ["esnext", "dom", "dom.iterable", "scripthost"],
-        "typeRoots": ["./node_modules/@types", "./node_modules/cypress/types", "./node_modules/vuetify/types"]
+        "typeRoots": ["./node_modules/@types", "./node_modules/vuetify/types"]
+    },
+    "vueCompilerOptions": {
+        "target": 2.7,
+        "experimentalModelPropName": {
+            "": { "input": true },
+            "value": { "input": { "type": "text" }, "textarea": true, "select": true },
+            "inputValue": { "VCheckbox": true }
+        }
     },
     "include": [
         "vite.config.ts",
+        "playwright.config.ts",
+        "e2e/**/*.ts",
         "src/types/*.d.ts",
         "components.d.ts",
         "src/main.ts",
@@ -31,8 +44,7 @@
         "src/**/*.tsx",
         "src/**/*.vue",
         "tests/**/*.ts",
-        "tests/**/*.tsx",
-        "node_modules/vite-plugin-pwa/client.d.ts"
+        "tests/**/*.tsx"
     ],
     "exclude": ["node_modules"]
 }

@@ -12,14 +12,17 @@
             @keydown.meta.shift.s.prevent="restartServiceNameExists && save(restartServiceName)"
             @keydown.ctrl.s.prevent="save(null)"
             @keydown.meta.s.prevent="save(null)">
-            <panel
-                card-class="editor-dialog"
-                :icon="isWriteable ? mdiFileDocumentEditOutline : mdiFileDocumentOutline"
-                :title="title">
+            <panel card-class="editor-dialog" :icon="editorIcon" :title="title">
                 <template #buttons>
-                    <v-btn text tile class="d-none d-md-flex" @click="dialogDevices = true">
+                    <v-btn v-if="!markdownPreview" text tile class="d-none d-md-flex" @click="dialogDevices = true">
                         <v-icon small class="mr-1">{{ mdiUsb }}</v-icon>
                         {{ $t('Editor.DeviceDialog') }}
+                    </v-btn>
+                    <v-btn v-if="isMarkdown && isWriteable" text tile @click="markdownEditing = !markdownEditing">
+                        <v-icon small class="mr-1">
+                            {{ markdownToggleIcon }}
+                        </v-icon>
+                        {{ markdownToggleLabel }}
                     </v-btn>
                     <v-btn
                         v-if="restartServiceName === 'klipper'"
@@ -45,7 +48,7 @@
                         <v-icon small class="mr-1">{{ mdiRestart }}</v-icon>
                         {{ $t('Editor.SaveRestart') }}
                     </v-btn>
-                    <v-btn v-if="isWriteable" icon tile @click="save(null)">
+                    <v-btn v-if="isWriteable && !markdownPreview" icon tile @click="save(null)">
                         <v-icon>{{ mdiContentSave }}</v-icon>
                     </v-btn>
                     <v-btn icon tile @click="close">
@@ -53,15 +56,19 @@
                     </v-btn>
                 </template>
                 <v-card-text class="pa-0 d-flex">
-                    <codemirror-async
-                        v-if="show"
-                        ref="editor"
-                        v-model="sourcecode"
-                        :name="filename"
-                        :file-extension="fileExtension"
-                        class="codemirror"
-                        :class="{ withSidebar: existsFileStructure && fileStructureSidebar }"
-                        @lineChange="lineChanges" />
+                    <keep-alive v-if="show">
+                        <codemirror-async
+                            v-if="!markdownPreview"
+                            ref="editor"
+                            v-model="sourcecode"
+                            :name="filename"
+                            :file-extension="fileExtension"
+                            class="codemirror"
+                            :class="{ withSidebar: existsFileStructure && fileStructureSidebar }"
+                            @ready="restorePosition"
+                            @lineChange="lineChanges" />
+                        <markdown-preview-async v-else :source="sourcecode" :source-url="sourceUrl" />
+                    </keep-alive>
                     <div v-if="existsFileStructure && fileStructureSidebar" class="d-none d-md-flex structure-sidebar">
                         <v-treeview
                             activatable
@@ -99,31 +106,6 @@
                 </v-card-text>
             </panel>
         </v-dialog>
-        <v-snackbar v-model="loaderBool" :timeout="-1" fixed right bottom>
-            <div>
-                {{ snackbarHeadline }}
-                <br />
-                <strong>{{ filename }}</strong>
-            </div>
-            <template v-if="loaderProgress.total > 0">
-                <span class="mr-1">
-                    ({{ formatFilesize(loaderProgress.loaded) }}/{{ formatFilesize(loaderProgress.total) }})
-                </span>
-                {{ Math.round((100 * loaderProgress.loaded) / loaderProgress.total) }} % @ {{ loaderProgress.speed }}/s
-                <br />
-                <v-progress-linear
-                    class="mt-2"
-                    :value="(100 * loaderProgress.loaded) / loaderProgress.total"></v-progress-linear>
-            </template>
-            <template v-else>
-                <v-progress-linear class="mt-2" indeterminate></v-progress-linear>
-            </template>
-            <template #action="{ attrs }">
-                <v-btn color="red" text v-bind="attrs" style="min-width: auto" tile @click="cancelDownload">
-                    <v-icon class="0">{{ mdiClose }}</v-icon>
-                </v-btn>
-            </template>
-        </v-snackbar>
         <v-dialog v-model="dialogConfirmChange" persistent :width="600">
             <panel
                 card-class="editor-confirm-change-dialog"
@@ -166,12 +148,11 @@
 <script lang="ts">
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { capitalize, formatFilesize, windowBeforeUnloadFunction } from '@/plugins/helpers'
+import { escapePath, splitExtension } from '@/plugins/helpers'
 import Panel from '@/components/ui/Panel.vue'
 import CodemirrorAsync from '@/components/inputs/CodemirrorAsync'
 import type Codemirror from '@/components/inputs/Codemirror.vue'
 import {
-    mdiClose,
     mdiCloseThick,
     mdiContentSave,
     mdiFileDocumentOutline,
@@ -184,19 +165,27 @@ import {
 } from '@mdi/js'
 import DevicesDialog from '@/components/dialogs/DevicesDialog.vue'
 import { ConfigFileSection } from '@/store/files/types'
+import type { EditorView } from '@codemirror/view'
+import { EditorPositionMemory } from '@/plugins/codemirror/EditorPositionMemory'
+
+const editorPositions = new EditorPositionMemory()
 
 @Component({
-    components: { DevicesDialog, Panel, CodemirrorAsync },
+    components: {
+        DevicesDialog,
+        Panel,
+        CodemirrorAsync,
+        MarkdownPreviewAsync: () => import('@/components/inputs/MarkdownPreview.vue'),
+    },
 })
 export default class TheEditor extends Mixins(BaseMixin) {
     dialogConfirmChange = false
     dialogDevices = false
+    markdownEditing = false
     treeviewItemKeyProp = 'line' as const
     structureActive: number[] = []
     structureOpen: number[] = []
     structureActiveChangedBySidebar: boolean = false
-
-    formatFilesize = formatFilesize
 
     /**
      * Icons
@@ -205,14 +194,13 @@ export default class TheEditor extends Mixins(BaseMixin) {
     mdiHelp = mdiHelp
     mdiContentSave = mdiContentSave
     mdiRestart = mdiRestart
-    mdiClose = mdiClose
     mdiHelpCircle = mdiHelpCircle
     mdiFileDocumentEditOutline = mdiFileDocumentEditOutline
     mdiFileDocumentOutline = mdiFileDocumentOutline
     mdiUsb = mdiUsb
     mdiFormatListCheckbox = mdiFormatListCheckbox
 
-    @Ref() readonly editor!: typeof Codemirror
+    @Ref() readonly editor!: Codemirror
 
     get changed() {
         return this.$store.state.editor.changed ?? false
@@ -235,19 +223,41 @@ export default class TheEditor extends Mixins(BaseMixin) {
     }
 
     get filenameWithoutExtension(): string {
-        if (this.filename.lastIndexOf('.')) return this.filename.slice(0, this.filename.lastIndexOf('.'))
-
-        return this.filename
+        return splitExtension(this.filename).name
     }
 
+    /** Lowercase extension without the dot, e.g. 'cfg' */
     get fileExtension() {
-        if (this.filename.lastIndexOf('.')) return this.filename.slice(this.filename.lastIndexOf('.') + 1)
-
-        return ''
+        return splitExtension(this.filename).extension.slice(1).toLowerCase()
     }
 
     get fileroot() {
         return this.$store.state.editor.fileroot ?? 'gcodes'
+    }
+
+    get isMarkdown() {
+        return this.fileExtension === 'md'
+    }
+
+    get markdownPreview() {
+        return this.isMarkdown && (!this.markdownEditing || !this.isWriteable)
+    }
+
+    get editorIcon(): string {
+        return this.isWriteable && !this.markdownPreview ? this.mdiFileDocumentEditOutline : this.mdiFileDocumentOutline
+    }
+
+    get markdownToggleIcon(): string {
+        return this.markdownPreview ? this.mdiFileDocumentEditOutline : this.mdiFileDocumentOutline
+    }
+
+    get markdownToggleLabel() {
+        return this.markdownPreview ? this.$t('Editor.Edit') : this.$t('Editor.Preview')
+    }
+
+    get sourceUrl() {
+        const path = [this.fileroot, this.filepath, this.filename].filter(Boolean).join('/')
+        return `${this.$store.getters['socket/getUrl']}/server/files/${escapePath(path)}`
     }
 
     get permissions(): string {
@@ -264,21 +274,6 @@ export default class TheEditor extends Mixins(BaseMixin) {
 
     set sourcecode(newVal) {
         this.$store.dispatch('editor/updateSourcecode', newVal)
-    }
-
-    get loaderBool() {
-        return this.$store.state.editor.loaderBool ?? false
-    }
-
-    get loaderProgress() {
-        return this.$store.state.editor.loaderProgress ?? {}
-    }
-
-    get snackbarHeadline() {
-        let directionUppercase = this.$t('Editor.Downloading')
-        if (this.loaderProgress.direction) directionUppercase = capitalize(this.loaderProgress.direction)
-
-        return this.$t(`Editor.${directionUppercase}`)
     }
 
     get availableServices() {
@@ -363,9 +358,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
             if (matches.length === 0) continue
 
             const match = matches[0]
-            if (match['groups']['section']) {
+            if (match.groups?.section) {
                 structure.push({
-                    name: match['groups']['section'],
+                    name: match.groups.section,
                     type: 'section',
                     line: i + 1,
                     children: [],
@@ -374,9 +369,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
                 continue
             }
 
-            if (structure.length && match['groups']['name']) {
+            if (structure.length && match.groups?.name) {
                 structure[structure.length - 1]['children'].push({
-                    name: match['groups']['name'],
+                    name: match.groups.name,
                     type: 'item',
                     line: i + 1,
                 })
@@ -394,8 +389,11 @@ export default class TheEditor extends Mixins(BaseMixin) {
         this.fileStructureSidebar = !this.fileStructureSidebar
     }
 
-    cancelDownload() {
-        this.$store.dispatch('editor/cancelLoad')
+    restorePosition(view: EditorView) {
+        if (this.fileroot !== 'config') return
+
+        const key = JSON.stringify([this.$store.getters['socket/getUrl'], this.fileroot, this.filepath, this.filename])
+        editorPositions.restore(view, key)
     }
 
     escClose() {
@@ -418,6 +416,8 @@ export default class TheEditor extends Mixins(BaseMixin) {
     }
 
     save(restartServiceName: string | null = null) {
+        if (!this.isWriteable) return
+
         this.dialogConfirmChange = false
 
         this.$store.dispatch('editor/saveFile', {
@@ -460,16 +460,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
         })
     }
 
-    @Watch('changed')
-    changedChanged(newVal: boolean) {
-        if (!this.confirmUnsavedChanges) return
-
-        if (newVal) {
-            window.addEventListener('beforeunload', windowBeforeUnloadFunction)
-            return
-        }
-
-        window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
+    @Watch('show')
+    showChanged() {
+        this.markdownEditing = false
     }
 }
 </script>

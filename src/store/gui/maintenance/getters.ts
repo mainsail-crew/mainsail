@@ -1,10 +1,10 @@
 import { GetterTree } from 'vuex'
-import { GuiMaintenanceState, GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
+import { GuiMaintenanceState, GuiMaintenanceEntry } from '@/store/gui/maintenance/types'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiMaintenanceState, RootState> = {
-    getEntries: (state) => {
-        const entries: GuiMaintenanceStateEntry[] = []
+export const getters = {
+    getEntries: (state): GuiMaintenanceEntry[] => {
+        const entries: GuiMaintenanceEntry[] = []
 
         Object.keys(state.entries).forEach((id: string) => {
             entries.push({ ...state.entries[id], id })
@@ -13,12 +13,12 @@ export const getters: GetterTree<GuiMaintenanceState, RootState> = {
         return entries
     },
 
-    getOverdueEntries: (state, getters, rootState) => {
+    getOverdueEntries: (_state, getters, rootState): GuiMaintenanceEntry[] => {
         const currentTotalPrintTime = rootState.server?.history?.job_totals.total_print_time ?? 0
         const currentTotalFilamentUsed = rootState.server?.history?.job_totals.total_filament_used ?? 0
         const currentDate = new Date().getTime() / 1000
 
-        const entries: GuiMaintenanceStateEntry[] = getters['getEntries'] ?? []
+        const entries: GuiMaintenanceEntry[] = getters['getEntries'] ?? []
 
         return entries.filter((entry) => {
             if (entry.reminder.type === null || entry.end_time !== null) return false
@@ -44,4 +44,4 @@ export const getters: GetterTree<GuiMaintenanceState, RootState> = {
             return false
         })
     },
-}
+} satisfies GetterTree<GuiMaintenanceState, RootState>

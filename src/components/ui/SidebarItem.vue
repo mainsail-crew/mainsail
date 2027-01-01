@@ -34,7 +34,7 @@ import { NaviPoint } from '@/components/mixins/navigation'
 
 @Component
 export default class SidebarItem extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) item!: NaviPoint
+    @Prop({ type: Object, required: true }) readonly item!: NaviPoint
 
     get navigationStyle() {
         return this.$store.state.gui.uiSettings.navigationStyle
@@ -53,10 +53,15 @@ export default class SidebarItem extends Mixins(BaseMixin) {
     }
 
     get href() {
+        // embedded links open their route, the href is shown inside the page
+        if (this.to) return undefined
+
         return this.item.href ?? undefined
     }
 
     get target() {
+        if (this.to) return undefined
+
         return this.item.target ?? undefined
     }
 

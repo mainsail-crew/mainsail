@@ -21,8 +21,8 @@ import MmuMixin, { GATE_EMPTY } from '@/components/mixins/mmu'
 
 @Component({})
 export default class MmuGateDialogRow extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gate!: number
-    @Prop({ required: true }) readonly selectedGate!: number
+    @Prop({ type: Number, required: true }) readonly gate!: number
+    @Prop({ type: Number, required: true }) readonly selectedGate!: number
 
     get rowClass() {
         return {

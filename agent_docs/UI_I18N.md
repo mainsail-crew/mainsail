@@ -23,11 +23,8 @@ Documentation: [vue-i18n](https://kazupon.github.io/vue-i18n/)
 ### Locale Files
 
 Location: `src/locales/`
-Format: JSON with alphabetically sorted keys (case-insensitive)
-
-Sorting is enforced by ESLint/Prettier.
+Format: JSON
 
 ### Adding New Strings
 
-1. Add to `en.json` first
-2. Place in alphabetical order within the section
+Add new strings to `en.json` first.

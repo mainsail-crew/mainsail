@@ -10,41 +10,39 @@
 import { convertName, unitToSymbol } from '@/plugins/helpers'
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import type { ServerSensor } from '@/store/server/sensor/types'
+import type { SensorValues } from '@/types/moonraker/DevicesRPC'
+
+interface SensorParameterConfig {
+    units?: string
+}
+
+type SensorConfig = Record<`parameter_${string}`, SensorParameterConfig>
 
 @Component
 export default class MoonrakerSensorValue extends Mixins(BaseMixin) {
     convertName = convertName
     unitToSymbol = unitToSymbol
 
-    @Prop({ type: String, required: true }) declare readonly sensor: string
-    @Prop({ type: String, required: true }) declare readonly valueName: string
+    @Prop({ type: String, required: true }) readonly sensor!: string
+    @Prop({ type: String, required: true }) readonly valueName!: string
 
-    get sensorData() {
-        const sensors = this.$store.state.server.sensor.sensors
-        if (!(this.sensor in sensors)) return {}
+    get sensorData(): SensorValues {
+        const sensor: ServerSensor | null = this.$store.getters['server/sensor/getSensor'](this.sensor)
 
-        return sensors[this.sensor].values
+        return sensor?.values ?? {}
     }
 
-    get sensorConfig() {
-        const name = `sensor ${this.sensor}`
-        const serverConfig = this.$store.state.server.config?.config ?? {}
-        if (!(name in serverConfig)) return {}
-
-        return serverConfig[name]
+    get sensorConfig(): SensorConfig {
+        return this.$store.getters['server/getConfigSection']<SensorConfig>(`sensor ${this.sensor}`) ?? {}
     }
 
-    get parameterConfig() {
-        const name = `parameter_${this.valueName}`
-        if (!(name in this.sensorConfig)) return {}
-
-        return this.sensorConfig[name]
+    get parameterConfig(): SensorParameterConfig {
+        return this.sensorConfig[`parameter_${this.valueName}`] ?? {}
     }
 
-    get unit() {
-        if (!('units' in this.parameterConfig)) return null
-
-        return this.parameterConfig.units
+    get unit(): string {
+        return this.parameterConfig.units ?? ''
     }
 
     get value() {
@@ -54,7 +52,7 @@ export default class MoonrakerSensorValue extends Mixins(BaseMixin) {
     }
 
     get output() {
-        if (this.unit === null) return this.value
+        if (this.unit === '') return this.value
 
         return `${this.value} ${this.unit}`
     }

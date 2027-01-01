@@ -1,6 +1,12 @@
 <template>
     <div class="webcamBackground" :style="wrapperStyle">
-        <video ref="video" autoplay :style="webcamStyle" class="webcamImage" @loadedmetadata="onLoadedMetadata" />
+        <video
+            ref="video"
+            autoplay
+            :style="webcamStyle"
+            class="webcamImage"
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
         <v-row v-if="status !== 'connected'">
             <v-col class="_webcam_jmuxer_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
@@ -17,14 +23,19 @@ import BaseMixin from '@/components/mixins/base'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
 
+const LOG_PREFIX = '[JMuxerStreamer]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
+const logError = (...args: unknown[]) => window.console.error(LOG_PREFIX, ...args)
+
 @Component
 export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
     jmuxer: JMuxer | null = null
+    ws: WebSocket | null = null
     status: string = 'connecting'
     aspectRatio: number | null = null
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Ref() readonly video!: HTMLVideoElement
 
     get url() {
@@ -52,11 +63,11 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
 
     play() {
         this.status = 'connecting'
-        this.jmuxer?.destroy()
+        this.stop()
 
         // Only websocket streams supported
         if (!this.url.startsWith('ws://') && !this.url.startsWith('wss://')) {
-            console.error('jmuxer error: only websocket streams supported (ws://.. or wss://..)')
+            logError('only websocket streams supported (ws://.. or wss://..)')
             this.status = 'error'
             return
         }
@@ -71,30 +82,43 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
             // debug: true,
             onReady: () => {
                 this.status = 'connected'
-                console.log('jmuxer ready')
+                logDebug('ready')
             },
             onError: (data: unknown) => {
                 this.status = 'error'
-                console.log('jmuxer error:', data)
+                logError('error:', data)
             },
         })
 
         const ws = new WebSocket(this.url)
+        this.ws = ws
         ws.binaryType = 'arraybuffer'
         ws.addEventListener('message', (event) => {
+            if (this.ws !== ws) return
+
             this.jmuxer?.feed({
                 video: new Uint8Array(event.data),
             })
         })
 
         ws.addEventListener('error', (event) => {
+            // ignore errors of an already replaced socket (e.g. closed while still connecting)
+            if (this.ws !== ws) return
+
             this.status = 'error'
-            console.log('jmuxer ws error:', event)
+            logError('ws error:', event)
         })
     }
 
-    beforeUnmount() {
+    stop() {
+        this.ws?.close()
+        this.ws = null
         this.jmuxer?.destroy()
+        this.jmuxer = null
+    }
+
+    beforeDestroy() {
+        this.stop()
     }
 
     @Watch('camSettings', { deep: true })
@@ -103,7 +127,7 @@ export default class JMuxerStreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.play()
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 }

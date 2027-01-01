@@ -12,12 +12,18 @@
 #
 # Maintainers can vouch via issue/PR comments: "vouch", "vouch @user",
 # or denounce via "denounce" / "denounce @user".
+ahugais
 bigtreetech
+diehardave
+ghzserg
 hannott
+ityshchenko
+jacrob32
 jimmyjon711 Maintainer from AFC
 jomik
 julianschill LED effects Maintainer
 jwueller
+manuelmuehlberger
 moggieuk Maintainer from Happy Hare
 mspi92
 neko-vecter
@@ -29,5 +35,7 @@ rescosta
 rt530
 samuel-0-0 Long-time Chinese (zh) localization contributor
 sindarius
+tetsu97
 weblate
 xtrack33
+yeager

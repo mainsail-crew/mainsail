@@ -11,7 +11,8 @@
 
         <div class="mmu-unit-box d-flex zindex-3 pb-1 pt-2 position-relative" :class="gateClass">
             <div class="d-flex w-100 gate-contents">
-                <span class="gate-number rounded" :class="gateNumberClass">
+                <span class="gate-number" :class="gateNumberClass">
+                    <span v-if="toolLabel" class="gate-tool">{{ toolLabel }}</span>
                     {{ gateName }}
                 </span>
             </div>
@@ -32,20 +33,21 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import type { LongpressEvent } from '@/directives/longpress'
 import BaseMixin from '@/components/mixins/base'
-import MmuMixin, { MmuMachineUnit, TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
+import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
+import type { MmuMachineUnit } from '@/types/klipper/happyHare'
 import MmuUnitGateMenu from '@/components/panels/Mmu/MmuUnitGateMenu.vue'
 
 @Component({
     components: { MmuUnitGateMenu },
 })
 export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
-    @Prop({ required: true }) readonly gateIndex!: number
-    @Prop({ required: false }) readonly mmuMachineUnit!: MmuMachineUnit
-    @Prop({ default: false }) readonly showDetails!: boolean
-    @Prop({ default: false }) readonly showContextMenu!: boolean
-    @Prop({ required: true }) readonly selectedGate!: number
-    @Prop({ default: false }) readonly unhighlightSpools!: boolean
-    @Prop({ default: false }) readonly hasBypass!: boolean
+    @Prop({ type: Number, required: true }) readonly gateIndex!: number
+    @Prop({ type: Object, default: null }) readonly mmuMachineUnit!: MmuMachineUnit | null
+    @Prop({ type: Boolean, default: false }) readonly showDetails!: boolean
+    @Prop({ type: Boolean, default: false }) readonly showContextMenu!: boolean
+    @Prop({ type: Number, required: true }) readonly selectedGate!: number
+    @Prop({ type: Boolean, default: false }) readonly unhighlightSpools!: boolean
+    @Prop({ type: Boolean, default: false }) readonly hasBypass!: boolean
 
     closeTimeout: number | null = null
     contextMenu = false
@@ -58,6 +60,19 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
 
     get gateName() {
         return this.gateIndex === TOOL_GATE_BYPASS ? 'Bypass' : this.gateIndex.toString()
+    }
+
+    get showToolNumber(): boolean {
+        return this.$store.state.gui.view.mmu.showToolNumber ?? true
+    }
+
+    get toolLabel() {
+        if (!this.showToolNumber) return ''
+
+        const tool = this.ttgMap.indexOf(this.gateIndex)
+        if (tool === -1) return ''
+
+        return this.ttgMap.lastIndexOf(this.gateIndex) === tool ? `T${tool}` : `T${tool}+`
     }
 
     get gateStatus() {
@@ -152,6 +167,7 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
 .gate-number {
     margin-left: 2px;
     border: 2px solid #808080;
+    border-radius: 6px;
     width: 80%;
     position: relative;
     z-index: 4;
@@ -160,6 +176,24 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
     font-weight: bold;
     line-height: 16px;
     font-size: 14px;
+}
+
+.gate-tool {
+    position: absolute;
+    top: -5px;
+    left: -8px;
+    padding: 0 3px;
+    border-radius: 5px;
+    background-color: #1e1e1e;
+    color: #a0a0a0;
+    font-weight: 600;
+    line-height: 11px;
+    font-size: 9px;
+}
+
+html.theme--light .gate-tool {
+    background-color: #a8a8a8;
+    color: #303030;
 }
 
 html.theme--light .gate-number {

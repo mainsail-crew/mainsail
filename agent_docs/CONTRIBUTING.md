@@ -31,7 +31,9 @@ Types:
 ## Before Submitting
 
 ```bash
-npm run format
-npm run lint:fix
-npm run test:unit
+npm run check
 ```
+
+To fix formatting and lint errors, run `npm run format` and `npm run lint:fix`.
+
+In a fresh checkout, run `npm run build` once first.

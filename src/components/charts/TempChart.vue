@@ -15,14 +15,14 @@
 import { convertName } from '@/plugins/helpers'
 import Component from 'vue-class-component'
 import { Mixins, Ref, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import { PrinterTempHistoryStateSerie, PrinterTempHistoryStateSourceEntry } from '@/store/printer/tempHistory/types'
 import type { ECharts } from 'echarts/core'
-import type { ECBasicOption, TopLevelFormatterParams, TooltipPositionCallback } from 'echarts/types/dist/shared.d'
+import type { ECBasicOption, TopLevelFormatterParams, TooltipPositionCallback } from 'echarts/types/dist/shared'
 import type { EChartRef } from '@/types/echarts'
 import { mdiClock } from '@mdi/js'
 import { datasetTypesInPercents } from '@/store/variables'
-import ThemeMixin from '../mixins/theme'
+import ThemeMixin from '@/components/mixins/theme'
 
 interface TempChartTooltipPosition {
     top: number
@@ -32,7 +32,7 @@ interface TempChartTooltipPosition {
 
 @Component
 export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
-    @Ref('tempchart') readonly tempchart!: EChartRef | undefined
+    @Ref() readonly tempchart!: EChartRef | undefined
 
     hoverChart = false
     isVisible = true
@@ -208,7 +208,7 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get maxHistory() {
-        return this.$store.getters['printer/tempHistory/getTemperatureStoreSize']
+        return this.$store.getters['printer/tempHistory/temperatureStoreSize']
     }
 
     get series(): PrinterTempHistoryStateSerie[] {
@@ -224,15 +224,15 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get maxTemp() {
-        return this.$store.getters['printer/getMaxTemp'] ?? 300
+        return this.$store.getters['printer/maxTemp'] ?? 300
     }
 
     get boolDisplayPwmAxis() {
-        return this.$store.getters['printer/tempHistory/getBoolDisplayPwmAxis']
+        return this.$store.getters['printer/tempHistory/isPwmAxisVisible']
     }
 
     get selectedLegends() {
-        return this.$store.getters['printer/tempHistory/getSelectedLegends']
+        return this.$store.getters['printer/tempHistory/selectedLegends']
     }
 
     get timeFormat() {
@@ -273,7 +273,7 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
     // and on the left if hovering on the right.
     tooltipPosition: TooltipPositionCallback = (point, _params, _el, _rect, size) => {
         const position: TempChartTooltipPosition = { top: 60 }
-        const side: 'left' | 'right' = point[0] < size.viewSize[0] / 2 ? 'left' : 'right'
+        const side: 'left' | 'right' = point[0] < size.viewSize[0] / 2 ? 'right' : 'left'
         position[side] = 5
 
         return position
@@ -382,11 +382,7 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
 
         // reset tempHistory if working sources are smaller than 80%
         if (newVal.length > 0 && newSource.length < this.maxHistory * 0.8) {
-            this.$socket.emit(
-                'server.temperature_store',
-                { include_monitors: true },
-                { action: 'printer/tempHistory/init' }
-            )
+            this.$store.dispatch('printer/tempHistory/init')
         }
     }
 }

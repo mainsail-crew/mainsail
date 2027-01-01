@@ -1,5 +1,5 @@
 <template>
-    <v-icon v-if="item.isDirectory">{{ mdiFolder }}</v-icon>
+    <v-icon v-if="isDirectory">{{ mdiFolder }}</v-icon>
     <v-tooltip
         v-else-if="smallThumbnailUrl"
         top
@@ -25,7 +25,7 @@
             </vue-load-image>
         </template>
         <span>
-            <img :src="bigThumbnailUrl" width="250" :alt="item.filename" />
+            <img :src="bigThumbnailUrl ?? undefined" width="250" :alt="item.filename" />
         </span>
     </v-tooltip>
     <v-icon v-else>{{ mdiFile }}</v-icon>
@@ -38,13 +38,14 @@ import { mdiFile, mdiFolder } from '@mdi/js'
 import { defaultBigThumbnailBackground, thumbnailBigMin, thumbnailSmallMax, thumbnailSmallMin } from '@/store/variables'
 import { escapePath } from '@/plugins/helpers'
 import { ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
+import type { GcodeThumbnail } from '@/types/moonraker/FileManagerRPC'
 
 @Component
 export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
     mdiFile = mdiFile
     mdiFolder = mdiFolder
 
-    @Prop({ type: Object }) declare readonly item: FileStateGcodefile | ServerJobQueueStateJob
+    @Prop({ type: Object, required: true }) readonly item!: FileStateGcodefile | ServerJobQueueStateJob
 
     get bigThumbnailBackground() {
         return this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground
@@ -58,27 +59,27 @@ export default class GcodefilesThumbnail extends Mixins(BaseMixin) {
         return this.bigThumbnailBackground
     }
 
-    get fileTimestamp() {
-        if ('modified' in this.item && typeof this.item.modified?.getTime === 'function') {
-            return this.item.modified.getTime()
-        }
-
-        if ('metadata' in this.item && typeof this.item.metadata?.modified?.getTime === 'function') {
-            return this.item.metadata.modified.getTime()
-        }
-
-        return 0
+    get isDirectory(): boolean {
+        return 'isDirectory' in this.item && this.item.isDirectory
     }
 
-    get thumbnails(): FileStateGcodefile['thumbnails'] {
-        if ('thumbnails' in this.item) return this.item.thumbnails
+    get file(): FileStateGcodefile | null {
+        // job queue entries contain the gcode file as metadata
+        if ('time_added' in this.item) return this.item.metadata ?? null
 
-        return this.item.metadata?.thumbnails ?? []
+        return this.item
+    }
+
+    get fileTimestamp() {
+        return this.file?.modified.getTime() ?? 0
+    }
+
+    get thumbnails(): GcodeThumbnail[] {
+        return this.file?.thumbnails ?? []
     }
 
     get subdirectory() {
-        let full_filename = this.item.filename
-        if ('full_filename' in this.item) full_filename = this.item.full_filename
+        const full_filename = this.file?.full_filename ?? this.item.filename
         if (!full_filename.includes('/')) return null
 
         return escapePath(full_filename.substring(0, full_filename.lastIndexOf('/')))

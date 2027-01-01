@@ -1,4 +1,9 @@
-import { PrinterTempHistoryState } from '@/store/printer/tempHistory/types'
+import type { PrinterTempHistoryState } from '@/store/printer/tempHistory/types'
+import type { PrinterEndstopsStatus, PrinterInfo } from '@/types/moonraker/PrinterRPC'
+import type { GcodeMetadata } from '@/types/moonraker/FileManagerRPC'
+import type { KlipperPrinterObjectMap } from '@/types/klipper'
+import type { GcodeMacroStatus } from '@/types/klipper/status'
+import type { GcodeMacroSettings, TemperatureSensorSettings } from '@/types/klipper/settings'
 
 export interface VTextareaType extends HTMLInputElement {
     $refs: {
@@ -6,9 +11,22 @@ export interface VTextareaType extends HTMLInputElement {
     }
 }
 
-export interface PrinterState {
-    [key: string]: any // eslint-disable-line @typescript-eslint/no-explicit-any
-    tempHistory?: PrinterTempHistoryState
+/** The subscribed Klipper printer objects (e.g. `toolhead` or `gcode_macro START_PRINT`) and the printer info */
+export interface PrinterState
+    extends Partial<KlipperPrinterObjectMap>, Partial<Pick<PrinterInfo, 'hostname' | 'software_version' | 'cpu_info'>> {
+    /** Name of the Klipper application (`app` of printer.info), null for Klipper itself */
+    app_name?: string | null
+    /** Result of the last endstop query */
+    endstops?: PrinterEndstopsStatus
+    /** Metadata of the file in print_stats.filename */
+    current_file?: GcodeMetadata
+    /** Printer objects, that are not typed (e.g. of unknown extensions) */
+    [key: string]: unknown
+}
+
+/** The state of the printer module including the state of its sub modules */
+export interface PrinterStateWithModules extends PrinterState {
+    tempHistory: PrinterTempHistoryState
 }
 
 export interface EndstopItem {
@@ -17,97 +35,13 @@ export interface EndstopItem {
     value: string
 }
 
-export interface PrinterStateHeater {
-    name: string
-    type: 'extruder' | 'heater_bed' | 'heater_generic'
-    icon: string
-    iconColor: string
-    target: number
-    temperature: number
-    additionalSensors: PrinterStateAdditionalSensor[]
-    power: number
-    avgPower: number
-    chartColor: string
-    chartSeries: string[]
-    presets: number[]
-    min_temp: number
-    max_temp: number
-}
-
-export interface PrinterStateTemperatureFan {
-    name: string
-    icon: string
-    target: number
-    temperature: number
-    additionalSensors: PrinterStateAdditionalSensor[]
-    speed: number
-    avgSpeed: number
-    rpm: number | null
-    presets: number[]
-    chartColor: string
-    chartSeries: string[]
-    min_temp: number
-    max_temp: number
-}
-
-export interface PrinterStateTemperatureSensor {
-    name: string
-    temperature: number
-    additionalSensors: PrinterStateAdditionalSensor[]
-    icon: string
-    min_temp: number
-    max_temp: number
-    measured_min_temp: number
-    measured_max_temp: number
-    chartColor: string
-    chartSeries: string[]
-}
-
-export interface PrinterStateTemperatureObject {
-    name: string
-    type: 'extruder' | 'heater_bed' | 'heater_generic' | 'temperature_fan' | 'temperature_sensor'
-    icon: string
-    iconColor: string
-    iconClass: string
-    state: string | null
-    avgState: string
-    temperature: number
-    additionalSensors: PrinterStateAdditionalSensor[]
-    target: number | null
-    presets: number[]
-    min_temp: number
-    max_temp: number
-    measured_min_temp: number | null
-    measured_max_temp: number | null
-    rpm: number | null
-    rpmClass: string
-    command: 'SET_HEATER_TEMPERATURE' | 'SET_TEMPERATURE_FAN_TARGET' | null
-    commandAttributeName: 'HEATER' | 'TEMPERATURE_FAN' | null
-    chartColor: string
-    chartSeries: string[]
-}
-
-export interface PrinterStateAdditionalSensor {
-    bool: boolean
-    name: string
-    unit: string
-    value: number
-}
-
-export interface PrinterStateFan {
-    name: string
-    type: string
-    speed: number
-    controllable: boolean
-}
-
 export interface PrinterStateMiscellaneous {
     name: string
     type: string
     power: number
     controllable: boolean
     pwm: boolean
-    rpm: number
+    rpm: number | null
     scale: number
     object: Record<string, unknown>
     config: Record<string, unknown>
@@ -130,33 +64,6 @@ export interface PrinterStateFilamentSensors {
     filament_diameter?: number
 }
 
-export interface PrinterStateBedMesh {
-    profile_name: string
-    mesh_min: [number, number]
-    mesh_max: [number, number]
-    probed_matrix: number[][]
-    mesh_matrix: number[][]
-    profiles: {
-        [key: string]: PrinterStateBedMeshProfile
-    }
-}
-
-export interface PrinterStateBedMeshProfile {
-    points: number[][]
-    mesh_params: {
-        min_x: number
-        max_x: number
-        min_y: number
-        max_y: number
-        x_count: number
-        y_count: number
-        mesh_x_pps: number
-        mesh_y_pps: number
-        algo: 'bicubic' | 'lagrange'
-        tension: number
-    }
-}
-
 export interface PrinterStateMacroParam {
     type: 'int' | 'double' | 'string' | null
     default: string | null
@@ -169,36 +76,22 @@ export type PrinterStateMacroParams = {
 export interface PrinterStateMacro {
     name: string
     description: string | null
-    prop: {
-        [key: string]: unknown
-    }
-    variables: {
-        [key: string]: unknown
-    }
+    prop: GcodeMacroSettings
+    variables: GcodeMacroStatus
     params: PrinterStateMacroParams
 }
 
-export interface PrinterStateKlipperConfig {
-    [key: string]: unknown
-}
-
-export interface PrinterConfigMcuTempSensor {
-    sensor_type?: string
-    sensor_mcu?: string
-    [key: string]: unknown
-}
-
-export interface PrinterTempSensorObject {
-    temperature?: number
-    measured_min_temp?: number
-    measured_max_temp?: number
-    [key: string]: unknown
+/** Formatted values of a temperature sensor (temperature without, min/max with one decimal) */
+export interface PrinterStateTempSensorReading {
+    temperature: string
+    measured_min_temp: string | null
+    measured_max_temp: string | null
 }
 
 export interface McuTempSensorEntry {
     key: string
-    settings: PrinterConfigMcuTempSensor
-    object: PrinterTempSensorObject
+    settings: Partial<TemperatureSensorSettings>
+    object: unknown
 }
 
 export interface PrinterStateMcu {
@@ -213,54 +106,7 @@ export interface PrinterStateMcu {
     load: string
     loadPercent: number
     loadProgressColor: string
-    tempSensor: {
-        temperature: number
-        measured_min_temp: number | null
-        measured_max_temp: number | null
-    }
-}
-
-export interface PrinterStateKlipperConfigWarning {
-    message: string
-    option: string
-    section: string
-    type: 'deprecated_value' | 'deprecated_option' | 'runtime_warning'
-    value: string
-}
-
-export type PrinterConfigNumberLike = number | string
-
-export interface ExtruderConfigSettings {
-    pressure_advance: PrinterConfigNumberLike
-    pressure_advance_smooth_time: PrinterConfigNumberLike
-    step_pin: string
-    dir_pin: string
-    rotation_distance: PrinterConfigNumberLike
-    microsteps: PrinterConfigNumberLike
-    full_steps_per_rotation: PrinterConfigNumberLike
-    gear_ratio: string | number[][]
-    enable_pin: string
-    sensor_type: string
-    pullup_resistor: PrinterConfigNumberLike
-    sensor_pin: string
-    min_temp: PrinterConfigNumberLike
-    max_temp: PrinterConfigNumberLike
-    min_extrude_temp: PrinterConfigNumberLike
-    max_power: PrinterConfigNumberLike
-    smooth_time: PrinterConfigNumberLike
-    control: string
-    pid_kp: PrinterConfigNumberLike
-    pid_ki: PrinterConfigNumberLike
-    pid_kd: PrinterConfigNumberLike
-    heater_pin: string
-    pwm_cycle_time: PrinterConfigNumberLike
-    nozzle_diameter: PrinterConfigNumberLike
-    filament_diameter: PrinterConfigNumberLike
-    max_extrude_cross_section: PrinterConfigNumberLike
-    max_extrude_only_velocity: PrinterConfigNumberLike
-    max_extrude_only_accel: PrinterConfigNumberLike
-    max_extrude_only_distance: PrinterConfigNumberLike
-    instantaneous_corner_velocity: PrinterConfigNumberLike
+    tempSensor: PrinterStateTempSensorReading | null
 }
 
 export interface PrinterStateExtruder {
@@ -270,24 +116,4 @@ export interface PrinterStateExtruder {
     minExtrudeTemp: number
     nozzleDiameter: number
     maxExtrudeOnlyDistance: number
-}
-
-export interface PrinterStateExtruderStepper {
-    key: string
-    name: string
-    extruder: number
-}
-
-export interface PrinterGetterObject {
-    name: string
-    type: string
-    state: {
-        [key: string]: unknown
-    }
-    config: {
-        [key: string]: string
-    }
-    settings: {
-        [key: string]: unknown
-    }
 }

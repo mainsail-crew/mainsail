@@ -55,7 +55,7 @@ export default class StatusPanelExcludeObject extends Mixins(BaseMixin) {
     boolShowExcludeObjectDialog = false
     excludeObjectDialogName = ''
 
-    @Prop({ required: true }) declare readonly showDialog: boolean
+    @Prop({ type: Boolean, required: true }) readonly showDialog!: boolean
 
     get showDialogPass() {
         return this.showDialog
@@ -91,7 +91,7 @@ export default class StatusPanelExcludeObject extends Mixins(BaseMixin) {
     }
 
     cancelObject() {
-        this.$socket.emit('printer.gcode.script', { script: 'EXCLUDE_OBJECT NAME=' + this.excludeObjectDialogName })
+        this.$store.dispatch('printer/sendGcode', 'EXCLUDE_OBJECT NAME=' + this.excludeObjectDialogName)
     }
 }
 </script>

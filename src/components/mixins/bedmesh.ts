@@ -1,21 +1,22 @@
 import Vue from 'vue'
 import Component from 'vue-class-component'
+import type { BedMeshProfile, BedMeshStatus } from '@/types/klipper/status'
 
 @Component
 export default class BedmeshMixin extends Vue {
-    get bed_mesh() {
+    get bed_mesh(): Partial<BedMeshStatus> {
         return this.$store.state.printer.bed_mesh ?? {}
     }
 
-    get profiles() {
+    get profiles(): Record<string, BedMeshProfile> {
         return this.bed_mesh.profiles ?? {}
     }
 
-    get mesh_min() {
+    get mesh_min(): [number, number] {
         return this.bed_mesh.mesh_min ?? [0, 0]
     }
 
-    get mesh_max() {
+    get mesh_max(): [number, number] {
         return this.bed_mesh.mesh_max ?? [0, 0]
     }
 
@@ -31,21 +32,23 @@ export default class BedmeshMixin extends Vue {
         return Math.abs(this.min - this.max).toFixed(3)
     }
 
-    get is_active() {
+    get is_active(): boolean {
         // if the current profile_mane is not empty, return true
-        if (this.bed_mesh.profile_name !== '') return true
+        if ((this.bed_mesh.profile_name ?? '') !== '') return true
 
         return this.mesh_min[0] !== 0 || this.mesh_min[1] !== 0 || this.mesh_max[0] !== 0 || this.mesh_max[1] !== 0
     }
 
-    get name() {
-        if (this.bed_mesh.profile_name !== '') return this.bed_mesh.profile_name
-
-        return 'Unknown'
+    get name(): string {
+        return this.bed_mesh.profile_name || 'Unknown'
     }
 
-    get probed_matrix() {
+    get probed_matrix(): number[][] {
         return this.bed_mesh.probed_matrix ?? []
+    }
+
+    get mesh_matrix(): number[][] {
+        return this.bed_mesh.mesh_matrix ?? []
     }
 
     get points() {

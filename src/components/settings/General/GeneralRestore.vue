@@ -1,7 +1,7 @@
 <template>
     <div>
-        <input ref="uploadBackupFile" type="file" :accept="['.json']" class="d-none" @change="uploadRestore" />
-        <v-btn small :loading="loadings.includes('restoreUploadButton')" class="ml-3" @click="restoreDb">
+        <input ref="uploadBackupFile" type="file" accept=".json" class="d-none" @change="uploadRestore" />
+        <v-btn small class="ml-3" @click="restoreDb">
             {{ $t('Settings.GeneralTab.Restore') }}
         </v-btn>
         <v-dialog :value="showDialog" persistent :width="360">
@@ -29,7 +29,7 @@
                     </v-row>
                     <v-row>
                         <v-col class="text-center">
-                            <v-btn color="red" :loading="loadings.includes('restoreMainsail')" @click="restoreDbAction">
+                            <v-btn color="red" :loading="loading" @click="restoreDbAction">
                                 {{ $t('Settings.GeneralTab.Restore') }}
                             </v-btn>
                         </v-col>
@@ -63,9 +63,10 @@ export default class SettingsGeneralTabRestoreDatabase extends Mixins(BaseMixin,
     @Ref() readonly uploadBackupFile!: HTMLInputElement
 
     showDialog = false
+    loading = false
     restoreableNamespaces: { value: string; label: string | TranslateResult }[] = []
     restoreCheckboxes: string[] = []
-    restoreObjects: Record<string, unknown> = {}
+    restoreObjects: Record<string, Record<string, unknown>> = {}
 
     onSelectRestoreCheckboxes(backupCheckboxes: string[]) {
         this.restoreCheckboxes = backupCheckboxes
@@ -121,13 +122,19 @@ export default class SettingsGeneralTabRestoreDatabase extends Mixins(BaseMixin,
         this.showDialog = false
     }
 
-    restoreDbAction() {
-        this.$store.dispatch('socket/addLoading', 'restoreDbAction')
+    async restoreDbAction() {
+        this.loading = true
 
-        this.$store.dispatch('gui/restoreMoonrakerDB', {
-            dbCheckboxes: this.restoreCheckboxes,
-            restoreObjects: this.restoreObjects,
-        })
+        try {
+            await this.$store.dispatch('gui/restoreMoonrakerDB', {
+                dbCheckboxes: this.restoreCheckboxes,
+                restoreObjects: this.restoreObjects,
+            })
+        } catch (e) {
+            // on success, the button keeps loading until the page is reloaded
+            this.loading = false
+            throw e
+        }
     }
 }
 </script>

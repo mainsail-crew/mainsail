@@ -132,8 +132,8 @@ import BaseMixin from '@/components/mixins/base'
 
 @Component
 export default class ConnectionStatus extends Mixins(BaseMixin) {
-    @Prop({ default: false }) declare readonly moonraker: boolean | undefined
-    @Prop({ default: false }) declare readonly klipper: boolean | undefined
+    @Prop({ type: Boolean, default: false }) readonly moonraker!: boolean
+    @Prop({ type: Boolean, default: false }) readonly klipper!: boolean
 
     get colorMainsail() {
         return '200,200,200'

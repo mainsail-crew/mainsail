@@ -13,11 +13,17 @@
                 <v-row>
                     <!-- RESTART BUTTONS -->
                     <v-col>
-                        <v-btn small outlined text :class="buttonClasses" @click="restart">
+                        <v-btn small outlined text :class="buttonClasses" :loading="loadingRestart" @click="restart">
                             <v-icon class="mr-sm-2">{{ mdiRestart }}</v-icon>
                             {{ $t('Panels.KlippyStatePanel.Restart') }}
                         </v-btn>
-                        <v-btn small outlined text :class="buttonClasses" @click="firmwareRestart">
+                        <v-btn
+                            small
+                            outlined
+                            text
+                            :class="buttonClasses"
+                            :loading="loadingFirmwareRestart"
+                            @click="firmwareRestart">
                             <v-icon class="mr-sm-2">{{ mdiRestart }}</v-icon>
                             {{ $t('Panels.KlippyStatePanel.FirmwareRestart') }}
                         </v-btn>
@@ -84,8 +90,8 @@
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
-import ConnectionStatus from '../ui/ConnectionStatus.vue'
+import BaseMixin from '@/components/mixins/base'
+import ConnectionStatus from '@/components/ui/ConnectionStatus.vue'
 import Panel from '@/components/ui/Panel.vue'
 import {
     mdiRestart,
@@ -106,6 +112,9 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
     mdiRestart = mdiRestart
     mdiDownload = mdiDownload
     mdiPower = mdiPower
+
+    loadingRestart = false
+    loadingFirmwareRestart = false
 
     get klippy_message(): string | null {
         return this.$store.state.server.klippy_message ?? null
@@ -142,12 +151,28 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
         })}: ${this.klipperState.toUpperCase()}`
     }
 
-    restart() {
-        this.$socket.emit('printer.restart', {}, { loading: 'restart' })
+    async restart() {
+        this.loadingRestart = true
+
+        try {
+            await this.$socket.request('printer.restart')
+        } catch (e) {
+            window.console.error('[KlippyStatePanel] Failed to restart Klipper', e)
+        } finally {
+            this.loadingRestart = false
+        }
     }
 
-    firmwareRestart() {
-        this.$socket.emit('printer.firmware_restart', {}, { loading: 'firmwareRestart' })
+    async firmwareRestart() {
+        this.loadingFirmwareRestart = true
+
+        try {
+            await this.$socket.request('printer.firmware_restart')
+        } catch (e) {
+            window.console.error('[KlippyStatePanel] Failed to restart the Klipper firmware', e)
+        } finally {
+            this.loadingFirmwareRestart = false
+        }
     }
 
     downloadLog(event: MouseEvent) {
@@ -158,15 +183,12 @@ export default class KlippyStatePanel extends Mixins(BaseMixin) {
         if (href) window.open(href)
     }
 
-    powerOn() {
-        this.$socket.emit(
-            'machine.device_power.post_device',
-            {
-                device: this.printerPowerDevice,
-                action: 'on',
-            },
-            { action: 'server/power/responseToggle' }
-        )
+    async powerOn() {
+        try {
+            await this.$store.dispatch('server/power/setDeviceState', { device: this.printerPowerDevice, action: 'on' })
+        } catch (e) {
+            window.console.error(`[KlippyStatePanel] Failed to power on "${this.printerPowerDevice}"`, e)
+        }
     }
 }
 </script>

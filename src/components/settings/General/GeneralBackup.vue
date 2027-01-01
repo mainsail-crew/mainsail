@@ -1,6 +1,6 @@
 <template>
     <div>
-        <v-btn :loading="loadings.includes('backupDbButton')" small @click="openDialog">
+        <v-btn small @click="openDialog">
             {{ $t('Settings.GeneralTab.Backup') }}
         </v-btn>
         <v-dialog v-model="showDialog" persistent :width="360">
@@ -28,7 +28,7 @@
                     </v-row>
                     <v-row>
                         <v-col class="text-center">
-                            <v-btn color="red" :loading="loadings.includes('backupMainsail')" @click="backupMainsail">
+                            <v-btn color="red" :loading="loading" @click="backupMainsail">
                                 {{ $t('Settings.GeneralTab.Backup') }}
                             </v-btn>
                         </v-col>
@@ -58,6 +58,7 @@ export default class SettingsGeneralTabBackupDatabase extends Mixins(BaseMixin, 
     mdiCloseThick = mdiCloseThick
 
     showDialog = false
+    loading = false
     backupableNamespaces: { value: string; label: string | TranslateResult }[] = []
     backupCheckboxes: string[] = []
 
@@ -70,10 +71,14 @@ export default class SettingsGeneralTabBackupDatabase extends Mixins(BaseMixin, 
     }
 
     async backupMainsail() {
-        await this.$store.dispatch('socket/addLoading', 'backupMainsail')
-        await this.$store.dispatch('gui/backupMoonrakerDB', this.backupCheckboxes)
-        await this.$store.dispatch('socket/removeLoading', 'backupMainsail')
-        this.closeDialog()
+        this.loading = true
+
+        try {
+            await this.$store.dispatch('gui/backupMoonrakerDB', this.backupCheckboxes)
+            this.closeDialog()
+        } finally {
+            this.loading = false
+        }
     }
 
     async openDialog() {

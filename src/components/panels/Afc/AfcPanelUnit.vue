@@ -23,6 +23,7 @@ import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
 import { afcIconBoxTurtle, afcIconHtlf, afcIconNightOwl, afcIconQuattroBox } from '@/plugins/afcIcons'
 import { convertName } from '@/plugins/helpers'
+import type { AfcUnitStatus } from '@/types/klipper/afc'
 
 @Component
 export default class AfcPanelUnit extends Mixins(BaseMixin, AfcMixin) {
@@ -36,13 +37,13 @@ export default class AfcPanelUnit extends Mixins(BaseMixin, AfcMixin) {
         return convertName(this.unitName)
     }
 
-    get unit() {
-        const printer = this.$store.state.printer ?? {}
+    get unit(): Partial<AfcUnitStatus> {
+        const printer = this.$store.state.printer
         const moduleName = this.name.substring(0, this.name.indexOf(' ')).replaceAll('_', '')
         const unitObjectName = `AFC_${moduleName} ${this.unitName}`.toLowerCase()
         const objectName = Object.keys(printer).find((key) => key.toLowerCase() === unitObjectName) ?? ''
 
-        return printer[objectName] ?? {}
+        return (printer[objectName] as Partial<AfcUnitStatus> | undefined) ?? {}
     }
 
     get hubs() {

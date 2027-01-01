@@ -10,8 +10,8 @@
                     <v-divider v-if="index" class="my-2" />
                     <settings-row
                         :title="formatPrinterName(printer)"
-                        :loading="printer.socket.isConnecting"
-                        :icon="printer.socket.isConnected ? mdiCheckboxMarkedCircle : mdiCancel">
+                        :loading="printer.socket?.isConnecting"
+                        :icon="printer.socket?.isConnected ? mdiCheckboxMarkedCircle : mdiCancel">
                         <v-btn small outlined :disabled="!canAddPrinters" @click="editPrinter(printer)">
                             <v-icon left small>{{ mdiPencil }}</v-icon>
                             {{ $t('Settings.Edit') }}
@@ -46,11 +46,7 @@
                 <settings-row :title="$t('Settings.RemotePrintersTab.Hostname')">
                     <v-text-field
                         v-model="form.hostname"
-                        :rules="[
-                            (v) => !!v || 'Hostname is required',
-                            (v) => !v.startsWith('http:') || 'invalid hostname/IP',
-                            (v) => !v.startsWith('https:') || 'invalid hostname/IP',
-                        ]"
+                        :rules="rules.hostname"
                         hide-details="auto"
                         required
                         dense
@@ -59,8 +55,10 @@
                 <v-divider class="my-2" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Port')">
                     <v-text-field
-                        v-model="form.port"
-                        :rules="[(v) => !!v || 'Port is required']"
+                        v-model.number="form.port"
+                        type="number"
+                        hide-spin-buttons
+                        :rules="rules.port"
                         hide-details="auto"
                         required
                         dense
@@ -68,12 +66,7 @@
                 </settings-row>
                 <v-divider class="my-2" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Path')">
-                    <v-text-field
-                        v-model="form.path"
-                        :rules="[(v) => !v || v.startsWith('/') || 'Path must start with /']"
-                        hide-details="auto"
-                        outlined
-                        dense />
+                    <v-text-field v-model="form.path" :rules="rules.path" hide-details="auto" outlined dense />
                 </settings-row>
                 <template v-if="instancesDB !== 'moonraker'">
                     <v-divider class="my-2" />
@@ -99,7 +92,7 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
+import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
 import { mdiCancel, mdiCheckboxMarkedCircle, mdiDelete, mdiPencil, mdiAlertOutline } from '@mdi/js'
@@ -132,6 +125,20 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
         name: '',
         id: null,
         namespace: null,
+    }
+
+    get rules() {
+        return {
+            hostname: [
+                (value: string) => !!value || this.$t('SelectPrinterDialog.HostnameRequired'),
+                (value: string) => !value.startsWith('http:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+                (value: string) => !value.startsWith('https:') || this.$t('SelectPrinterDialog.HostnameInvalid'),
+            ],
+            port: [(value: number | string) => !!value || this.$t('SelectPrinterDialog.PortRequired')],
+            path: [
+                (value: string | null) => !value || value.startsWith('/') || this.$t('SelectPrinterDialog.PathInvalid'),
+            ],
+        }
     }
 
     get printers() {
@@ -168,7 +175,7 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
             path: this.form.path,
         }
 
-        this.$store.dispatch('gui/remoteprinters/store', { values: printer })
+        this.$store.dispatch('gui/remoteprinters/store', printer)
 
         this.form.hostname = ''
         this.form.port = 7125
@@ -187,14 +194,16 @@ export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
     }
 
     updatePrinter() {
-        const values = {
+        if (this.form.id === null) return
+
+        const value = {
             hostname: this.form.hostname,
             port: this.form.port,
             name: this.form.name,
             path: this.form.path,
         }
 
-        this.$store.dispatch('gui/remoteprinters/update', { id: this.form.id, values })
+        this.$store.dispatch('gui/remoteprinters/update', { id: this.form.id, value })
 
         this.form.id = null
         this.form.hostname = ''

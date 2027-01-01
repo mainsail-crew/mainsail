@@ -1,5 +1,6 @@
 {
     "App": {
+        "Logo": "Logo",
         "Notifications": {
             "BrowserWarnings": {
                 "Description": "{name} is outdated and not fully supported. The current version is {version}, but Mainsail requires version {minVersion} or higher.",
@@ -46,6 +47,7 @@
             "MustBeBetweenError": "Must be between {min} and {max}!",
             "NoEmptyAllowedError": "Input must not be empty!"
         },
+        "PageNotFound": "404 page not found",
         "Printers": "Printers",
         "TextfieldWithCopy": {
             "Copied": "Copied"
@@ -157,12 +159,30 @@
     },
     "ConnectionDialog": {
         "CannotConnectTo": "Cannot connect to Moonraker ({host}).",
+        "CheckingKlipper": "Checking Klipper connection...",
         "CheckMoonrakerLog": "If this message appears repeatedly, please have a look in the log file located at:",
         "Connecting": "Connecting to {host}",
         "ErrorMessage": "Error message: {message}",
         "Failed": "Connection failed",
         "Help": "Help",
+        "IdentifyingClient": "Identifying client...",
+        "InitComponents": {
+            "Announcements": "Announcements",
+            "GcodeStore": "G-Code Store",
+            "History": "History",
+            "JobQueue": "Job Queue",
+            "Maintenance": "Maintenance",
+            "Power": "Power-Devices",
+            "Sensor": "Moonraker Sensors",
+            "ServerInfo": "Server Info",
+            "Spoolman": "Spoolman",
+            "Timelapse": "Timelapse",
+            "UpdateManager": "Update Manager",
+            "Webcams": "Webcams"
+        },
+        "InitializationFailed": "Initialization failed",
         "Initializing": "Initializing",
+        "LoadingComponent": "Loading {component}...",
         "TryAgain": "try again"
     },
     "Console": {
@@ -186,6 +206,7 @@
         "HideSystemEntries": "Hide system entries",
         "LibcameraId": "Libcamera ID",
         "NoDeviceFound": "No device found. Please check the connection and click on the refresh button.",
+        "OpenGuide": "open guide",
         "PathByHardware": "Path by hardware",
         "PathById": "Path by ID",
         "Refresh": "refresh",
@@ -194,6 +215,10 @@
     "Dialogs": {
         "StartPrint": {
             "Afc": {
+                "AutoMap": "Auto-map",
+                "AutoMapNoLanes": "No lane with filament loaded",
+                "AutoMapUnchanged": "Lanes already match the file",
+                "AutoMapUnmapped": "No loaded lane left for {tools}",
                 "FilamentTypeMismatch": "Filament type in the G-Code ({file}) does not match the selected filament type ({lane}).",
                 "FilamentWeightNotEnough": "Not enough filament in the selected lane ({lane}). Required: {required}, Available: {available}."
             },
@@ -209,9 +234,12 @@
         "DeviceDialog": "Devices",
         "DontSave": "Don't save",
         "Downloading": "Downloading",
+        "Edit": "Edit",
+        "FailedLoad": "{filename} could not be loaded!",
         "FailedSave": "{filename} could not be uploaded!",
         "FileReadOnly": "read-only",
         "FileStructure": "File Structure",
+        "Preview": "Preview",
         "SaveClose": "Save & close",
         "SaveRestart": "Save & Restart",
         "SuccessfullySaved": "{filename} successfully saved.",
@@ -220,6 +248,12 @@
         "UnsavedChangesSubMessage": "Your changes will be lost if you don't save them. You can disable this message in the editor settings.",
         "Uploading": "Uploading",
         "ViewModuleDocumentation": "View {module} documentation"
+    },
+    "Embed": {
+        "LoadError": "Could not load .theme/navi.json.",
+        "NoHref": "The navi.json entry \"{title}\" has no href.",
+        "NotFound": "No sidebar link with \"target\": \"embed\" belongs to {path}. Check .theme/navi.json.",
+        "Retry": "retry"
     },
     "EmergencyStopDialog": {
         "AreYouSure": "Are you sure?",
@@ -233,6 +267,7 @@
         "ChamberTemp": "Chamber Temp.",
         "Count": "Count",
         "Create": "Create",
+        "CreateFile": "Create File",
         "CreateNewDirectory": "Create new Directory",
         "CurrentPath": "Current path",
         "Delete": "Delete",
@@ -290,7 +325,7 @@
         "SuccessfullyRenamed": "Successfully renamed {filename}.",
         "SuccessfullyUploaded": "Upload of {filename} successful!",
         "Total": "Total",
-        "UploadNewGcode": "Upload new G-Code",
+        "UploadFile": "Upload File",
         "Used": "Used",
         "View3D": "View 3D"
     },
@@ -476,41 +511,14 @@
     },
     "Machine": {
         "ConfigFilesPanel": {
-            "AllFiles": "All",
             "ConfigFiles": "Config Files",
             "ConfigRootDirectoryDoesntExists": "No configuration directory found. Please check option \"config_path\" in the [file_manager] section of the Moonraker configuration.",
-            "Create": "Create",
-            "CreateDirectory": "Create Directory",
-            "CreateFile": "Create File",
-            "CurrentPath": "Current path",
-            "DeleteDirectory": "Delete Directory",
-            "DeleteDirectoryQuestion": "Delete directory \"{name}\" and all its contents?",
-            "DeleteSelectedQuestion": "Delete {count} selected elements?",
-            "DeleteSingleFileQuestion": "Do you really want to delete the file \"{name}\"?",
-            "Download": "Download",
-            "Duplicate": "Duplicate",
-            "DuplicateFile": "Duplicate File",
             "EditFile": "Edit file",
-            "Empty": "Empty",
-            "Files": "Files",
-            "Filesize": "Filesize",
-            "Free": "Free",
-            "FreeDisk": "Free disk",
             "HiddenFiles": "Hidden files",
             "HideBackupFiles": "Hide backup files",
-            "LastModified": "Last modified",
-            "Name": "Name",
-            "RefreshDirectory": "Refresh Directory",
-            "Rename": "Rename",
-            "RenameDirectory": "Rename Directory",
-            "RenameFile": "Rename File",
             "Root": "Root",
             "SetupCurrentList": "Setup current list",
-            "ShowFile": "Show file",
-            "Total": "Total",
-            "UploadFile": "Upload File",
-            "Uploading": "Uploading",
-            "Used": "Used"
+            "ShowFile": "Show file"
         },
         "EndstopPanel": {
             "Endstop": "Endstop",
@@ -530,6 +538,7 @@
         "SystemPanel": {
             "Constants": "Constants",
             "Cpu": "CPU",
+            "Host": "Host",
             "HostDetails": "Host details",
             "LastStats": "Last stats",
             "Load": "Load",
@@ -786,6 +795,7 @@
         },
         "MmuPanel": {
             "Active": "Active",
+            "Auto": "Auto",
             "ButtonChangeTool": "Change Tool",
             "ButtonCheckAllGates": "Check All Gates",
             "ButtonCheckGate": "Check Gate",
@@ -816,6 +826,8 @@
             "EditTtgMap": "Map Tools",
             "EditTtgMapTitle": "Map Tools / Filaments (Edit TTG Map)",
             "Encoder": "Encoder",
+            "Entry": "Entry",
+            "Exit": "Exit",
             "Extruder": "Extruder",
             "Flow": "Flow",
             "Flowrate": "Flowrate",
@@ -844,7 +856,9 @@
             "Guard": "Guard",
             "Headline": "MMU",
             "Heater": "Heater",
+            "HubGate": "Hub (Gate)",
             "LargeFilamentStatus": "Large Filament Status",
+            "LastError": "Last Error",
             "MmuMaintenance": "MMU Maintenance",
             "MmuMaintenanceDialog": {
                 "Animation": "Animation",
@@ -912,16 +926,23 @@
             "Ok": "Ok",
             "PreGate": "Pre-Gate",
             "RecoverState": "Fix MMU State",
+            "SharedExit": "Shared Exit",
             "ShowClimate": "Display Climate Info",
             "ShowClogTangleDetection": "Clog/Tangle Detection",
             "ShowDetails": "Filament Details",
             "ShowLogos": "Display Logo",
             "ShowName": "Display Unit Name",
+            "ShowToolNumber": "Display Tool Number",
             "ShowTtgMap": "TTG Map",
             "ShowUnavailableSpoolColor": "Show Unavailable Spools",
             "StartPrintDialogMmu": {
                 "MultiColor": "This looks like a Multi Material Single Extruder print using {numTools} tools. You should probably review tool mapping",
                 "SingleColor": "This looks like a single color print but you don't have the bypass selected on your MMU. You may want to check the chosen tool"
+            },
+            "SyncFeedback": {
+                "Compression": "Compression",
+                "Neutral": "Neutral",
+                "Tension": "Tension"
             },
             "Tangle": "Tangle",
             "Toolhead": "Toolhead",
@@ -929,6 +950,7 @@
             "ToolTip": {
                 "Color": "Color",
                 "Empty": "Empty",
+                "NoSpoolId": "No spool ID",
                 "SpoolId": "Spool ID"
             },
             "TtgMapDialog": {
@@ -959,6 +981,7 @@
             "ActiveSpool": "Active Spool",
             "ChangeSpool": "Change Spool",
             "DaysAgo": "{days} days ago",
+            "Disconnected": "Disconnected",
             "EjectSpool": "Eject spool",
             "EjectSpoolQuestion": "Are you sure to eject the filament spool?",
             "Filament": "Filament",
@@ -1003,6 +1026,7 @@
             "Headline": "Status",
             "JobqueueMoreFiles": "no more jobs | one more job | {count} more jobs",
             "Layer": "Layer",
+            "LayerOutput": "{current} of {max}",
             "Max": "max",
             "ObjectHeight": "Object Height",
             "PauseAtLayer": {
@@ -1056,6 +1080,8 @@
             "State": "State",
             "Target": "Target",
             "TemperaturesInChart": "Temperature [°C]",
+            "TempTooHigh": "Temperature too high for {name}! (max: {max})",
+            "TempTooLow": "Temperature too low for {name}! (min: {min})",
             "TurnHeaterOff": "Turn Heater Off"
         },
         "ToolheadControlPanel": {
@@ -1082,8 +1108,11 @@
             "ErrorWhileConnecting": "Error while connecting to {url}",
             "FPS": "FPS",
             "Headline": "Webcam",
+            "Mute": "Mute",
             "NoWebcam": "No webcam available. Add a webcam under \"Interface Settings\" -> \"Webcams\".",
-            "UnknownWebcamService": "Unknown Webcam Service"
+            "Play": "Play",
+            "UnknownWebcamService": "Unknown Webcam Service",
+            "Unmute": "Unmute"
         },
         "ZoffsetPanel": {
             "Clear": "Clear",
@@ -1135,6 +1164,7 @@
         "HostnameRequired": "Hostname is required",
         "Name": "Name",
         "Path": "Path",
+        "PathInvalid": "Path must start with /",
         "Port": "Port",
         "PortRequired": "Port is required",
         "RememberToAdd": "Please remember to add '{cors}' in moonraker.conf within 'cors_domains'.",
@@ -1286,7 +1316,7 @@
                 "Top": "Top"
             },
             "Schemes": {
-                "GrayScale": "Grayscale",
+                "Grayscale": "Grayscale",
                 "Hot": "Hot",
                 "Hsv": "Hsv",
                 "Portland": "Portland",
@@ -1452,6 +1482,7 @@
             "EnabledDescription": "If disabled, G-Code macros are ignored and auto-render is skipped.",
             "Extraoutputparams": "Extra Output Params",
             "ExtraoutputparamsDescription": "Defines extra output parameters to FFMPEG. Note: Specifying anything here will disable the rotation setting",
+            "Frames": "frames",
             "FwRetract": "FW Retract",
             "FwRetractDescription": "Use firmware retraction in the timelapse macro",
             "GcodeVerbose": "Verbose G-Code",
@@ -1586,6 +1617,7 @@
             "ThemeDark": "Dark",
             "ThemeDescription": "Customizes the branding of the interface.",
             "ThemeLight": "Light",
+            "Timeout": "Timeout",
             "UiSettings": "UI-Settings"
         },
         "Update": "update",
@@ -1638,43 +1670,22 @@
         }
     },
     "Timelapse": {
-        "AllFiles": "All",
         "Autorender": "Auto-render",
-        "Create": "Create",
-        "CreateNewDirectory": "create directory",
-        "CurrentPath": "Current Path",
-        "Delete": "Delete",
-        "DeleteDirectory": "Delete Directory",
-        "DeleteDirectoryQuestion": "Do you really want to delete the \"{name}\" directory with all its contents?",
-        "DeleteSelectedQuestion": "Do you really want to delete {count} selected files?",
-        "DeleteSingleFileQuestion": "Do you really want to delete the file \"{name}\"?",
         "Download": "Download",
         "DuplicateLastframe": "Duplicate last frame",
         "Empty": "No finished timelapse found.",
         "Enabled": "Enabled",
         "EstimatedLength": "Estimated length",
-        "Files": "Files",
-        "Filesize": "Filesize",
         "Fixed": "fixed",
         "Framerate": "Framerate",
         "Frames": "Frames",
-        "Free": "Free",
-        "FreeDisk": "Free disk",
-        "LastModified": "Last modified",
         "MaxFramerate": "Max. framerate",
         "MinFramerate": "Min. framerate",
-        "Name": "Name",
-        "NewDirectory": "New Directory",
         "NoActiveTimelapse": "No records available.",
         "Preview": "Preview",
-        "RefreshCurrentDirectory": "refresh directory",
-        "Rename": "Rename",
-        "RenameDirectory": "Rename Directory",
-        "RenameFile": "Rename File",
         "Render": "render",
         "RenderSettings": "Render Settings",
         "SaveFrames": "Save frames",
-        "Search": "search",
         "StartRender": "start render",
         "Status": "Status",
         "TargetFps": "Target FPS",
@@ -1682,11 +1693,10 @@
         "TimelapseFiles": "Timelapse Files",
         "TimelapseRendering": "Timelapse rendering",
         "TimelapseRenderingSuccessful": "Timelapse rendering successful",
-        "Total": "Total",
         "Type": "Type",
-        "Used": "Used",
         "Variable": "Variable",
-        "Video": "Video"
+        "Video": "Video",
+        "VideoNotSupported": "Your browser cannot play this video."
     },
     "title": "English"
 }

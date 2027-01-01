@@ -66,7 +66,7 @@ export default class HeightmapCurrentProfilePanel extends Mixins(BaseMixin, Bedm
     showRename = false
 
     get x_count() {
-        return this.bed_mesh.probed_matrix[0]?.length ?? 0
+        return this.probed_matrix[0]?.length ?? 0
     }
 
     get y_count() {

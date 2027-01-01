@@ -7,12 +7,13 @@
             muted
             :style="webcamStyle"
             class="webcamImage"
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
     </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop, Ref } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import Hls from 'hls.js'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
@@ -23,9 +24,10 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
     aspectRatio: null | number = null
     isVisible = true
     hls: Hls | null = null
+    playbackRequestId = 0
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Ref() readonly video!: HTMLVideoElement
 
     get url() {
@@ -55,15 +57,18 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.play()
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.video)
     }
 
-    updated() {
+    @Watch('url')
+    onUrlChanged() {
         this.play()
     }
 
     play() {
+        const requestId = ++this.playbackRequestId
+
         if (Hls.isSupported()) {
             this.hls?.destroy()
 
@@ -81,14 +86,20 @@ export default class Hlsstreamer extends Mixins(BaseMixin, WebcamMixin) {
                 this.video.play()
             })
         } else if (this.video.canPlayType('application/vnd.apple.mpegurl')) {
-            fetch(this.url).then(() => {
+            // the fetch only orders the request; load errors are reported by the video element itself
+            const startNativePlayback = () => {
+                // ignore requests that were superseded by a newer play() or by destroying the component
+                if (requestId !== this.playbackRequestId) return
+
                 this.video.src = this.url
                 this.video.play()
-            })
+            }
+            fetch(this.url).then(startNativePlayback, startNativePlayback)
         }
     }
 
-    beforeUnmount() {
+    beforeDestroy() {
+        this.playbackRequestId++
         this.hls?.destroy()
     }
 }

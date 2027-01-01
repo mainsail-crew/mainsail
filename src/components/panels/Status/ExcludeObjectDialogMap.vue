@@ -78,25 +78,22 @@ import Component from 'vue-class-component'
 import { Mixins, Prop, Ref } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { defaultPrimaryColor } from '@/store/variables'
+import type { ExcludeObjectDefinition } from '@/types/klipper/status'
 
 type PolygonPoint = [number, number]
 
-interface ExcludeObjectStateEntry {
-    center?: PolygonPoint
-    name: string
-    polygon?: PolygonPoint[]
-}
-
 interface PrintingObject {
-    center?: PolygonPoint
+    center?: ExcludeObjectDefinition['center']
     name: string
     polygon?: PolygonPoint[]
     size: number
 }
 
+type PrintingObjectWithPolygon = PrintingObject & { polygon: PolygonPoint[] }
+
 @Component
 export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
-    @Prop({ required: false, default: '' }) readonly hoverName!: string
+    @Prop({ type: String, default: '' }) readonly hoverName!: string
     @Ref() readonly tooltipObjectMap!: HTMLDivElement | undefined
 
     coordinationCrossColor = '#888'
@@ -107,7 +104,7 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
 
         return (
             objects
-                .map((object: ExcludeObjectStateEntry) => {
+                .map((object: ExcludeObjectDefinition) => {
                     let total = 0
                     const polygon = object.polygon ?? []
 
@@ -130,8 +127,10 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
         )
     }
 
-    get printing_objects_with_polygons(): PrintingObject[] {
-        return this.printing_objects.filter((object) => Array.isArray(object.polygon))
+    get printing_objects_with_polygons(): PrintingObjectWithPolygon[] {
+        return this.printing_objects.filter((object): object is PrintingObjectWithPolygon =>
+            Array.isArray(object.polygon)
+        )
     }
 
     get current_object() {
@@ -154,16 +153,12 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
         )
     }
 
-    get toolhead() {
-        return this.$store.state.printer.toolhead ?? {}
+    get axis_minimum(): number[] {
+        return this.$store.state.printer.toolhead?.axis_minimum ?? []
     }
 
-    get axis_minimum() {
-        return this.toolhead.axis_minimum ?? []
-    }
-
-    get axis_maximum() {
-        return this.toolhead.axis_maximum ?? []
+    get axis_maximum(): number[] {
+        return this.$store.state.printer.toolhead?.axis_maximum ?? []
     }
 
     get stepperXmin() {
@@ -215,7 +210,11 @@ export default class StatusPanelObjectsDialogMap extends Mixins(BaseMixin) {
     }
 
     get primaryColor() {
-        return this.$store.state.gui.theme?.primary ?? defaultPrimaryColor
+        return this.$store.state.gui.uiSettings.primary ?? defaultPrimaryColor
+    }
+
+    beforeDestroy() {
+        window.removeEventListener('mousemove', this.moveTooltip)
     }
 
     convertX(x: number) {

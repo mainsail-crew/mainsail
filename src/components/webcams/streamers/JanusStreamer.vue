@@ -8,7 +8,8 @@
             autoplay
             muted
             playsinline
-            @loadedmetadata="onLoadedMetadata" />
+            @loadedmetadata="onVideoDimensionsChange"
+            @resize="onVideoDimensionsChange" />
         <v-row v-if="status !== 'started'">
             <v-col class="_webcam_webrtc_output text-center d-flex flex-column justify-center align-center">
                 <v-progress-circular v-if="status === 'connecting'" indeterminate color="primary" class="mb-3" />
@@ -22,9 +23,13 @@
 import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import { JanusJs, JanusSession, JanusStreamingPlugin } from 'typed_janus_js'
 import BaseMixin from '@/components/mixins/base'
-import type { ConstructorOptions } from 'typed_janus_js/dist/interfaces/janus'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 import WebcamMixin from '@/components/mixins/webcam'
+
+type ConstructorOptions = ConstructorParameters<typeof JanusJs>[0]
+
+const LOG_PREFIX = '[JanusStreamer]'
+const logDebug = (...args: unknown[]) => window.console.debug(LOG_PREFIX, ...args)
 
 @Component
 export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
@@ -35,13 +40,13 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
     aspectRatio: null | number = null
     status: string = 'connecting'
 
-    @Prop({ required: true }) readonly camSettings!: GuiWebcamStateWebcam
-    @Prop({ default: null }) readonly printerUrl!: string | null
+    @Prop({ type: Object, required: true }) readonly camSettings!: GuiWebcamStateWebcam
+    @Prop({ type: String, default: null }) readonly printerUrl!: string | null
     @Ref() readonly stream!: HTMLVideoElement
 
     get url() {
         const baseUrl = this.camSettings.stream_url
-        let url = new URL(baseUrl, this.printerUrl === null ? this.hostUrl.toString() : this.printerUrl)
+        let url = new URL(baseUrl, this.printerUrl === null ? this.hostUrl : this.printerUrl)
         url.port = '8188'
         url.protocol = this.printerUrl?.startsWith('https') ? 'wss' : 'ws'
 
@@ -90,7 +95,8 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.janusClient = new JanusJs(this.streamConfig)
         await this.janusClient.init({ debug: false })
         this.session = await this.janusClient.createSession()
-        this.handle = await this.session.attach<JanusStreamingPlugin>(JanusStreamingPlugin, {})
+        // the types of the library require the option, even though it is optional
+        this.handle = await this.session.attach<JanusStreamingPlugin>(JanusStreamingPlugin, { opaqueId: undefined })
         this.handle?.onMessage.subscribe(async ({ message, jsep }) => {
             if (message?.result?.status) {
                 this.status = message.result.status
@@ -107,7 +113,7 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
             else remoteStream.removeTrack(track)
         })
         this.handle.onIceState.subscribe((value) => {
-            console.log(`ICE state changed to ${value}`)
+            logDebug(`ICE state changed to ${value}`)
         })
         this.handle.onError.subscribe((value) => {
             this.status = `errored: ${JSON.stringify(value)}`
@@ -119,7 +125,7 @@ export default class JanusStreamer extends Mixins(BaseMixin, WebcamMixin) {
         this.startStream()
     }
 
-    onLoadedMetadata() {
+    onVideoDimensionsChange() {
         this.aspectRatio = this.updateAspectRatioFromVideo(this.stream)
     }
 

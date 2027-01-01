@@ -11,14 +11,15 @@ import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { capitalize } from '@/plugins/helpers'
+import { PrinterTempHistoryDatasetType } from '@/store/printer/tempHistory/types'
 
 @Component
 export default class TemperaturePanelListItemEditChartSerie extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: String, required: true }) readonly serieName!: string
+    @Prop({ type: String, required: true }) readonly serieName!: PrinterTempHistoryDatasetType
 
-    get value() {
-        return this.$store.getters['gui/getDatasetValue']({ name: this.objectName, type: this.serieName })
+    get value(): boolean {
+        return this.$store.getters['gui/getDatasetValue']({ name: this.objectName, type: this.serieName }) ?? false
     }
 
     get label() {
@@ -28,7 +29,7 @@ export default class TemperaturePanelListItemEditChartSerie extends Mixins(BaseM
     }
 
     set value(newVal) {
-        this.$store.dispatch('gui/setChartDatasetStatus', {
+        this.$store.dispatch('gui/setChartData', {
             objectName: this.objectName,
             dataset: this.serieName,
             value: newVal,

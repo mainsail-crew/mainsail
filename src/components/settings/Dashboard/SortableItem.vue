@@ -35,8 +35,8 @@ export default class SettingsDashboardSortableItem extends Mixins(DashboardMixin
     mdiInformation = mdiInformation
     mdiDragVertical = mdiDragVertical
 
-    @Prop({ type: String, required: true }) declare readonly name: string
-    @Prop({ type: Boolean, required: true }) declare readonly visible: boolean
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Boolean, required: true }) readonly visible!: boolean
 
     get panelname() {
         return this.getPanelName(this.name)

@@ -27,7 +27,7 @@ import type { UsbDevice } from '@/types/moonraker/MachineRPC'
 
 @Component
 export default class DevicesDialogUsbDevice extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: UsbDevice
+    @Prop({ type: Object, required: true }) readonly device!: UsbDevice
 
     get details() {
         const keys = ['protocol', 'class', 'serial', 'usb_location'] as const

@@ -1,11 +1,11 @@
 import { GetterTree } from 'vuex'
-import { GuiMacrosState, GuiMacrosStateMacrogroup } from '@/store/gui/macros/types'
+import { GuiMacrosMacrogroup, GuiMacrosState } from '@/store/gui/macros/types'
 import { caseInsensitiveSort } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 
-export const getters: GetterTree<GuiMacrosState, RootState> = {
-    getAllMacrogroups: (state) => {
-        const macrogroups: GuiMacrosStateMacrogroup[] = []
+export const getters = {
+    getAllMacrogroups: (state): GuiMacrosMacrogroup[] => {
+        const macrogroups: GuiMacrosMacrogroup[] = []
 
         Object.keys(state.macrogroups).forEach((id: string) => {
             macrogroups.push({ ...state.macrogroups[id], id })
@@ -13,8 +13,4 @@ export const getters: GetterTree<GuiMacrosState, RootState> = {
 
         return caseInsensitiveSort(macrogroups, 'name')
     },
-
-    getMacrogroup: (state) => (id: string) => {
-        return state.macrogroups[id]
-    },
-}
+} satisfies GetterTree<GuiMacrosState, RootState>

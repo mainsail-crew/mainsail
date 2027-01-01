@@ -101,11 +101,8 @@ export default class NotificationMenuEntry extends Mixins(BaseMixin) {
     expand = false
     showMaintenanceDetails = false
 
-    @Prop({ required: true })
-    declare readonly entry: GuiNotificationStateEntry
-
-    @Prop({ default: true })
-    declare readonly parentState: boolean
+    @Prop({ type: Object, required: true }) readonly entry!: GuiNotificationStateEntry
+    @Prop({ type: Boolean, default: true }) readonly parentState!: boolean
 
     get formatedText() {
         return this.entry.description.replace(
@@ -171,12 +168,12 @@ export default class NotificationMenuEntry extends Mixins(BaseMixin) {
         this.dismiss('reboot', null)
     }
 
-    close() {
-        this.$store.dispatch('gui/notifications/close', { id: this.entry.id })
+    async close() {
+        await this.$store.dispatch('gui/notifications/close', this.entry.id)
     }
 
-    dismiss(type: 'time' | 'reboot', time: number | null) {
-        this.$store.dispatch('gui/notifications/dismiss', { id: this.entry.id, type, time })
+    async dismiss(type: 'time' | 'reboot', time: number | null) {
+        await this.$store.dispatch('gui/notifications/dismiss', { id: this.entry.id, type, time })
     }
 
     @Watch('parentState')

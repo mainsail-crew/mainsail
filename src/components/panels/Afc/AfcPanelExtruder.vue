@@ -56,10 +56,11 @@ export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get hasActiveLane() {
-        if (this.afcCurrentLane === null) return false
+        const currentLane = this.afcCurrentLane?.name
+        if (!currentLane) return false
 
         const lanes = this.afcExtruder.lanes ?? []
-        return lanes.includes(this.afcCurrentLane?.name)
+        return lanes.includes(currentLane)
     }
 
     get containerClasses() {

@@ -15,7 +15,7 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { mdiDelete, mdiPencil } from '@mdi/js'
-import { GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/types'
+import { GuiMiscellaneousLightgroup } from '@/store/gui/miscellaneous/types'
 
 @Component({
     components: { SettingsRow },
@@ -24,9 +24,9 @@ export default class SettingsMiscellaneousTabLightGroupsListEntry extends Mixins
     mdiDelete = mdiDelete
     mdiPencil = mdiPencil
 
-    @Prop({ type: String, required: true }) declare type: string
-    @Prop({ type: String, required: true }) declare name: string
-    @Prop({ type: Object, required: true }) declare group: GuiMiscellaneousStateEntryLightgroup
+    @Prop({ type: String, required: true }) readonly type!: string
+    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: Object, required: true }) readonly group!: GuiMiscellaneousLightgroup
 
     get subTitle() {
         return this.$t('Settings.MiscellaneousTab.GroupSubTitle', {

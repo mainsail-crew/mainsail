@@ -22,7 +22,9 @@ export const getDefaultState = (): SocketState => {
         connectingFailed: false,
         connectionFailedMessage: null,
         loadings: [],
-        initializationList: ['server'],
+        initializationStep: null,
+        initializationProgress: null,
+        initializationError: null,
         connection_id: null,
     }
 }
